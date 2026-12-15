@@ -8,18 +8,18 @@ PasarPilot runs on a **single Bun process** (API + frontend), stores reports and
 
 ## Highlights
 
-| Area                            | What you get                                                                                                                                                                                                                             |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One Bun runtime**             | Bun serves both the Elysia API and the React frontend via Bun's native HTML bundler in development, and static files in production. No Vite, no Node server.                                                                             |
-| **Elysia + TypeBox**            | Typed routes with schema validation (422 with structured details) and sanitized domain input; unknown fields never reach the domain layer.                                                                                               |
-| **SQLite persistence**          | Reports history, HTTP research cache, and app metadata live in `data/pasarpilot.sqlite` using `bun:sqlite` (WAL mode).                                                                                                                   |
-| **Automated research**          | Direct RSS feeds, Google News RSS queries, Google Trends Indonesia, OpenStreetMap/Overpass POIs, Reddit (best effort), and manual signals (link or text). All free, cached politely.                                                     |
-| **Provider-agnostic AI**        | OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, or any OpenAI-compatible endpoint. One adapter layer, three protocols.                                         |
-| **Interactive COGS calculator** | Ingredient unit conversion (gram/kg, ml/liter, pcs/portion/sheet), packaging, labor, utilities, wastage, platform fees, fixed costs, break-even, price ladder, and three profit scenarios — recalculated live in the browser.            |
-| **30-district location model**  | Official BPS 2024 population and growth for all 30 Bandung City districts plus editorial indices for buyer fit, traffic, competition, rent, access, and delivery; augmented by live OpenStreetMap POI counts when available.             |
-| **React Query server state**    | Config, reports list/detail, delete/clear, streaming analysis, AI retry, and connection tests are queries/mutations with cache seeding and automatic invalidation. Zustand only holds settings, toasts, and ephemeral analysis progress. |
-| **Snowflake-inspired UI**       | Responsive Material UI-only design (no custom CSS): white canvas, cool-grey bands, one sky-blue accent, two-tone uppercase Figtree headlines, Lato body copy, pill buttons, soft-shadow cards, and a blue CTA banner over a navy footer. |
-| **English throughout**          | Code, routes, API fields, UI copy, AI outputs, tests, and docs are in English. Local proper nouns (district names, dish names, source names) are kept as-is.                                                                             |
+| Area                            | What you get                                                                                                                                                                                                                                                                           |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One Bun runtime**             | Bun serves both the Elysia API and the React frontend via Bun's native HTML bundler in development, and static files in production. No Vite, no Node server.                                                                                                                           |
+| **Elysia + TypeBox**            | Typed routes with schema validation (422 with structured details) and sanitized domain input; unknown fields never reach the domain layer.                                                                                                                                             |
+| **SQLite persistence**          | Reports history, HTTP research cache, and app metadata live in `data/pasarpilot.sqlite` using `bun:sqlite` (WAL mode).                                                                                                                                                                 |
+| **Automated research**          | Direct RSS feeds, Google News RSS queries, Google Trends Indonesia, OpenStreetMap/Overpass POIs, Reddit (best effort), and manual signals (link or text). All free, cached politely.                                                                                                   |
+| **Provider-agnostic AI**        | OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, or any OpenAI-compatible endpoint. One adapter layer, three protocols.                                                                                       |
+| **Interactive COGS calculator** | Ingredient unit conversion (gram/kg, ml/liter, pcs/portion/sheet), packaging, labor, utilities, wastage, platform fees, fixed costs, break-even, price ladder, and three profit scenarios — recalculated live in the browser.                                                          |
+| **30-district location model**  | Official BPS 2024 population and growth for all 30 Bandung City districts plus editorial indices for buyer fit, traffic, competition, rent, access, and delivery; augmented by live OpenStreetMap POI counts when available.                                                           |
+| **React Query server state**    | Config, reports list/detail, delete/clear, streaming analysis, AI retry, and connection tests are queries/mutations with cache seeding and automatic invalidation. Zustand only holds settings, toasts, and ephemeral analysis progress.                                               |
+| **Minimal dashboard UI**        | Material UI-only design (no custom CSS) with a fixed desktop sidebar, compact mobile topbar + drawer navigation, clean white cards on a cool-grey canvas, one sky-blue accent, Figtree + Lato typography, and concise dashboard views for analysis, history, report tabs, and sources. |
+| **English throughout**          | Code, routes, API fields, UI copy, AI outputs, tests, and docs are in English. Local proper nouns (district names, dish names, source names) are kept as-is.                                                                                                                           |
 
 | Report overview                                          | Pricing & COGS calculator                                      |
 | -------------------------------------------------------- | -------------------------------------------------------------- |
@@ -198,7 +198,7 @@ pasarpilot/
 │       ├── main.tsx            # QueryClientProvider + NuqsAdapter + fonts + React root
 │       ├── api/                # http.ts (typed fetch) and sse.ts (POST event-stream parser)
 │       ├── app/                # App.tsx, query-client.ts, router.ts, theme.ts, layout/AppShell.tsx
-│       ├── components/ui/      # PageContainer, SectionHeading, CtaBanner, StatCard, ScoreRing, SignalList, NumberInput
+│       ├── components/ui/      # PageContainer, PageHeader, SectionHeading, StatCard, ScoreRing, SignalList, NumberInput
 │       ├── store/uiStore.ts    # Toast-only Zustand store
 │       └── features/
 │           ├── config/         # Config API + React Query hook
@@ -227,7 +227,7 @@ The **`~/` import alias** maps to `src/` and is respected by TypeScript, the Bun
 | `bun run format`       | Prettier write across `src/`, `tests/`, `scripts/`, `docs/`, and `README.md`.                                                                                                                                            |
 | `bun run format:check` | Prettier check for CI/verification.                                                                                                                                                                                      |
 
-Browser QA (headless Chrome) covers home → loading → report, all seven tabs, deep links such as `/reports/:id?tab=pricing`, price editing and reset, district selection, settings drawer, history, sources, and mobile layouts at 390 px with zero horizontal overflow and zero console errors.
+Browser QA (headless Chrome) covers home → loading → report, all seven tabs, deep links such as `/reports/:id?tab=pricing`, price editing and reset, district selection, settings drawer, history, sources, and responsive layouts from 320 px to 1920 px (mobile drawer navigation included) with zero horizontal overflow and zero console errors.
 
 ## Security, privacy, and limits
 

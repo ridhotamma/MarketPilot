@@ -6,7 +6,7 @@
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Document version | 1.2                                                                                                                                                               |
 | Date             | 2026-12-16                                                                                                                                                        |
-| Status           | MVP v0.2 implemented and tested (modular structure + Snowflake-inspired MUI redesign + React Query)                                                               |
+| Status           | MVP v0.2 implemented and tested (modular structure + minimal dashboard MUI redesign + React Query)                                                                |
 | Product name     | PasarPilot                                                                                                                                                        |
 | Target market    | Aspiring food & beverage founders and small businesses in Bandung City, West Java, Indonesia                                                                      |
 | Language         | UI, reports, API, code, tests, and docs: English (local proper nouns retained)                                                                                    |
@@ -155,7 +155,7 @@ Aspiring food business owners in Bandung face five linked questions that are usu
 - **AI layer:** 13 presets + auto mode, 3 protocol adapters, parameter retries, typed error mapping, connection test, resilient JSON extraction + sanitizer, grounded English prompt, merge with local fallback, citation validation.
 - **Deterministic engines:** COGS/pricing/break-even/scenarios/price ladder; 30-district location scoring with 8 components and adaptive weights; opportunity score; local narrative engine; experiments; 30-day plan; KPIs.
 - **Persistence:** SQLite reports history (SQL CRUD), HTTP cache, app metadata. Browser storage only for AI settings and session key.
-- **UI:** Snowflake-inspired Material UI-only design (no custom CSS): white canvas, cool-grey bands, single sky-blue accent, two-tone uppercase Figtree headlines, Lato body, pill buttons, soft-shadow cards, blue CTA banner over navy footer. Responsive AppShell, home/idea form, SSE progress, report page with 7 tabs in a pill track, URL-addressable tab state (nuqs), interactive COGS editor split into modular cards/tables, district explorer split into cards/table/detail/methodology, AI settings drawer, history page with query mutations, sources page, JSON export, print/PDF styling via sx, snackbar toasts.
+- **UI:** Minimal Material UI dashboard (no custom CSS): fixed desktop sidebar + compact mobile topbar/drawer, cool-grey dashboard canvas with flat white cards, single sky-blue accent, concise typography (Figtree + Lato), compact pill buttons. Dashboard home with idea form + snapshot/included/recent reports, SSE progress, report page with compact header + live score summary + 7 flat tabs, URL-addressable tab state (nuqs), interactive COGS editor split into modular cards/tables, district explorer split into cards/table/detail/methodology, AI settings drawer, history card grid with query mutations, sources page, JSON export, print/PDF via sx, snackbar toasts.
 - **Quality:** 80 tests across 7 files, strict typecheck, production build, headless browser QA on desktop and mobile.
 
 ### 6.2 Next (v0.3+)
@@ -522,20 +522,21 @@ All endpoints are served by Elysia under `/api`. Requests with a non-local `Orig
 ### 14.1 Information architecture
 
 - **Header (AppBar, sticky):** brand → home; desktop nav **New analysis**, **History** (badge with report count), **Sources**; AI mode pill (opens settings); settings icon. On mobile: brand + pill + settings on the first row, a three-button nav row below.
-- **Home (`/`):** hero with eyebrow, serif headline, short value prop, three stats (residents, districts, free sources), last-report shortcut, and the idea form on the right; six feature cards; dark green strip with three steps and CTAs (Browse sources, Configure AI); footer disclaimer.
-- **Progress view:** centered card with spinner badge, idea quote, mode chip, progress bar, five live steps, cancel button. Shown while analysis runs inside the app shell.
-- **Report (`/reports/:id`):** action bar (New analysis, Export JSON, Print/PDF), title block with meta chips, AI fallback/local alerts, dark green score hero (ring score, executive summary, five live metrics), sticky MUI tabs, active tab content, footer metadata.
-- **History (`/history`):** saved report cards with date, score chip, idea, chips, four key metrics, Open report and Delete; Clear all; empty state.
+- **Dashboard shell:** fixed 232px sidebar on md+ (brand, workspace nav with history count, bottom AI provider/settings button); mobile/tablet gets a 56px sticky topbar with menu button opening a temporary Drawer; slim topbar controls (Local-first chip + AI settings icon) and one-line footer disclaimer on a `#f6f9fa` canvas.
+- **Home (`/`):** compact header “New analysis”; two-column dashboard layout on lg+ — idea form on the left; Snapshot stats, “Every report includes” shortcuts, and Recent reports on the right; stacks to one column below 1200px.
+- **Progress view:** compact centered card with inline spinner, idea, mode chip, progress bar, five live steps, and Cancel.
+- **Report (`/reports/:id`):** compact action bar (New analysis, Export JSON, Print/PDF), concise title + meta chips, local/fallback alerts, flat white ScoreHero (ring + summary + live metrics grid), sticky flat pill tab track, active tab content, footer metadata.
+- **History (`/history`):** compact responsive card grid (1/2/3 columns) with date, score chip, idea, 3 metrics, Open report and Delete; Clear all; empty state.
 - **Sources (`/sources`):** stat cards, official dataset card with expandable 30-district table, registry grouped by category, ground rules, warning disclaimer.
 - **Settings drawer (right, 560 px desktop / full width mobile):** privacy notice, native-styled provider select with optgroups, auto-mode explanation + env badges, provider card + key link, API key field with visibility toggle, remember switch, model + base URL fields with suggestions, test connection button + result alert, clear/cancel/save.
 
 ### 14.2 Design system
 
-- **Design system:** Snowflake-inspired enterprise brochure aesthetic applied entirely through the MUI theme (`src/web/app/theme.ts`) and `sx` — **no custom CSS file**. White canvas, hero grey `#fbfbfb`, soft band `#f6f9fa`, card grey `#fafafa`, tag fill `#ecf1f5`, navy footer `#042130`; single sky-blue accent `#249edc` + deep blue `#11567f`.
-- **Typography:** Figtree (variable, weights 800–900) for uppercase display headlines, eyebrows, nav/buttons and key numbers; Lato (400/700) for body copy, labels, and fields (bundled via `@fontsource`). Headlines use tight leading (<1) and a two-tone ink + blue accent line.
-- **Components:** MUI theme defaults (uppercase 999px pill buttons filled/outlined blue, white cards with soft two-layer blue-grey shadows and hairline borders, compact outlined fields, pill-tab track with blue active pill, compact tables, flat accordions, uppercase square-ish chips), shared `PageContainer` (1,253px column), two-tone `SectionHeading`, `CtaBanner`, `StatCard`, `ScoreRing` (SVG), `SignalList`, `NumberInput` (display formatting on blur, plain typing).
+- **Design system:** minimal dashboard aesthetic applied entirely through the MUI theme (`src/web/app/theme.ts`) and `sx` — **no custom CSS file**. Cool-grey dashboard canvas `#f6f9fa`, flat white cards with hairline borders, `#ecf1f5` tag fill, single sky-blue accent `#249edc` + deep blue `#11567f`; compact spacing and concise copy.
+- **Typography:** Figtree (weights 700–800) for compact titles, eyebrows, buttons and key numbers; Lato (400/700) for body copy, labels, and fields (bundled via `@fontsource`).
+- **Components:** MUI theme defaults (compact 32–40px pill buttons filled/outlined blue, flat white cards with hairline borders, compact outlined fields, flat pill tab track with blue active pill, compact tables, flat accordions, micro chips), shared `PageContainer` (max 1400px), `PageHeader`, compact `SectionHeading`, `StatCard`, `ScoreRing` (SVG), `SignalList`, `NumberInput` (display formatting on blur, plain typing).
 - **Accessibility:** semantic MUI components, form labels, `aria-label` on icon buttons and inputs, tab roles via MUI Tabs, alert/snackbar status roles, visible focus styles, reduced-motion-friendly transitions.
-- **Responsive breakpoints:** xs < 600, sm ≥ 600, md ≥ 900, lg ≥ 1200; CSS grid tracks use `minmax(0, 1fr)`; tables scroll inside bordered containers; verified at 1440 px and 390 px with zero page-level horizontal overflow.
+- **Responsive breakpoints:** xs < 600, sm ≥ 600, md ≥ 900 (sidebar switches to mobile drawer below 900), lg ≥ 1200 (home grid splits two columns), xl ≥ 1536; CSS grid tracks use `minmax(0, 1fr)`; tables scroll inside bordered containers; verified at 320, 375, 390, 430, 768, 1024, 1280, 1440, and 1920 px with zero page-level horizontal overflow.
 - **Print:** hides app bar, tabs, action buttons, alerts' actions, and footer via `sx` print media queries; preserves score hero colors; avoids breaking cards across pages.
 
 ### 14.3 Microcopy principles
@@ -582,11 +583,11 @@ All endpoints are served by Elysia under `/api`. Requests with a non-local `Orig
 - All 7 tabs open without console or page errors; tab URLs update (`?tab=trends`, `pricing`, …) and deep links such as `/reports/:id?tab=pricing` work after a full reload.
 - Price edit 24,000 → 26,000 updates metrics, break-even, profit, and hero; Reset restores 24,000.
 - React Query cache seeding makes freshly analyzed reports open instantly; History delete/clear invalidates queries; Settings test-connection mutation returns provider results.
-- Verified in the redesigned Snowflake-inspired UI with zero console/page errors and zero horizontal overflow at 390 px (home, overview, pricing, locations).
+- Verified in the minimal dashboard UI across 320–1920 px widths (all pages and report tabs) with zero console/page errors and zero horizontal overflow, including mobile drawer navigation.
 - Locations table row click switches the detail panel to the chosen district.
 - Settings drawer switches provider and fills default model/base URL.
 - History shows saved reports and reopens them; Sources page renders all sources.
-- Mobile: home, report, Pricing & COGS, and Locations all have `scrollWidth === clientWidth === 390`.
+- Mobile: home, report, all tabs, history, and sources have no document-level horizontal overflow from 320 px upward.
 - Dev server (`bun --hot src/server/dev.ts`) serves the HTML-bundled React app and API from one port.
 
 ### 16.3 Definition of Done (v0.2)
@@ -620,32 +621,32 @@ All endpoints are served by Elysia under `/api`. Requests with a non-local `Orig
 
 ## 18. Roadmap
 
-| Version            | Focus                                                                                                                                                                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **v0.2 (current)** | Bun fullstack architecture: Elysia + TypeBox, SQLite repositories, React + MUI + React Query + Zustand + nuqs, modular domain structure, Snowflake-inspired MUI-only design, `~/` alias, English naming, 80 tests, headless browser QA. |
-| v0.3               | Additional West Java cities/regencies with BPS datasets; database-backed city configuration; CSV COGS templates; direct PDF export.                                                                                                     |
-| v0.4               | User-adjustable location weights in the UI; non-food categories; side-by-side comparison of 2–3 ideas.                                                                                                                                  |
-| v0.5               | Provider model auto-discovery; streamed AI output; checkable action-plan templates; PWA/offline mode.                                                                                                                                   |
-| v1.0               | Optional public ingredient price feeds where terms permit; lightweight primary-research forms (customer survey); localization (English/Indonesian); self-hosted deployment guide.                                                       |
+| Version            | Focus                                                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **v0.2 (current)** | Bun fullstack architecture: Elysia + TypeBox, SQLite repositories, React + MUI + React Query + Zustand + nuqs, modular domain structure, minimal dashboard MUI-only design, `~/` alias, English naming, 80 tests, headless browser QA. |
+| v0.3               | Additional West Java cities/regencies with BPS datasets; database-backed city configuration; CSV COGS templates; direct PDF export.                                                                                                    |
+| v0.4               | User-adjustable location weights in the UI; non-food categories; side-by-side comparison of 2–3 ideas.                                                                                                                                 |
+| v0.5               | Provider model auto-discovery; streamed AI output; checkable action-plan templates; PWA/offline mode.                                                                                                                                  |
+| v1.0               | Optional public ingredient price feeds where terms permit; lightweight primary-research forms (customer survey); localization (English/Indonesian); self-hosted deployment guide.                                                      |
 
 ---
 
 ## 19. Open Questions & Decision Log
 
-| #   | Question / decision                            | Status                                                                                                                                              |
-| --- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | Should other West Java cities be in the MVP?   | No — focus on high-quality data for 30 Bandung City districts; non-Bandung input rejected with 400.                                                 |
-| Q2  | Must social media be scraped?                  | No automatic scraping (terms/login). Manual signals + Google Trends + Google News are used and documented.                                          |
-| Q3  | How to handle AI output with price below COGS? | Override with benchmark price + warning (no user target); honor user target price + warning.                                                        |
-| Q4  | Can AI override trend score?                   | Yes for narrative/trend score if valid (clamped 0–100); location and margin scores always deterministic.                                            |
-| Q5  | Default language?                              | English for UI, prompts, reports, API, code, tests, and docs.                                                                                       |
-| Q6  | Where are reports and cache stored?            | SQLite (`data/pasarpilot.sqlite`); browser storage only for AI settings.                                                                            |
-| Q7  | Frontend stack?                                | React + TypeScript + Material UI v9 + TanStack React Query (server state) + Zustand (client/UI only) + nuqs on Bun's native bundler (no Vite/Node). |
-| Q8  | API validation?                                | Elysia TypeBox schemas + domain sanitizers; unknown fields stripped, invalid values 422.                                                            |
-| Q9  | Import alias?                                  | `~/*` → `./src/*` across server, web, tests, and scripts.                                                                                           |
-| Q10 | Should default model IDs be pinned?            | No — defaults are suggestions; all editable in settings; revisit each release.                                                                      |
-| Q11 | UI styling approach?                           | Snowflake-inspired design system expressed entirely in the MUI theme + `sx`; no custom CSS files. Figtree + Lato fonts via `@fontsource`.           |
-| Q12 | Report detail API shape?                       | `GET /api/reports/:id` returns `{ report: AnalysisReport }`; React Query keys/caches the AnalysisReport directly.                                   |
+| #   | Question / decision                            | Status                                                                                                                                                                                    |
+| --- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | Should other West Java cities be in the MVP?   | No — focus on high-quality data for 30 Bandung City districts; non-Bandung input rejected with 400.                                                                                       |
+| Q2  | Must social media be scraped?                  | No automatic scraping (terms/login). Manual signals + Google Trends + Google News are used and documented.                                                                                |
+| Q3  | How to handle AI output with price below COGS? | Override with benchmark price + warning (no user target); honor user target price + warning.                                                                                              |
+| Q4  | Can AI override trend score?                   | Yes for narrative/trend score if valid (clamped 0–100); location and margin scores always deterministic.                                                                                  |
+| Q5  | Default language?                              | English for UI, prompts, reports, API, code, tests, and docs.                                                                                                                             |
+| Q6  | Where are reports and cache stored?            | SQLite (`data/pasarpilot.sqlite`); browser storage only for AI settings.                                                                                                                  |
+| Q7  | Frontend stack?                                | React + TypeScript + Material UI v9 + TanStack React Query (server state) + Zustand (client/UI only) + nuqs on Bun's native bundler (no Vite/Node).                                       |
+| Q8  | API validation?                                | Elysia TypeBox schemas + domain sanitizers; unknown fields stripped, invalid values 422.                                                                                                  |
+| Q9  | Import alias?                                  | `~/*` → `./src/*` across server, web, tests, and scripts.                                                                                                                                 |
+| Q10 | Should default model IDs be pinned?            | No — defaults are suggestions; all editable in settings; revisit each release.                                                                                                            |
+| Q11 | UI styling approach?                           | Minimal dashboard layout expressed entirely in the MUI theme + `sx`; fixed sidebar on desktop, Drawer navigation on mobile/tablet; no custom CSS files. Figtree + Lato via `@fontsource`. |
+| Q12 | Report detail API shape?                       | `GET /api/reports/:id` returns `{ report: AnalysisReport }`; React Query keys/caches the AnalysisReport directly.                                                                         |
 
 ---
 
@@ -753,8 +754,9 @@ All 30 Bandung City districts, 2024 population total **2,528,163**, annual growt
 
 ### D. Document history
 
-| Version | Date       | Change                                                                                                                                                                                                  |
-| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0     | 2026-12-15 | Initial PRD for MVP v0.1 (Vite + localStorage + relative imports + Zod).                                                                                                                                |
-| 1.1     | 2026-12-15 | Refactor to v0.2: Bun fullstack, Elysia + TypeBox, SQLite, React + MUI v9 + Zustand + nuqs, `~/` alias, English-only naming/routes/docs, 80 tests.                                                      |
-| 1.2     | 2026-12-16 | Deep modular refactor (shared/server/frontend feature folders), TanStack React Query server state, Prettier, and full UI redesign using a Snowflake-inspired MUI-only design system with no custom CSS. |
+| Version | Date       | Change                                                                                                                                                                                                       |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.0     | 2026-12-15 | Initial PRD for MVP v0.1 (Vite + localStorage + relative imports + Zod).                                                                                                                                     |
+| 1.1     | 2026-12-15 | Refactor to v0.2: Bun fullstack, Elysia + TypeBox, SQLite, React + MUI v9 + Zustand + nuqs, `~/` alias, English-only naming/routes/docs, 80 tests.                                                           |
+| 1.2     | 2026-12-16 | Deep modular refactor (shared/server/frontend feature folders), TanStack React Query server state, Prettier, and full UI redesign using a Snowflake-inspired MUI-only design system with no custom CSS.      |
+| 1.3     | 2026-12-16 | Minimal dashboard redesign: sidebar + topbar shell with mobile Drawer navigation, compact dashboard home/history/sources/report views, flat cards, concise copy; verified responsive from 320 px to 1920 px. |

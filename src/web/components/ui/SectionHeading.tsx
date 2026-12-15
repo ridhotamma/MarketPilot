@@ -4,9 +4,7 @@ import { displayFont } from '~/web/app/theme';
 
 interface SectionHeadingProps {
   eyebrow?: string;
-  /** First line of the headline, rendered in ink. */
   title: string;
-  /** Optional second line, rendered in primary blue (Snowflake-style two-tone headline). */
   accent?: string;
   subtitle?: ReactNode;
   action?: ReactNode;
@@ -14,25 +12,25 @@ interface SectionHeadingProps {
   size?: 'md' | 'lg';
 }
 
-export function SectionHeading({ eyebrow, title, accent, subtitle, action, align = 'left', size = 'md' }: SectionHeadingProps) {
+/** Compact dashboard section heading with an optional blue secondary phrase. */
+export function SectionHeading({ eyebrow, title, accent, subtitle, action, align = 'left' }: SectionHeadingProps) {
   const centered = align === 'center';
-  const titleSize = size === 'lg' ? { xs: '2.1rem', sm: '2.9rem', md: '3.5rem' } : { xs: '1.7rem', sm: '2.1rem', md: '2.35rem' };
   return (
     <Box
       sx={{
         display: 'flex',
-        alignItems: centered ? 'center' : 'flex-end',
+        alignItems: { xs: 'flex-start', sm: centered ? 'center' : 'flex-end' },
         justifyContent: 'space-between',
-        flexDirection: centered ? 'column' : { xs: 'column', md: 'row' },
+        flexDirection: { xs: 'column', sm: centered ? 'column' : 'row' },
         textAlign: centered ? 'center' : 'left',
-        gap: 2,
+        gap: 1.5,
         flexWrap: 'wrap',
-        mb: 0.5,
+        mb: 0.25,
       }}
     >
-      <Box sx={{ maxWidth: centered ? 760 : 820, mx: centered ? 'auto' : 0 }}>
+      <Box sx={{ maxWidth: centered ? 620 : 780, mx: centered ? 'auto' : 0, minWidth: 0 }}>
         {eyebrow ? (
-          <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1.25 }}>
+          <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontSize: '0.65rem' }}>
             {eyebrow}
           </Typography>
         ) : null}
@@ -40,18 +38,17 @@ export function SectionHeading({ eyebrow, title, accent, subtitle, action, align
           component="h2"
           sx={{
             fontFamily: displayFont,
-            fontWeight: 900,
-            fontSize: titleSize,
-            lineHeight: 0.94,
-            letterSpacing: '-0.02em',
-            textTransform: 'uppercase',
+            fontWeight: 800,
+            fontSize: { xs: '1.2rem', md: '1.35rem' },
+            lineHeight: 1.25,
+            letterSpacing: '-0.015em',
             color: 'text.primary',
           }}
         >
           {title}
           {accent ? (
             <>
-              <br />
+              {' '}
               <Box component="span" sx={{ color: 'primary.main' }}>
                 {accent}
               </Box>
@@ -59,11 +56,7 @@ export function SectionHeading({ eyebrow, title, accent, subtitle, action, align
           ) : null}
         </Typography>
         {subtitle ? (
-          <Typography
-            variant="body1"
-            color="text.secondary"
-            sx={{ mt: 1.5, maxWidth: '70ch', fontSize: { xs: '0.95rem', md: '1rem' } }}
-          >
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: '72ch', fontSize: '0.82rem' }}>
             {subtitle}
           </Typography>
         ) : null}

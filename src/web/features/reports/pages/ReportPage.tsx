@@ -30,7 +30,7 @@ import { LocationsTab } from '~/web/features/reports/components/tabs/LocationsTa
 import { ActionTab } from '~/web/features/reports/components/tabs/ActionTab';
 import { SourcesTab } from '~/web/features/reports/components/tabs/SourcesTab';
 import { navigate } from '~/web/app/router';
-import { displayFont, printHideSx, tokens } from '~/web/app/theme';
+import { displayFont, printHideSx } from '~/web/app/theme';
 import { PageContainer } from '~/web/components/ui/PageContainer';
 import { useAnalysisSessionStore } from '~/web/features/analysis/sessionStore';
 import { useRetryReportMutation } from '~/web/features/analysis/mutations';
@@ -113,7 +113,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
 
   if (isLoading || (!report && !isError)) {
     return (
-      <PageContainer sx={{ py: 12, display: 'grid', placeItems: 'center' }}>
+      <PageContainer sx={{ py: { xs: 6, md: 8 }, display: 'grid', placeItems: 'center' }}>
         <Stack spacing={1.5} sx={{ alignItems: 'center' }}>
           <CircularProgress size={30} />
           <Typography variant="body2" color="text.secondary">
@@ -126,8 +126,8 @@ export function ReportPage({ reportId }: { reportId: string }) {
 
   if (!report || !effectiveInput || !cogsResult) {
     return (
-      <PageContainer sx={{ py: 9, maxWidth: 640 }}>
-        <Card sx={{ p: 4.5, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.75 }}>
+      <PageContainer sx={{ py: { xs: 5, md: 7 }, maxWidth: 600 }}>
+        <Card sx={{ p: 3.5, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
           <ErrorOutlineRoundedIcon sx={{ fontSize: 38, color: 'primary.main' }} />
           <Typography variant="h4">Report not available</Typography>
           <Typography variant="body2" color="text.secondary">
@@ -152,49 +152,56 @@ export function ReportPage({ reportId }: { reportId: string }) {
   const resetCogs = () => setCogsDraft(null);
 
   return (
-    <PageContainer sx={{ pt: { xs: 3, md: 4 }, pb: 6 }}>
+    <PageContainer sx={{ py: { xs: 2.5, md: 3.5 }, pb: { xs: 4, md: 5 } }}>
       <Stack
         direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: 2, ...printHideSx }}
+        sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: 1.5, ...printHideSx }}
       >
-        <Stack direction="row" sx={{ alignItems: 'center', spacing: 1 }}>
-          <Button size="small" color="inherit" startIcon={<ArrowBackRoundedIcon />} onClick={startNew} sx={{ pl: 0 }}>
-            New analysis
-          </Button>
-          <Typography variant="overline" color="text.secondary">
-            / Research report · {categoryLabel}
-          </Typography>
-        </Stack>
-        <Stack direction="row" spacing={1}>
-          <Button size="small" variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={exportJson}>
+        <Button
+          size="small"
+          color="inherit"
+          startIcon={<ArrowBackRoundedIcon />}
+          onClick={startNew}
+          sx={{ pl: 0, minHeight: 28, py: 0.25 }}
+        >
+          New analysis
+        </Button>
+        <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap' }}>
+          <Button size="small" variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={exportJson} sx={{ minHeight: 32 }}>
             Export JSON
           </Button>
-          <Button size="small" variant="outlined" startIcon={<PrintRoundedIcon />} onClick={() => window.print()}>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<PrintRoundedIcon />}
+            onClick={() => window.print()}
+            sx={{ minHeight: 32 }}
+          >
             Print / PDF
           </Button>
         </Stack>
       </Stack>
 
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="overline" color="text.secondary">
-          Research report · {formatDate(activeReport.createdAt, { withTime: true })} ·{' '}
+      <Box sx={{ mb: 2 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.68rem' }}>
+          {formatDate(activeReport.createdAt, { withTime: true })} ·{' '}
           {activeReport.meta.durationMs < 1000
             ? `${activeReport.meta.durationMs} ms`
-            : `${(activeReport.meta.durationMs / 1000).toFixed(1)}s`}
+            : `${(activeReport.meta.durationMs / 1000).toFixed(1)}s`}{' '}
+          · {categoryLabel}
         </Typography>
         <Typography
           component="h1"
           sx={{
             fontFamily: displayFont,
-            fontWeight: 900,
-            fontSize: { xs: '1.95rem', sm: '2.5rem', md: '2.95rem' },
-            lineHeight: 0.98,
-            letterSpacing: '-0.025em',
-            textTransform: 'uppercase',
+            fontWeight: 800,
+            fontSize: { xs: '1.3rem', sm: '1.55rem', md: '1.75rem' },
+            lineHeight: 1.22,
+            letterSpacing: '-0.015em',
             color: 'text.primary',
-            maxWidth: 1050,
-            mt: 1,
-            mb: 1.75,
+            maxWidth: 980,
+            mt: 0.5,
+            mb: 1,
           }}
         >
           {activeReport.brief.idea}
@@ -206,16 +213,16 @@ export function ReportPage({ reportId }: { reportId: string }) {
             <Chip
               size="small"
               color="primary"
-              icon={<AutoAwesomeRoundedIcon sx={{ fontSize: 14 }} />}
+              icon={<AutoAwesomeRoundedIcon sx={{ fontSize: 13 }} />}
               label={`${activeReport.ai.providerName} · ${activeReport.ai.model}`}
             />
           ) : activeReport.ai.status === 'local-fallback' ? (
-            <Chip size="small" color="warning" icon={<SmartToyOutlinedIcon sx={{ fontSize: 14 }} />} label="Local fallback" />
+            <Chip size="small" color="warning" icon={<SmartToyOutlinedIcon sx={{ fontSize: 13 }} />} label="Local fallback" />
           ) : (
-            <Chip size="small" variant="outlined" icon={<SmartToyOutlinedIcon sx={{ fontSize: 14 }} />} label="Local engine" />
+            <Chip size="small" variant="outlined" icon={<SmartToyOutlinedIcon sx={{ fontSize: 13 }} />} label="Local engine" />
           )}
           <Chip size="small" variant="outlined" label={`Confidence: ${activeReport.confidence}`} />
-          <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5, fontSize: '0.68rem' }}>
             Budget {formatCurrency(activeReport.brief.budget, { compact: true })} ·{' '}
             {activeReport.brief.channels.map((channel) => CHANNEL_LABELS[channel]).join(', ')}
           </Typography>
@@ -226,7 +233,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         <Alert
           severity="error"
           icon={<ErrorOutlineRoundedIcon />}
-          sx={{ mb: 2.5, ...printHideSx }}
+          sx={{ mb: 1.5, ...printHideSx, fontSize: '0.8rem' }}
           action={
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <Button size="small" color="inherit" startIcon={<SettingsOutlinedIcon />} onClick={() => setDrawerOpen(true)}>
@@ -254,7 +261,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         <Alert
           severity="info"
           icon={<SmartToyOutlinedIcon />}
-          sx={{ mb: 2.5, ...printHideSx }}
+          sx={{ mb: 1.5, ...printHideSx, fontSize: '0.8rem' }}
           action={
             <Button size="small" color="inherit" startIcon={<SettingsOutlinedIcon />} onClick={() => setDrawerOpen(true)}>
               Configure AI
@@ -273,14 +280,15 @@ export function ReportPage({ reportId }: { reportId: string }) {
         ref={tabsRef}
         sx={{
           position: 'sticky',
-          top: { xs: 112, md: 74 },
+          top: 56,
           zIndex: 20,
-          mt: 3,
-          mb: 3,
-          borderRadius: 999,
-          border: `1px solid ${tokens.hairlineSoft}`,
-          bgcolor: tokens.surfaceCard,
-          boxShadow: 'rgba(0,0,0,0.08) 0 2px 12px',
+          mt: 2,
+          mb: 2.5,
+          borderRadius: 2,
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+          boxShadow: 'none',
           p: 0.5,
           overflow: 'hidden',
           ...printHideSx,
@@ -295,19 +303,18 @@ export function ReportPage({ reportId }: { reportId: string }) {
           aria-label="Report sections"
           slotProps={{ indicator: { style: { display: 'none' } } }}
           sx={{
-            minHeight: 46,
+            minHeight: 42,
             '& .MuiTabs-flexContainer': { gap: 0.5 },
             '& .MuiTab-root': {
-              borderRadius: 999,
-              minHeight: 42,
-              px: 2.25,
-              color: 'text.primary',
-              fontWeight: 800,
-              fontSize: '0.78rem',
+              borderRadius: 1.5,
+              minHeight: 36,
+              px: 1.75,
+              color: 'text.secondary',
+              fontWeight: 700,
+              fontSize: '0.72rem',
               '&.Mui-selected': {
                 bgcolor: 'primary.main',
                 color: '#fff',
-                boxShadow: tokens.shadowLevel1,
                 '& .MuiSvgIcon-root': { color: '#fff' },
               },
               '&:hover': { color: 'primary.main' },
@@ -320,7 +327,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         </Tabs>
       </Paper>
 
-      <Box key={tab} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box key={tab} sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
         {tab === 'overview' ? (
           <OverviewTab
             report={activeReport}
@@ -347,7 +354,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
       </Box>
 
       <Box
-        sx={{ mt: 5, pt: 2.5, borderTop: `1px solid ${tokens.hairlineSoft}`, display: 'flex', flexDirection: 'column', gap: 0.5 }}
+        sx={{ mt: 4, pt: 2, borderTop: '1px solid', borderColor: 'divider', display: 'flex', flexDirection: 'column', gap: 0.35 }}
       >
         <Typography variant="caption" color="text.secondary">
           <strong>PasarPilot v{activeReport.meta.version}</strong> — generated{' '}

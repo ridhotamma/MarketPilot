@@ -36,7 +36,7 @@ export const theme = createTheme({
     mode: 'light',
     primary: { main: tokens.primary, dark: tokens.primaryDeep, light: '#68bdf0', contrastText: tokens.onPrimary },
     secondary: { main: tokens.ink, dark: '#000000', light: '#333333', contrastText: tokens.onPrimary },
-    background: { default: tokens.canvas, paper: tokens.canvas },
+    background: { default: tokens.surfaceSoft, paper: tokens.canvas },
     text: { primary: tokens.ink, secondary: tokens.body, disabled: tokens.muted },
     divider: tokens.hairlineSoft,
     success: { main: tokens.primary, light: '#eef7fc', dark: tokens.primaryDeep },
@@ -94,7 +94,7 @@ export const theme = createTheme({
       styleOverrides: {
         html: { scrollBehavior: 'smooth' },
         body: {
-          backgroundColor: tokens.canvas,
+          backgroundColor: tokens.surfaceSoft,
           color: tokens.ink,
           WebkitFontSmoothing: 'antialiased',
           MozOsxFontSmoothing: 'grayscale',
@@ -112,8 +112,8 @@ export const theme = createTheme({
           fontWeight: 800,
           textTransform: 'uppercase',
           letterSpacing: '0.025em',
-          minHeight: 44,
-          padding: '12px 24px',
+          minHeight: 40,
+          padding: '10px 20px',
           transition: 'background-color 140ms ease, border-color 140ms ease, color 140ms ease',
           '&.MuiButton-containedPrimary': {
             border: `1px solid ${tokens.primary}`,
@@ -135,8 +135,8 @@ export const theme = createTheme({
           },
           '&.MuiButton-text:hover': { backgroundColor: tokens.surfaceSoft },
         },
-        sizeSmall: { minHeight: 36, padding: '8px 16px', fontSize: '0.75rem' },
-        sizeLarge: { minHeight: 54, padding: '16px 32px', fontSize: '1rem' },
+        sizeSmall: { minHeight: 32, padding: '6px 14px', fontSize: '0.72rem' },
+        sizeLarge: { minHeight: 48, padding: '12px 28px', fontSize: '0.9rem' },
       },
     },
     MuiToggleButton: {
@@ -169,7 +169,7 @@ export const theme = createTheme({
           backgroundColor: tokens.canvas,
           border: `1px solid ${tokens.hairlineSoft}`,
           borderRadius: 12,
-          boxShadow: 'rgba(152,162,179,0.16) 0 2px 6px, rgba(152,162,179,0.08) 0 10px 20px',
+          boxShadow: 'none',
           backgroundImage: 'none',
         },
       },

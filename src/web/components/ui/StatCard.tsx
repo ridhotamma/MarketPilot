@@ -12,39 +12,40 @@ interface StatCardProps {
   sx?: Record<string, unknown>;
 }
 
-/** Minimal metric card: uppercase grey label, heavy Figtree value, optional blue icon. */
+/** Compact dashboard metric card. */
 export function StatCard({ label, value, sub, accent = false, icon, valueColor, sx }: StatCardProps) {
   return (
     <Card
       sx={{
         position: 'relative',
-        p: 3,
+        p: 2.25,
         height: '100%',
-        borderRadius: 3,
+        borderRadius: 2.5,
         borderColor: accent ? 'rgba(36,158,220,0.45)' : 'divider',
-        bgcolor: accent ? 'background.default' : 'background.default',
-        boxShadow: accent
-          ? 'rgba(36,158,220,0.18) 0 2px 8px, rgba(36,158,220,0.08) 0 12px 24px'
-          : 'rgba(152,162,179,0.18) 0 2px 6px, rgba(152,162,179,0.08) 0 10px 20px',
+        bgcolor: 'background.paper',
         ...sx,
       }}
     >
       {icon ? (
-        <Box sx={{ position: 'absolute', top: 22, right: 22, color: 'primary.main', display: 'flex', '& svg': { fontSize: 22 } }}>
+        <Box sx={{ position: 'absolute', top: 16, right: 16, color: 'primary.main', display: 'flex', '& svg': { fontSize: 18 } }}>
           {icon}
         </Box>
       ) : null}
-      <Typography variant="overline" color="text.secondary" sx={{ display: 'block', pr: icon ? 4 : 0, mb: 1 }}>
+      <Typography
+        variant="overline"
+        color="text.secondary"
+        sx={{ display: 'block', pr: icon ? 3.5 : 0, mb: 0.75, fontSize: '0.62rem' }}
+      >
         {label}
       </Typography>
       <Box
         component="div"
         sx={{
           fontFamily: displayFont,
-          fontWeight: 900,
-          fontSize: { xs: '1.65rem', md: '1.95rem' },
-          lineHeight: 0.98,
-          letterSpacing: '-0.02em',
+          fontWeight: 800,
+          fontSize: { xs: '1.25rem', md: '1.4rem' },
+          lineHeight: 1.1,
+          letterSpacing: '-0.015em',
           color: valueColor ?? (accent ? 'primary.main' : 'text.primary'),
           overflowWrap: 'anywhere',
         }}
@@ -52,7 +53,12 @@ export function StatCard({ label, value, sub, accent = false, icon, valueColor, 
         {value}
       </Box>
       {sub ? (
-        <Typography variant="body2" color="text.secondary" component="div" sx={{ mt: 1, fontSize: '0.82rem' }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          component="div"
+          sx={{ mt: 0.75, fontSize: '0.72rem', lineHeight: 1.45 }}
+        >
           {sub}
         </Typography>
       ) : null}
