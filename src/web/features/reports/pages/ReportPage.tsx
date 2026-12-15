@@ -1,0 +1,365 @@
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
+import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
+import ChecklistRtlRoundedIcon from '@mui/icons-material/ChecklistRtlRounded';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
+import PrintRoundedIcon from '@mui/icons-material/PrintRounded';
+import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined';
+import StorageRoundedIcon from '@mui/icons-material/StorageRounded';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
+import { Alert, AlertTitle, Box, Button, Card, Chip, CircularProgress, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { parseAsStringLiteral, useQueryState } from 'nuqs';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { AnalysisReport, CogsInput } from '~/shared/types';
+import { CHANNEL_LABELS } from '~/shared/types';
+import { computeCogs } from '~/shared/cogs';
+import { formatCurrency, formatDate, slugify } from '~/shared/format';
+import { ScoreHero } from '~/web/features/reports/components/ScoreHero';
+import { REPORT_TABS, REPORT_TAB_LABELS, type ReportTab } from '~/web/features/reports/components/tabs-config';
+import { OverviewTab } from '~/web/features/reports/components/tabs/OverviewTab';
+import { TrendsTab } from '~/web/features/reports/components/tabs/TrendsTab';
+import { BuyersTab } from '~/web/features/reports/components/tabs/BuyersTab';
+import { PricingTab } from '~/web/features/reports/components/tabs/PricingTab';
+import { LocationsTab } from '~/web/features/reports/components/tabs/LocationsTab';
+import { ActionTab } from '~/web/features/reports/components/tabs/ActionTab';
+import { SourcesTab } from '~/web/features/reports/components/tabs/SourcesTab';
+import { navigate } from '~/web/app/router';
+import { displayFont, printHideSx, tokens } from '~/web/app/theme';
+import { PageContainer } from '~/web/components/ui/PageContainer';
+import { useAnalysisSessionStore } from '~/web/features/analysis/sessionStore';
+import { useRetryReportMutation } from '~/web/features/analysis/mutations';
+import { useConfigQuery } from '~/web/features/config/queries';
+import { useReportQuery } from '~/web/features/reports/queries';
+import { useSettingsStore } from '~/web/features/settings/store';
+import { useUiStore } from '~/web/store/uiStore';
+
+const TAB_ICONS: Record<ReportTab, React.ReactElement> = {
+  overview: <DashboardOutlinedIcon sx={{ fontSize: 17 }} />,
+  trends: <TrendingUpRoundedIcon sx={{ fontSize: 17 }} />,
+  buyers: <GroupsOutlinedIcon sx={{ fontSize: 17 }} />,
+  pricing: <CalculateOutlinedIcon sx={{ fontSize: 17 }} />,
+  locations: <PlaceOutlinedIcon sx={{ fontSize: 17 }} />,
+  action: <ChecklistRtlRoundedIcon sx={{ fontSize: 17 }} />,
+  sources: <StorageRoundedIcon sx={{ fontSize: 17 }} />,
+};
+
+export function ReportPage({ reportId }: { reportId: string }) {
+  const config = useConfigQuery().data!;
+  const notify = useUiStore((state) => state.notify);
+  const setDrawerOpen = useSettingsStore((state) => state.setDrawerOpen);
+  const { data: report, isLoading, isError, error } = useReportQuery(reportId);
+  const retryMutation = useRetryReportMutation();
+  const [cogsDraft, setCogsDraft] = useState<CogsInput | null>(null);
+  const [tabParam, setTabParam] = useQueryState('tab', parseAsStringLiteral(REPORT_TABS).withDefault('overview'));
+  const tab = (REPORT_TABS as readonly string[]).includes(tabParam) ? (tabParam as ReportTab) : 'overview';
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setCogsDraft(null);
+  }, [reportId]);
+
+  const effectiveInput = cogsDraft ?? report?.cogs.input ?? null;
+  const isEdited = cogsDraft !== null;
+  const cogsResult = useMemo(() => {
+    if (!report || !effectiveInput) return null;
+    return computeCogs(effectiveInput);
+  }, [report, effectiveInput]);
+
+  const changeTab = (next: ReportTab) => {
+    void setTabParam(next);
+    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const startNew = () => {
+    useAnalysisSessionStore.getState().clearBrief();
+    navigate('/');
+  };
+
+  const handleRetry = async () => {
+    if (!report) return;
+    const next = await retryMutation.mutateAsync(report).catch(() => null);
+    if (next) navigate(`/reports/${next.id}?tab=${tab}`, { replace: true, scroll: false });
+  };
+
+  const exportJson = () => {
+    if (!report || !effectiveInput || !cogsResult) return;
+    const payload = {
+      app: 'PasarPilot',
+      version: report.meta.version,
+      exportedAt: new Date().toISOString(),
+      brief: report.brief,
+      report,
+      ...(isEdited
+        ? { liveCalculator: { note: 'User edits in the COGS calculator', input: effectiveInput, result: cogsResult } }
+        : {}),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `pasarpilot-${slugify(report.brief.idea).slice(0, 42) || 'report'}-${report.createdAt.slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    notify('Report exported as JSON.', 'success');
+  };
+
+  if (isLoading || (!report && !isError)) {
+    return (
+      <PageContainer sx={{ py: 12, display: 'grid', placeItems: 'center' }}>
+        <Stack spacing={1.5} sx={{ alignItems: 'center' }}>
+          <CircularProgress size={30} />
+          <Typography variant="body2" color="text.secondary">
+            Loading report…
+          </Typography>
+        </Stack>
+      </PageContainer>
+    );
+  }
+
+  if (!report || !effectiveInput || !cogsResult) {
+    return (
+      <PageContainer sx={{ py: 9, maxWidth: 640 }}>
+        <Card sx={{ p: 4.5, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.75 }}>
+          <ErrorOutlineRoundedIcon sx={{ fontSize: 38, color: 'primary.main' }} />
+          <Typography variant="h4">Report not available</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {error instanceof Error ? error.message : 'This report may have been deleted.'}
+          </Typography>
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" startIcon={<ArrowBackRoundedIcon />} onClick={startNew}>
+              New analysis
+            </Button>
+            <Button variant="contained" onClick={() => navigate('/history')}>
+              Open history
+            </Button>
+          </Stack>
+        </Card>
+      </PageContainer>
+    );
+  }
+
+  const activeReport: AnalysisReport = report;
+  const categoryConfig = config.categories.find((category) => category.id === activeReport.brief.categoryId);
+  const categoryLabel = categoryConfig?.shortLabel ?? activeReport.brief.categoryId;
+  const resetCogs = () => setCogsDraft(null);
+
+  return (
+    <PageContainer sx={{ pt: { xs: 3, md: 4 }, pb: 6 }}>
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: 2, ...printHideSx }}
+      >
+        <Stack direction="row" sx={{ alignItems: 'center', spacing: 1 }}>
+          <Button size="small" color="inherit" startIcon={<ArrowBackRoundedIcon />} onClick={startNew} sx={{ pl: 0 }}>
+            New analysis
+          </Button>
+          <Typography variant="overline" color="text.secondary">
+            / Research report · {categoryLabel}
+          </Typography>
+        </Stack>
+        <Stack direction="row" spacing={1}>
+          <Button size="small" variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={exportJson}>
+            Export JSON
+          </Button>
+          <Button size="small" variant="outlined" startIcon={<PrintRoundedIcon />} onClick={() => window.print()}>
+            Print / PDF
+          </Button>
+        </Stack>
+      </Stack>
+
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="overline" color="text.secondary">
+          Research report · {formatDate(activeReport.createdAt, { withTime: true })} ·{' '}
+          {activeReport.meta.durationMs < 1000
+            ? `${activeReport.meta.durationMs} ms`
+            : `${(activeReport.meta.durationMs / 1000).toFixed(1)}s`}
+        </Typography>
+        <Typography
+          component="h1"
+          sx={{
+            fontFamily: displayFont,
+            fontWeight: 900,
+            fontSize: { xs: '1.95rem', sm: '2.5rem', md: '2.95rem' },
+            lineHeight: 0.98,
+            letterSpacing: '-0.025em',
+            textTransform: 'uppercase',
+            color: 'text.primary',
+            maxWidth: 1050,
+            mt: 1,
+            mb: 1.75,
+          }}
+        >
+          {activeReport.brief.idea}
+        </Typography>
+        <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          <Chip size="small" variant="outlined" label={activeReport.brief.city} />
+          <Chip size="small" variant="outlined" label={categoryLabel} />
+          {activeReport.ai.status === 'ai' ? (
+            <Chip
+              size="small"
+              color="primary"
+              icon={<AutoAwesomeRoundedIcon sx={{ fontSize: 14 }} />}
+              label={`${activeReport.ai.providerName} · ${activeReport.ai.model}`}
+            />
+          ) : activeReport.ai.status === 'local-fallback' ? (
+            <Chip size="small" color="warning" icon={<SmartToyOutlinedIcon sx={{ fontSize: 14 }} />} label="Local fallback" />
+          ) : (
+            <Chip size="small" variant="outlined" icon={<SmartToyOutlinedIcon sx={{ fontSize: 14 }} />} label="Local engine" />
+          )}
+          <Chip size="small" variant="outlined" label={`Confidence: ${activeReport.confidence}`} />
+          <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+            Budget {formatCurrency(activeReport.brief.budget, { compact: true })} ·{' '}
+            {activeReport.brief.channels.map((channel) => CHANNEL_LABELS[channel]).join(', ')}
+          </Typography>
+        </Stack>
+      </Box>
+
+      {activeReport.ai.status === 'local-fallback' ? (
+        <Alert
+          severity="error"
+          icon={<ErrorOutlineRoundedIcon />}
+          sx={{ mb: 2.5, ...printHideSx }}
+          action={
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+              <Button size="small" color="inherit" startIcon={<SettingsOutlinedIcon />} onClick={() => setDrawerOpen(true)}>
+                AI settings
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                color="error"
+                startIcon={retryMutation.isPending ? <CircularProgress size={14} color="inherit" /> : <RefreshRoundedIcon />}
+                onClick={() => void handleRetry()}
+                disabled={retryMutation.isPending}
+              >
+                {retryMutation.isPending ? 'Retrying…' : 'Retry with AI'}
+              </Button>
+            </Stack>
+          }
+        >
+          <AlertTitle sx={{ fontSize: '0.88rem' }}>
+            AI analysis failed — this report was generated by the local engine.
+          </AlertTitle>
+          {activeReport.ai.error || 'The AI provider could not be reached.'}
+        </Alert>
+      ) : activeReport.ai.status === 'local' ? (
+        <Alert
+          severity="info"
+          icon={<SmartToyOutlinedIcon />}
+          sx={{ mb: 2.5, ...printHideSx }}
+          action={
+            <Button size="small" color="inherit" startIcon={<SettingsOutlinedIcon />} onClick={() => setDrawerOpen(true)}>
+              Configure AI
+            </Button>
+          }
+        >
+          <AlertTitle sx={{ fontSize: '0.88rem' }}>Local engine mode (no external AI).</AlertTitle>
+          {activeReport.ai.note ||
+            'Narrative sections come from category playbooks plus research signals. Add an AI provider for deeper, idea-specific analysis.'}
+        </Alert>
+      ) : null}
+
+      <ScoreHero report={activeReport} result={cogsResult} isEdited={isEdited} onReset={resetCogs} />
+
+      <Paper
+        ref={tabsRef}
+        sx={{
+          position: 'sticky',
+          top: { xs: 112, md: 74 },
+          zIndex: 20,
+          mt: 3,
+          mb: 3,
+          borderRadius: 999,
+          border: `1px solid ${tokens.hairlineSoft}`,
+          bgcolor: tokens.surfaceCard,
+          boxShadow: 'rgba(0,0,0,0.08) 0 2px 12px',
+          p: 0.5,
+          overflow: 'hidden',
+          ...printHideSx,
+        }}
+      >
+        <Tabs
+          value={tab}
+          onChange={(_, value: ReportTab) => changeTab(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+          aria-label="Report sections"
+          slotProps={{ indicator: { style: { display: 'none' } } }}
+          sx={{
+            minHeight: 46,
+            '& .MuiTabs-flexContainer': { gap: 0.5 },
+            '& .MuiTab-root': {
+              borderRadius: 999,
+              minHeight: 42,
+              px: 2.25,
+              color: 'text.primary',
+              fontWeight: 800,
+              fontSize: '0.78rem',
+              '&.Mui-selected': {
+                bgcolor: 'primary.main',
+                color: '#fff',
+                boxShadow: tokens.shadowLevel1,
+                '& .MuiSvgIcon-root': { color: '#fff' },
+              },
+              '&:hover': { color: 'primary.main' },
+            },
+          }}
+        >
+          {REPORT_TABS.map((tabId) => (
+            <Tab key={tabId} value={tabId} icon={TAB_ICONS[tabId]} iconPosition="start" label={REPORT_TAB_LABELS[tabId]} />
+          ))}
+        </Tabs>
+      </Paper>
+
+      <Box key={tab} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {tab === 'overview' ? (
+          <OverviewTab
+            report={activeReport}
+            live={{ input: effectiveInput, result: cogsResult, isEdited, onReset: resetCogs }}
+            onNavigate={changeTab}
+          />
+        ) : null}
+        {tab === 'trends' ? <TrendsTab report={activeReport} onNavigate={changeTab} /> : null}
+        {tab === 'buyers' ? <BuyersTab report={activeReport} /> : null}
+        {tab === 'pricing' ? (
+          <PricingTab
+            report={activeReport}
+            cogsInput={effectiveInput}
+            cogsResult={cogsResult}
+            isEdited={isEdited}
+            categoryConfig={categoryConfig}
+            onChange={setCogsDraft}
+            onReset={resetCogs}
+          />
+        ) : null}
+        {tab === 'locations' ? <LocationsTab report={activeReport} /> : null}
+        {tab === 'action' ? <ActionTab report={activeReport} /> : null}
+        {tab === 'sources' ? <SourcesTab report={activeReport} /> : null}
+      </Box>
+
+      <Box
+        sx={{ mt: 5, pt: 2.5, borderTop: `1px solid ${tokens.hairlineSoft}`, display: 'flex', flexDirection: 'column', gap: 0.5 }}
+      >
+        <Typography variant="caption" color="text.secondary">
+          <strong>PasarPilot v{activeReport.meta.version}</strong> — generated{' '}
+          {formatDate(activeReport.createdAt, { withTime: true })} · {activeReport.research.signals.length} signals from{' '}
+          {activeReport.research.momentum.sourceCount} sources · engine:{' '}
+          {activeReport.engine === 'hybrid' ? 'AI + deterministic calculator' : 'deterministic local engine'}.
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          Cost, price, and demand figures are planning assumptions that must be validated in the field. Not financial advice or a
+          profit guarantee.
+        </Typography>
+      </Box>
+    </PageContainer>
+  );
+}

@@ -2,26 +2,27 @@
 
 **Local-first, AI-agnostic business research copilot for food & beverage founders in Bandung, West Java.** Type one idea — for example “sell smashed fried chicken with sambal matah” — and get a structured report covering **who will buy, what to charge, what it costs, where to sell, and what to do in the next 30 days.**
 
-PasarPilot runs on a **single Bun process** (API + frontend), stores reports and HTTP cache in **SQLite**, validates every request with **Elysia + TypeBox**, and ships a clean **React + Material UI** interface driven by **Zustand** and **nuqs**. AI is optional: without an API key, a built-in deterministic engine still produces the full report.
+PasarPilot runs on a **single Bun process** (API + frontend), stores reports and HTTP cache in **SQLite**, validates every request with **Elysia + TypeBox**, and ships a clean **React + Material UI** interface with server state in **TanStack React Query**, UI state in **Zustand**, URL state in **nuqs**, and **zero custom CSS**. AI is optional: without an API key, a built-in deterministic engine still produces the full report.
 
 ![PasarPilot home page](docs/screenshots/home.png)
 
 ## Highlights
 
-| Area | What you get |
-| --- | --- |
-| **One Bun runtime** | Bun serves both the Elysia API and the React frontend via Bun's native HTML bundler in development, and static files in production. No Vite, no Node server. |
-| **Elysia + TypeBox** | Typed routes with schema validation (422 with structured details) and sanitized domain input; unknown fields never reach the domain layer. |
-| **SQLite persistence** | Reports history, HTTP research cache, and app metadata live in `data/pasarpilot.sqlite` using `bun:sqlite` (WAL mode). |
-| **Automated research** | Direct RSS feeds, Google News RSS queries, Google Trends Indonesia, OpenStreetMap/Overpass POIs, Reddit (best effort), and manual signals (link or text). All free, cached politely. |
-| **Provider-agnostic AI** | OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, or any OpenAI-compatible endpoint. One adapter layer, three protocols. |
-| **Interactive COGS calculator** | Ingredient unit conversion (gram/kg, ml/liter, pcs/portion/sheet), packaging, labor, utilities, wastage, platform fees, fixed costs, break-even, price ladder, and three profit scenarios — recalculated live in the browser. |
-| **30-district location model** | Official BPS 2024 population and growth for all 30 Bandung City districts plus editorial indices for buyer fit, traffic, competition, rent, access, and delivery; augmented by live OpenStreetMap POI counts when available. |
-| **Clean UI/UX** | Responsive Material UI layout with an editorial theme (Fraunces + Plus Jakarta Sans), URL-addressable report tabs via nuqs, JSON export, and print-friendly styles. |
-| **English throughout** | Code, routes, API fields, UI copy, AI outputs, tests, and docs are in English. Local proper nouns (district names, dish names, source names) are kept as-is. |
+| Area                            | What you get                                                                                                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One Bun runtime**             | Bun serves both the Elysia API and the React frontend via Bun's native HTML bundler in development, and static files in production. No Vite, no Node server.                                                                             |
+| **Elysia + TypeBox**            | Typed routes with schema validation (422 with structured details) and sanitized domain input; unknown fields never reach the domain layer.                                                                                               |
+| **SQLite persistence**          | Reports history, HTTP research cache, and app metadata live in `data/pasarpilot.sqlite` using `bun:sqlite` (WAL mode).                                                                                                                   |
+| **Automated research**          | Direct RSS feeds, Google News RSS queries, Google Trends Indonesia, OpenStreetMap/Overpass POIs, Reddit (best effort), and manual signals (link or text). All free, cached politely.                                                     |
+| **Provider-agnostic AI**        | OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, or any OpenAI-compatible endpoint. One adapter layer, three protocols.                                         |
+| **Interactive COGS calculator** | Ingredient unit conversion (gram/kg, ml/liter, pcs/portion/sheet), packaging, labor, utilities, wastage, platform fees, fixed costs, break-even, price ladder, and three profit scenarios — recalculated live in the browser.            |
+| **30-district location model**  | Official BPS 2024 population and growth for all 30 Bandung City districts plus editorial indices for buyer fit, traffic, competition, rent, access, and delivery; augmented by live OpenStreetMap POI counts when available.             |
+| **React Query server state**    | Config, reports list/detail, delete/clear, streaming analysis, AI retry, and connection tests are queries/mutations with cache seeding and automatic invalidation. Zustand only holds settings, toasts, and ephemeral analysis progress. |
+| **Snowflake-inspired UI**       | Responsive Material UI-only design (no custom CSS): white canvas, cool-grey bands, one sky-blue accent, two-tone uppercase Figtree headlines, Lato body copy, pill buttons, soft-shadow cards, and a blue CTA banner over a navy footer. |
+| **English throughout**          | Code, routes, API fields, UI copy, AI outputs, tests, and docs are in English. Local proper nouns (district names, dish names, source names) are kept as-is.                                                                             |
 
-| Report overview | Pricing & COGS calculator |
-| --- | --- |
+| Report overview                                          | Pricing & COGS calculator                                      |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
 | ![Report overview](docs/screenshots/report-overview.png) | ![Pricing calculator](docs/screenshots/pricing-calculator.png) |
 
 ## Quick start
@@ -49,13 +50,13 @@ bun run start   # one Bun server at http://localhost:8787 (Elysia API + static f
 
 Useful environment variables (all optional):
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `8787` | HTTP port for API + frontend. |
-| `DATABASE_PATH` | `data/pasarpilot.sqlite` | SQLite file (use `:memory:` for ephemeral runs). |
-| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY`, `CEREBRAS_API_KEY` | — | Optional provider keys. Auto mode picks the first configured in that order. |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL`, `CUSTOM_BASE_URL`, `CUSTOM_API_KEY`, `CUSTOM_MODEL` | — | Local / custom OpenAI-compatible endpoints. |
-| `PASARPILOT_OFFLINE` | `0` | Set to `1` to skip live network research (manual signals and the local engine still work). |
+| Variable                                                                                                                                                                                    | Default                  | Purpose                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `PORT`                                                                                                                                                                                      | `8787`                   | HTTP port for API + frontend.                                                              |
+| `DATABASE_PATH`                                                                                                                                                                             | `data/pasarpilot.sqlite` | SQLite file (use `:memory:` for ephemeral runs).                                           |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY`, `CEREBRAS_API_KEY` | —                        | Optional provider keys. Auto mode picks the first configured in that order.                |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL`, `CUSTOM_BASE_URL`, `CUSTOM_API_KEY`, `CUSTOM_MODEL`                                                               | —                        | Local / custom OpenAI-compatible endpoints.                                                |
+| `PASARPILOT_OFFLINE`                                                                                                                                                                        | `0`                      | Set to `1` to skip live network research (manual signals and the local engine still work). |
 
 > No key? PasarPilot uses its **built-in local analysis engine**. All calculators, scores, personas, and the action plan are still generated from research data, category playbooks, and deterministic logic.
 
@@ -80,30 +81,30 @@ Screenshots: [locations](docs/screenshots/locations.png) · [trends](docs/screen
 
 ### Frontend routes
 
-| Path | Page |
-| --- | --- |
-| `/` | Home + idea form. |
+| Path           | Page                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `/`            | Home + idea form.                                                                                               |
 | `/reports/:id` | Report page; `?tab=overview\|trends\|buyers\|pricing\|locations\|action\|sources` selects the section via nuqs. |
-| `/history` | Saved reports from SQLite. |
-| `/sources` | Source registry, dataset, and research rules. |
+| `/history`     | Saved reports from SQLite.                                                                                      |
+| `/sources`     | Source registry, dataset, and research rules.                                                                   |
 
 A small History API router handles path navigation; **nuqs** manages the report tab query state.
 
 ### API routes (Elysia, prefix `/api`)
 
-| Method | Path | Validation | Purpose |
-| --- | --- | --- | --- |
-| GET | `/api/health` | — | `{ ok, name, version, time }` |
-| GET | `/api/config` | — | Providers, env status, categories, city dataset, sources, examples, offline flag. |
-| GET | `/api/sources` | — | Source registry + category labels. |
-| POST | `/api/ai/test` | `TestConnectionBodySchema` | Test an AI provider configuration with one tiny request. |
-| POST | `/api/scrape` | `ScrapeBodySchema` | Polite article extraction for a public URL (robots.txt respected, private URLs blocked). |
-| POST | `/api/analyze` | `AnalyzeBodySchema` | Run an analysis and save the report; returns `{ report }`. |
-| POST | `/api/analyze/stream` | `AnalyzeBodySchema` | Same analysis over SSE: `progress` events, then `report` or `error`. |
-| GET | `/api/reports` | — | List up to 30 saved report summaries. |
-| GET | `/api/reports/:id` | `ReportIdParamsSchema` | Fetch one saved report with its brief. |
-| DELETE | `/api/reports/:id` | `ReportIdParamsSchema` | Delete one report. |
-| DELETE | `/api/reports` | — | Clear all saved reports. |
+| Method | Path                  | Validation                 | Purpose                                                                                  |
+| ------ | --------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| GET    | `/api/health`         | —                          | `{ ok, name, version, time }`                                                            |
+| GET    | `/api/config`         | —                          | Providers, env status, categories, city dataset, sources, examples, offline flag.        |
+| GET    | `/api/sources`        | —                          | Source registry + category labels.                                                       |
+| POST   | `/api/ai/test`        | `TestConnectionBodySchema` | Test an AI provider configuration with one tiny request.                                 |
+| POST   | `/api/scrape`         | `ScrapeBodySchema`         | Polite article extraction for a public URL (robots.txt respected, private URLs blocked). |
+| POST   | `/api/analyze`        | `AnalyzeBodySchema`        | Run an analysis and save the report; returns `{ report }`.                               |
+| POST   | `/api/analyze/stream` | `AnalyzeBodySchema`        | Same analysis over SSE: `progress` events, then `report` or `error`.                     |
+| GET    | `/api/reports`        | —                          | List up to 30 saved report summaries.                                                    |
+| GET    | `/api/reports/:id`    | `ReportIdParamsSchema`     | Fetch one saved report with its brief.                                                   |
+| DELETE | `/api/reports/:id`    | `ReportIdParamsSchema`     | Delete one report.                                                                       |
+| DELETE | `/api/reports`        | —                          | Clear all saved reports.                                                                 |
 
 Security: requests with a non-local `Origin` header are rejected with 403; CORS headers are returned only for localhost origins. Invalid bodies return 422 with `{ error, code: 'validation_error', details }`. Domain validation errors (for example a city other than Bandung City) return 400 with `code: 'invalid_input'`.
 
@@ -111,21 +112,21 @@ Security: requests with a non-local `Origin` header are rejected with 403; CORS 
 
 Configure a provider in **AI settings** (stored in the browser; keys are never stored on the server), or set environment keys in `.env`. Mode **Auto** checks env keys in this order: **Gemini → OpenAI → Anthropic → OpenRouter → Groq → DeepSeek → Mistral → xAI → Together → Cerebras**; if none exists, it uses the local engine.
 
-| Provider | Protocol | Default model (editable) | Env key |
-| --- | --- | --- | --- |
-| OpenAI | `openai` | `gpt-6.1-terra` | `OPENAI_API_KEY` |
-| Anthropic (Claude) | `anthropic` | `claude-sonnet-5-5` | `ANTHROPIC_API_KEY` |
-| Google Gemini | `gemini` | `gemini-3.5-flash-lite` | `GEMINI_API_KEY` |
-| OpenRouter | `openai` | `openrouter/auto` | `OPENROUTER_API_KEY` |
-| Groq | `openai` | `openai/gpt-oss-120b` | `GROQ_API_KEY` |
-| DeepSeek | `openai` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
-| Mistral AI | `openai` | `mistral-small-latest` | `MISTRAL_API_KEY` |
-| xAI (Grok) | `openai` | `grok-4-fast` | `XAI_API_KEY` |
-| Together AI | `openai` | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | `TOGETHER_API_KEY` |
-| Cerebras | `openai` | `llama-3.3-70b` | `CEREBRAS_API_KEY` |
-| Ollama (local) | `openai` | `llama3.2` | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` |
-| LM Studio (local) | `openai` | `local-model` | `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL` |
-| Other OpenAI-compatible | `openai` | — | `CUSTOM_BASE_URL`, `CUSTOM_API_KEY`, `CUSTOM_MODEL` |
+| Provider                | Protocol    | Default model (editable)                  | Env key                                             |
+| ----------------------- | ----------- | ----------------------------------------- | --------------------------------------------------- |
+| OpenAI                  | `openai`    | `gpt-6.1-terra`                           | `OPENAI_API_KEY`                                    |
+| Anthropic (Claude)      | `anthropic` | `claude-sonnet-5-5`                       | `ANTHROPIC_API_KEY`                                 |
+| Google Gemini           | `gemini`    | `gemini-3.5-flash-lite`                   | `GEMINI_API_KEY`                                    |
+| OpenRouter              | `openai`    | `openrouter/auto`                         | `OPENROUTER_API_KEY`                                |
+| Groq                    | `openai`    | `openai/gpt-oss-120b`                     | `GROQ_API_KEY`                                      |
+| DeepSeek                | `openai`    | `deepseek-chat`                           | `DEEPSEEK_API_KEY`                                  |
+| Mistral AI              | `openai`    | `mistral-small-latest`                    | `MISTRAL_API_KEY`                                   |
+| xAI (Grok)              | `openai`    | `grok-4-fast`                             | `XAI_API_KEY`                                       |
+| Together AI             | `openai`    | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | `TOGETHER_API_KEY`                                  |
+| Cerebras                | `openai`    | `llama-3.3-70b`                           | `CEREBRAS_API_KEY`                                  |
+| Ollama (local)          | `openai`    | `llama3.2`                                | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`                   |
+| LM Studio (local)       | `openai`    | `local-model`                             | `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL`               |
+| Other OpenAI-compatible | `openai`    | —                                         | `CUSTOM_BASE_URL`, `CUSTOM_API_KEY`, `CUSTOM_MODEL` |
 
 Model names change fast; every model name is editable in the settings drawer. The adapter layer automatically retries without optional parameters (JSON mode, temperature, `max_tokens` → `max_completion_tokens`) if a provider rejects them. If an AI call still fails (missing key, auth, quota, rate limit, timeout, truncated output, non-JSON), the report is completed by the local engine with a clear banner and a **Retry with AI** action.
 
@@ -164,36 +165,47 @@ pasarpilot/
 ├── scripts/build.ts            # Bun.build frontend production build
 ├── src/
 │   ├── shared/                 # Pure shared code (alias `~/shared/...`)
-│   │   ├── types.ts            # Domain & API types
+│   │   ├── types/              # Domain types by area (brief, cogs, location, research, analysis, ai, config)
 │   │   ├── format.ts           # IDR / number / date formatting
-│   │   ├── cogs.ts             # COGS, pricing, break-even, scenarios (pure)
-│   │   ├── location.ts         # 8-component district scoring (pure)
-│   │   ├── data/bandung.ts     # 30 districts: BPS 2024 + editorial indices
-│   │   ├── data/categories.ts  # 11 category playbooks + benchmarks
-│   │   ├── llm/presets.ts      # Provider presets + URL builders
-│   │   ├── research/sources.ts # 29-source registry
-│   │   └── analysis/           # brief normalization, local engine, report assembly
+│   │   ├── cogs/               # Unit conversion, inputs/defaults, COGS calculator
+│   │   ├── location/           # Channel weights, POI helpers, 8-component scoring
+│   │   ├── data/
+│   │   │   ├── bandung/        # city.ts, districts.ts (30 districts: BPS 2024 + editorial indices)
+│   │   │   └── categories/     # helpers.ts, types.ts, definitions/*.ts (11 playbooks)
+│   │   ├── llm/presets/        # providers.ts, urls.ts (13 provider presets + URL builders)
+│   │   ├── research/sources/   # registry.ts (29 sources), outlets.ts (Google News mapping)
+│   │   └── analysis/
+│   │       ├── brief.ts        # Normalization, InputError, district matching, score labels
+│   │       ├── local/          # Deterministic local engine split by concern + index.ts barrel
+│   │       └── report-assembly.ts  # Merge AI output with local fallbacks + deterministic checks
 │   ├── server/
-│   │   ├── app.ts              # Elysia app factory (routes, validation, SSE)
-│   │   ├── schemas.ts          # TypeBox request schemas
+│   │   ├── app.ts              # Thin Elysia app factory composing routes + HTTP helpers
+│   │   ├── routes/             # health, config, tools, reports, analyze route plugins
+│   │   ├── schemas/            # TypeBox validation schemas by area
+│   │   ├── http/               # origin guard/CORS, validation error formatting, SSE helper
+│   │   ├── db/                 # database.ts, schema.ts, repositories/{reports,cache,meta}.ts
+│   │   ├── services/
+│   │   │   ├── analysis/       # Orchestrator + isolated AI step
+│   │   │   ├── ai/             # Provider resolver, request builder, response parser, output parser, prompts, client
+│   │   │   ├── research/       # query-profile, relevance, research.service, fetchers (RSS, Trends, Overpass, scraper)
+│   │   │   ├── config.service.ts
+│   │   │   └── settings.ts
 │   │   ├── dev.ts              # Bun dev server (Elysia API + Bun HTML bundler)
 │   │   ├── index.ts            # Bun production server (API + static dist/web)
-│   │   ├── static.ts           # Static serving + SPA fallback
-│   │   ├── db/                 # bun:sqlite schema + reports/cache/meta repositories
-│   │   └── services/
-│   │       ├── analysis.ts     # Orchestrator: research → location → AI → COGS → report
-│   │       ├── llm/            # Provider client, prompt, JSON sanitizer
-│   │       └── research/       # RSS, Google News, Trends, Overpass, scraper, signals
+│   │   └── static.ts           # Static serving + SPA fallback
 │   └── web/
 │       ├── index.html          # Bun HTML entry
-│       ├── main.tsx            # React root + nuqs adapter
-│       ├── App.tsx             # App state wiring, routing, toast
-│       ├── theme.ts            # Material UI theme
-│       ├── router.ts           # Tiny History API router
-│       ├── api/client.ts       # Typed fetch + SSE client
-│       ├── store/              # Zustand stores (app, analysis, reports, settings)
-│       ├── lib/                # settings storage, AI mode pill logic
-│       └── components/         # AppShell, HomePage, ReportPage, tabs, SettingsDrawer…
+│       ├── main.tsx            # QueryClientProvider + NuqsAdapter + fonts + React root
+│       ├── api/                # http.ts (typed fetch) and sse.ts (POST event-stream parser)
+│       ├── app/                # App.tsx, query-client.ts, router.ts, theme.ts, layout/AppShell.tsx
+│       ├── components/ui/      # PageContainer, SectionHeading, CtaBanner, StatCard, ScoreRing, SignalList, NumberInput
+│       ├── store/uiStore.ts    # Toast-only Zustand store
+│       └── features/
+│           ├── config/         # Config API + React Query hook
+│           ├── settings/       # Storage, mode, store, API, SettingsDrawer
+│           ├── analysis/       # Streaming API, mutations, session store, HomePage, IdeaForm, AnalysisProgress
+│           ├── reports/        # Reports API/queries/mutations, ReportPage, HistoryPage, ScoreHero, tabs + pricing/locations components
+│           └── sources/        # SourcesPage
 ├── tests/                      # 80 tests across 7 files (bun:test)
 ├── .env.example
 ├── package.json
@@ -204,16 +216,18 @@ The **`~/` import alias** maps to `src/` and is respected by TypeScript, the Bun
 
 ## Scripts and tests
 
-| Command | Description |
-| --- | --- |
-| `bun run dev` | Single dev server (`bun --hot src/server/dev.ts`): Elysia API + React frontend via Bun's HTML bundler at `http://localhost:8787`. |
-| `bun run build` | Bundles `src/web/index.html` into `dist/web` with `Bun.build` (minified JS/CSS, fonts, favicon). |
-| `bun run start` | Production server: Elysia API + static `dist/web` at `http://localhost:8787`. |
-| `bun run typecheck` | TypeScript strict type-check (`tsc --noEmit`). |
-| `bun test` | 80 tests: COGS math, location scoring, RSS/Trends/Overpass/robots/scraper, SQLite repositories, LLM adapters against a mock server, AI JSON sanitizer, orchestrator with mock AI, Elysia API validation/persistence/SSE. |
-| `bun run check` | `typecheck` + all tests. |
+| Command                | Description                                                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bun run dev`          | Single dev server (`bun --hot src/server/dev.ts`): Elysia API + React frontend via Bun's HTML bundler at `http://localhost:8787`.                                                                                        |
+| `bun run build`        | Bundles `src/web/index.html` into `dist/web` with `Bun.build` (minified JS/CSS, fonts, favicon).                                                                                                                         |
+| `bun run start`        | Production server: Elysia API + static `dist/web` at `http://localhost:8787`.                                                                                                                                            |
+| `bun run typecheck`    | TypeScript strict type-check (`tsc --noEmit`).                                                                                                                                                                           |
+| `bun test`             | 80 tests: COGS math, location scoring, RSS/Trends/Overpass/robots/scraper, SQLite repositories, LLM adapters against a mock server, AI JSON sanitizer, orchestrator with mock AI, Elysia API validation/persistence/SSE. |
+| `bun run check`        | `typecheck` + all tests.                                                                                                                                                                                                 |
+| `bun run format`       | Prettier write across `src/`, `tests/`, `scripts/`, `docs/`, and `README.md`.                                                                                                                                            |
+| `bun run format:check` | Prettier check for CI/verification.                                                                                                                                                                                      |
 
-Browser QA (headless Chrome) covers home → loading → report, all seven tabs, deep links such as `/reports/:id?tab=pricing`, price editing and reset, district selection, settings drawer, history, sources, and mobile layouts at 390 px with zero horizontal overflow.
+Browser QA (headless Chrome) covers home → loading → report, all seven tabs, deep links such as `/reports/:id?tab=pricing`, price editing and reset, district selection, settings drawer, history, sources, and mobile layouts at 390 px with zero horizontal overflow and zero console errors.
 
 ## Security, privacy, and limits
 

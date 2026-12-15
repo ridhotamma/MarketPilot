@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Db } from '~/server/db';
-import { getCacheEntry, setCacheEntry } from '~/server/db/cache';
+import { getCacheEntry, setCacheEntry } from '~/server/db';
 
 export const BROWSER_USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 PasarPilot/0.2';
@@ -29,7 +29,9 @@ export interface FetchTextResult {
 export type TextFetcher = (url: string, options?: FetchTextOptions) => Promise<FetchTextResult>;
 
 export function cacheKeyFor(url: string, method = 'GET', body?: string): string {
-  return createHash('sha256').update(`${method}:${url}:${body ?? ''}`).digest('hex');
+  return createHash('sha256')
+    .update(`${method}:${url}:${body ?? ''}`)
+    .digest('hex');
 }
 
 /**
@@ -93,7 +95,11 @@ export function createTextFetcher(db: Db, defaults: { offline?: boolean; userAge
       return {
         ok: false,
         fromCache: false,
-        error: aborted ? `Timed out after ${Math.round(timeoutMs / 1000)}s` : error instanceof Error ? error.message : String(error),
+        error: aborted
+          ? `Timed out after ${Math.round(timeoutMs / 1000)}s`
+          : error instanceof Error
+            ? error.message
+            : String(error),
       };
     } finally {
       clearTimeout(timer);

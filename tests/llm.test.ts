@@ -12,15 +12,9 @@ import {
   testConnection,
   type ChatMessage,
   type ResolvedProvider,
-} from '~/server/services/llm/client';
-import {
-  PROVIDER_PRESETS,
-  buildAnthropicUrl,
-  buildChatCompletionsUrl,
-  buildGeminiUrl,
-  getPreset,
-} from '~/shared/llm/presets';
-import { extractJson, parseAiAnalysis } from '~/server/services/llm/parse';
+} from '~/server/services/ai';
+import { PROVIDER_PRESETS, buildAnthropicUrl, buildChatCompletionsUrl, buildGeminiUrl, getPreset } from '~/shared/llm/presets';
+import { extractJson, parseAiAnalysis } from '~/server/services/ai';
 
 function resolved(id: string, overrides: Partial<ResolvedProvider> = {}): ResolvedProvider {
   const preset = getPreset(id);
@@ -48,14 +42,18 @@ describe('provider presets and URL helpers', () => {
 
   test('URL builders avoid duplicated path segments', () => {
     expect(buildChatCompletionsUrl('https://api.openai.com/v1/')).toBe('https://api.openai.com/v1/chat/completions');
-    expect(buildChatCompletionsUrl('https://proxy.example/v1/chat/completions')).toBe('https://proxy.example/v1/chat/completions');
+    expect(buildChatCompletionsUrl('https://proxy.example/v1/chat/completions')).toBe(
+      'https://proxy.example/v1/chat/completions',
+    );
     expect(buildAnthropicUrl('https://api.anthropic.com')).toBe('https://api.anthropic.com/v1/messages');
     expect(buildAnthropicUrl('https://api.anthropic.com/v1')).toBe('https://api.anthropic.com/v1/messages');
     expect(buildAnthropicUrl('https://proxy.example/v1/messages')).toBe('https://proxy.example/v1/messages');
     expect(buildGeminiUrl('https://generativelanguage.googleapis.com', 'gemini-3.5-flash-lite')).toBe(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
     );
-    expect(buildGeminiUrl('https://proxy.example/v1beta', 'models/gemini-x')).toBe('https://proxy.example/v1beta/models/gemini-x:generateContent');
+    expect(buildGeminiUrl('https://proxy.example/v1beta', 'models/gemini-x')).toBe(
+      'https://proxy.example/v1beta/models/gemini-x:generateContent',
+    );
   });
 });
 
@@ -94,7 +92,10 @@ describe('resolveProvider', () => {
     expect(fromEnv.source).toBe('env');
     expect(fromEnv.model).toBe(getPreset('openai')!.defaultModel);
 
-    const override = resolveProvider({ provider: 'openai', apiKey: ' sk-user ', model: 'gpt-custom', baseUrl: 'https://proxy.example/v1/' }, env)!;
+    const override = resolveProvider(
+      { provider: 'openai', apiKey: ' sk-user ', model: 'gpt-custom', baseUrl: 'https://proxy.example/v1/' },
+      env,
+    )!;
     expect(override.apiKey).toBe('sk-user');
     expect(override.model).toBe('gpt-custom');
     expect(override.baseUrl).toBe('https://proxy.example/v1');
@@ -121,10 +122,20 @@ describe('request builders', () => {
     const request = buildProviderRequest(resolved('openai'), MESSAGES, { json: true, temperature: 0.2, maxTokens: 1234 });
     expect(request.url).toBe('https://api.openai.com/v1/chat/completions');
     expect(request.headers.Authorization).toBe('Bearer test-key');
-    expect(request.body).toMatchObject({ model: getPreset('openai')!.defaultModel, temperature: 0.2, max_tokens: 1234, response_format: { type: 'json_object' } });
+    expect(request.body).toMatchObject({
+      model: getPreset('openai')!.defaultModel,
+      temperature: 0.2,
+      max_tokens: 1234,
+      response_format: { type: 'json_object' },
+    });
     expect(request.body.messages as ChatMessage[]).toHaveLength(2);
 
-    const retry = buildProviderRequest(resolved('openai'), MESSAGES, { json: true, useMaxCompletionTokens: true, dropTemperature: true, dropJsonMode: true });
+    const retry = buildProviderRequest(resolved('openai'), MESSAGES, {
+      json: true,
+      useMaxCompletionTokens: true,
+      dropTemperature: true,
+      dropJsonMode: true,
+    });
     expect(retry.body.max_completion_tokens).toBe(4096);
     expect(retry.body.max_tokens).toBeUndefined();
     expect(retry.body.temperature).toBeUndefined();
@@ -132,7 +143,11 @@ describe('request builders', () => {
   });
 
   test('OpenRouter adds attribution headers; Ollama omits Authorization', () => {
-    const openRouter = buildProviderRequest(resolved('openrouter', { baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/auto' }), MESSAGES, {});
+    const openRouter = buildProviderRequest(
+      resolved('openrouter', { baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/auto' }),
+      MESSAGES,
+      {},
+    );
     expect(openRouter.headers['HTTP-Referer']).toBe('http://localhost:8787');
     expect(openRouter.headers['X-Title']).toBe('PasarPilot');
     const ollama = buildProviderRequest(resolved('ollama', { apiKey: '', baseUrl: 'http://localhost:11434/v1' }), MESSAGES, {});
@@ -147,12 +162,21 @@ describe('request builders', () => {
     expect(request.headers['x-api-key']).toBe('sk-ant');
     expect(request.headers['anthropic-version']).toBe('2023-06-01');
     expect(request.headers.Authorization).toBeUndefined();
-    expect(request.body).toMatchObject({ model: 'claude-test', max_tokens: 2048, temperature: 0.4, system: 'You are an assistant.' });
+    expect(request.body).toMatchObject({
+      model: 'claude-test',
+      max_tokens: 2048,
+      temperature: 0.4,
+      system: 'You are an assistant.',
+    });
     expect(request.body.messages).toEqual([{ role: 'user', content: 'Hello' }]);
   });
 
   test('Gemini generateContent request', () => {
-    const provider = resolved('gemini', { baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-test', apiKey: 'gem-key' });
+    const provider = resolved('gemini', {
+      baseUrl: 'https://generativelanguage.googleapis.com',
+      model: 'gemini-test',
+      apiKey: 'gem-key',
+    });
     const request = buildProviderRequest(provider, MESSAGES, { json: true, maxTokens: 1500 });
     expect(request.url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent');
     expect(request.headers['x-goog-api-key']).toBe('gem-key');
@@ -164,32 +188,65 @@ describe('request builders', () => {
 
 describe('response parsing and error mapping', () => {
   test('parses OpenAI content strings and arrays', () => {
-    const single = parseProviderCompletion('openai', JSON.stringify({ choices: [{ message: { content: '{"a":1}' }, finish_reason: 'stop' }] }), 'openai');
+    const single = parseProviderCompletion(
+      'openai',
+      JSON.stringify({ choices: [{ message: { content: '{"a":1}' }, finish_reason: 'stop' }] }),
+      'openai',
+    );
     expect(single.content).toBe('{"a":1}');
-    const parts = parseProviderCompletion('openai', JSON.stringify({ choices: [{ message: { content: [{ type: 'text', text: 'hello ' }, { type: 'text', text: 'world' }] } }] }), 'openai');
+    const parts = parseProviderCompletion(
+      'openai',
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              content: [
+                { type: 'text', text: 'hello ' },
+                { type: 'text', text: 'world' },
+              ],
+            },
+          },
+        ],
+      }),
+      'openai',
+    );
     expect(parts.content).toBe('hello world');
     expect(() => parseProviderCompletion('openai', 'not json', 'openai')).toThrow(LlmError);
-    expect(() => parseProviderCompletion('openai', JSON.stringify({ choices: [{ message: { content: '' } }] }), 'openai')).toThrow(/empty/i);
+    expect(() =>
+      parseProviderCompletion('openai', JSON.stringify({ choices: [{ message: { content: '' } }] }), 'openai'),
+    ).toThrow(/empty/i);
   });
 
   test('parses Anthropic and Gemini payloads', () => {
-    const anthropic = parseProviderCompletion('anthropic', JSON.stringify({ content: [{ type: 'text', text: '{"ok":true}' }], stop_reason: 'end_turn' }), 'anthropic');
+    const anthropic = parseProviderCompletion(
+      'anthropic',
+      JSON.stringify({ content: [{ type: 'text', text: '{"ok":true}' }], stop_reason: 'end_turn' }),
+      'anthropic',
+    );
     expect(anthropic.content).toBe('{"ok":true}');
     expect(() => parseProviderCompletion('anthropic', JSON.stringify({ content: [] }), 'anthropic')).toThrow(/empty/i);
     const gemini = parseProviderCompletion(
       'gemini',
-      JSON.stringify({ candidates: [{ content: { parts: [{ thought: true, text: 'thinking...' }, { text: '{"ok":true}' }] }, finishReason: 'STOP' }] }),
+      JSON.stringify({
+        candidates: [
+          { content: { parts: [{ thought: true, text: 'thinking...' }, { text: '{"ok":true}' }] }, finishReason: 'STOP' },
+        ],
+      }),
       'gemini',
     );
     expect(gemini.content).toBe('{"ok":true}');
     expect(gemini.finishReason).toBe('STOP');
-    expect(() => parseProviderCompletion('gemini', JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), 'gemini')).toThrow(/blocked/i);
+    expect(() =>
+      parseProviderCompletion('gemini', JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), 'gemini'),
+    ).toThrow(/blocked/i);
   });
 
   test('maps HTTP errors to actionable codes', () => {
     expect(errorFromResponse(401, '{"error":{"message":"bad key"}}', null, 'openai').code).toBe('auth');
     expect(errorFromResponse(403, '{"error":"forbidden"}', null, 'openai').code).toBe('auth');
-    expect(errorFromResponse(429, '{"error":{"message":"Rate limit reached"}}', '30', 'groq')).toMatchObject({ code: 'rate_limit' });
+    expect(errorFromResponse(429, '{"error":{"message":"Rate limit reached"}}', '30', 'groq')).toMatchObject({
+      code: 'rate_limit',
+    });
     expect(errorFromResponse(429, '{"error":{"message":"You exceeded your current quota"}}', null, 'openai').code).toBe('quota');
     expect(errorFromResponse(402, 'insufficient credits', null, 'openrouter').code).toBe('quota');
     expect(errorFromResponse(400, '{"error":{"message":"Credit balance is too low"}}', null, 'anthropic').code).toBe('quota');
@@ -214,20 +271,45 @@ describe('mock provider server', () => {
         const url = new URL(request.url);
         const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
         captured.push({ path: url.pathname, headers: request.headers, body });
-        const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+        const json = (data: unknown, status = 200) =>
+          new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
         if (url.pathname === '/v1/chat/completions') {
-          if (request.headers.get('authorization') !== 'Bearer test-key') return json({ error: { message: 'unauthorized' } }, 401);
-          if (body.model === 'retry-model' && body.response_format) return json({ error: { message: 'response_format is not supported with this model' } }, 400);
+          if (request.headers.get('authorization') !== 'Bearer test-key')
+            return json({ error: { message: 'unauthorized' } }, 401);
+          if (body.model === 'retry-model' && body.response_format)
+            return json({ error: { message: 'response_format is not supported with this model' } }, 400);
           if (body.model === 'empty-model') return json({ choices: [{ message: { content: '' }, finish_reason: 'stop' }] });
-          if (body.model === 'truncated-model') return json({ choices: [{ message: { content: '{"partial":' }, finish_reason: 'length' }] });
+          if (body.model === 'truncated-model')
+            return json({ choices: [{ message: { content: '{"partial":' }, finish_reason: 'length' }] });
           if (body.model === 'server-error') return json({ error: { message: 'boom' } }, 500);
-          return json({ choices: [{ message: { content: JSON.stringify({ ok: true, protocol: 'openai', model: body.model, hadFormat: Boolean(body.response_format) }) }, finish_reason: 'stop' }] });
+          return json({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    ok: true,
+                    protocol: 'openai',
+                    model: body.model,
+                    hadFormat: Boolean(body.response_format),
+                  }),
+                },
+                finish_reason: 'stop',
+              },
+            ],
+          });
         }
         if (url.pathname === '/v1/messages') {
-          if (request.headers.get('x-api-key') !== 'test-key' || !request.headers.get('anthropic-version')) return json({ error: { message: 'unauthorized' } }, 401);
-          if (body.model === 'claude-cut') return json({ content: [{ type: 'text', text: '{"cut":' }], stop_reason: 'max_tokens' });
-          return json({ content: [{ type: 'text', text: JSON.stringify({ ok: true, protocol: 'anthropic', hasSystem: Boolean(body.system) }) }], stop_reason: 'end_turn' });
+          if (request.headers.get('x-api-key') !== 'test-key' || !request.headers.get('anthropic-version'))
+            return json({ error: { message: 'unauthorized' } }, 401);
+          if (body.model === 'claude-cut')
+            return json({ content: [{ type: 'text', text: '{"cut":' }], stop_reason: 'max_tokens' });
+          return json({
+            content: [
+              { type: 'text', text: JSON.stringify({ ok: true, protocol: 'anthropic', hasSystem: Boolean(body.system) }) },
+            ],
+            stop_reason: 'end_turn',
+          });
         }
         if (url.pathname.startsWith('/v1beta/models/')) {
           if (request.headers.get('x-goog-api-key') !== 'test-key') return json({ error: { message: 'unauthorized' } }, 401);
@@ -235,7 +317,12 @@ describe('mock provider server', () => {
           return json({
             candidates: [
               {
-                content: { parts: [{ thought: true, text: 'internal reasoning' }, { text: JSON.stringify({ ok: true, protocol: 'gemini', hasSystem: Boolean(body.systemInstruction) }) }] },
+                content: {
+                  parts: [
+                    { thought: true, text: 'internal reasoning' },
+                    { text: JSON.stringify({ ok: true, protocol: 'gemini', hasSystem: Boolean(body.systemInstruction) }) },
+                  ],
+                },
                 finishReason: isCut ? 'MAX_TOKENS' : 'STOP',
               },
             ],
@@ -250,11 +337,15 @@ describe('mock provider server', () => {
   afterAll(() => server.stop(true));
 
   test('OpenAI-compatible: generateJson works and retries when response_format is rejected', async () => {
-    const ok = await generateJson(resolved('custom', { baseUrl, model: 'mock-model', apiKey: 'test-key' }), MESSAGES, { maxTokens: 256 });
+    const ok = await generateJson(resolved('custom', { baseUrl, model: 'mock-model', apiKey: 'test-key' }), MESSAGES, {
+      maxTokens: 256,
+    });
     expect(JSON.parse(ok.text)).toEqual({ ok: true, protocol: 'openai', model: 'mock-model', hadFormat: true });
     expect(ok.providerId).toBe('custom');
 
-    const retried = await generateJson(resolved('custom', { baseUrl, model: 'retry-model', apiKey: 'test-key' }), MESSAGES, { maxTokens: 256 });
+    const retried = await generateJson(resolved('custom', { baseUrl, model: 'retry-model', apiKey: 'test-key' }), MESSAGES, {
+      maxTokens: 256,
+    });
     expect(JSON.parse(retried.text)).toEqual({ ok: true, protocol: 'openai', model: 'retry-model', hadFormat: false });
     const retryAttempts = captured.filter((call) => call.body.model === 'retry-model');
     expect(retryAttempts.length).toBe(2);
@@ -263,10 +354,18 @@ describe('mock provider server', () => {
   });
 
   test('OpenAI-compatible: empty, truncated, 500, and auth errors become LlmErrors', async () => {
-    await expect(generateText(resolved('custom', { baseUrl, model: 'empty-model', apiKey: 'test-key' }), MESSAGES)).rejects.toMatchObject({ code: 'bad_response' });
-    await expect(generateText(resolved('custom', { baseUrl, model: 'truncated-model', apiKey: 'test-key' }), MESSAGES)).rejects.toMatchObject({ code: 'bad_response' });
-    await expect(generateText(resolved('custom', { baseUrl, model: 'server-error', apiKey: 'test-key' }), MESSAGES)).rejects.toMatchObject({ code: 'network', status: 500 });
-    await expect(generateText(resolved('custom', { baseUrl, model: 'mock-model', apiKey: 'wrong-key' }), MESSAGES)).rejects.toMatchObject({ code: 'auth' });
+    await expect(
+      generateText(resolved('custom', { baseUrl, model: 'empty-model', apiKey: 'test-key' }), MESSAGES),
+    ).rejects.toMatchObject({ code: 'bad_response' });
+    await expect(
+      generateText(resolved('custom', { baseUrl, model: 'truncated-model', apiKey: 'test-key' }), MESSAGES),
+    ).rejects.toMatchObject({ code: 'bad_response' });
+    await expect(
+      generateText(resolved('custom', { baseUrl, model: 'server-error', apiKey: 'test-key' }), MESSAGES),
+    ).rejects.toMatchObject({ code: 'network', status: 500 });
+    await expect(
+      generateText(resolved('custom', { baseUrl, model: 'mock-model', apiKey: 'wrong-key' }), MESSAGES),
+    ).rejects.toMatchObject({ code: 'auth' });
   });
 
   test('Anthropic protocol works end-to-end against the mock', async () => {
@@ -300,7 +399,13 @@ describe('mock provider server', () => {
   });
 
   test('timeout surfaces as a timeout error', async () => {
-    const slow = Bun.serve({ port: 0, async fetch() { await Bun.sleep(300); return new Response('{}'); } });
+    const slow = Bun.serve({
+      port: 0,
+      async fetch() {
+        await Bun.sleep(300);
+        return new Response('{}');
+      },
+    });
     try {
       const provider = resolved('custom', { baseUrl: `http://127.0.0.1:${slow.port}`, model: 'slow', apiKey: '' });
       await expect(generateText(provider, MESSAGES, { timeoutMs: 40 })).rejects.toMatchObject({ code: 'timeout' });
@@ -313,7 +418,10 @@ describe('mock provider server', () => {
 describe('AI JSON extraction and sanitization', () => {
   test('extracts JSON from fences, prose, braces in strings, and trailing commas', () => {
     expect(extractJson('```json\n{"a": 1}\n```')).toEqual({ a: 1 });
-    expect(extractJson('Here is the result:\n{"a": {"b": "text } with brace"}, "c": 2}\nHope it helps')).toEqual({ a: { b: 'text } with brace' }, c: 2 });
+    expect(extractJson('Here is the result:\n{"a": {"b": "text } with brace"}, "c": 2}\nHope it helps')).toEqual({
+      a: { b: 'text } with brace' },
+      c: 2,
+    });
     expect(extractJson('{"a": [1, 2,],}')).toEqual({ a: [1, 2] });
     expect(() => extractJson('no json at all')).toThrow(LlmError);
     expect(() => extractJson('{"a": ')).toThrow(LlmError);
@@ -361,7 +469,12 @@ describe('AI JSON extraction and sanitization', () => {
     expect(analysis.pricing?.priceMin).toBe(18000);
     expect(analysis.pricing?.priceMax).toBe(26000);
     expect(analysis.cogsDraft?.ingredients).toHaveLength(1);
-    expect(analysis.cogsDraft?.ingredients?.[0]).toMatchObject({ id: 'ai-ingredient-1', name: 'Chicken', qtyPerPortion: 120, packUnit: 'kg' });
+    expect(analysis.cogsDraft?.ingredients?.[0]).toMatchObject({
+      id: 'ai-ingredient-1',
+      name: 'Chicken',
+      qtyPerPortion: 120,
+      packUnit: 'kg',
+    });
     expect(analysis.cogsDraft?.wastagePct).toBe(30);
     expect(analysis.location?.topDistricts?.[0]?.suggestedMicroLocations).toEqual(['Jl. Dago']);
     expect(analysis.confidence).toBe('high');

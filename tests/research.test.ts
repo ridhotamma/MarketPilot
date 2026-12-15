@@ -1,12 +1,27 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { openDatabase } from '~/server/db';
-import { createTextFetcher, type FetchTextResult, type TextFetcher } from '~/server/services/research/http-client';
-import { cleanGoogleNewsTitle, googleNewsRssUrl, parseFeed, stripHtml } from '~/server/services/research/rss';
-import { parseTrendsRss } from '~/server/services/research/trends';
-import { buildOverpassQuery, parseOverpassResponse } from '~/server/services/research/overpass';
-import { assertSafeUrl, extractArticleFromHtml, isAllowedByRobots, scrapeArticle } from '~/server/services/research/scrape';
+import {
+  assertSafeUrl,
+  buildOverpassQuery,
+  buildQueryProfile,
+  cleanGoogleNewsTitle,
+  createTextFetcher,
+  evaluateNewsRelevance,
+  extractArticleFromHtml,
+  googleNewsRssUrl,
+  isAllowedByRobots,
+  parseFeed,
+  parseOverpassResponse,
+  parseTrendsRss,
+  relevanceScore,
+  runResearch,
+  scrapeArticle,
+  stripHtml,
+  tokenize,
+  type FetchTextResult,
+  type TextFetcher,
+} from '~/server/services/research';
 import { mapSourceNameToId, SOURCE_REGISTRY } from '~/shared/research/sources';
-import { buildQueryProfile, evaluateNewsRelevance, relevanceScore, runResearch, tokenize } from '~/server/services/research/signals';
 import { getCategory } from '~/shared/data/categories';
 import type { IdeaBrief } from '~/shared/types';
 
@@ -185,7 +200,16 @@ Disallow: /admin/
   });
 
   test('blocks local and private targets', () => {
-    for (const url of ['http://localhost:8787/api/config', 'http://127.0.0.1/x', 'http://192.168.1.5/x', 'http://10.0.0.1/x', 'http://169.254.169.254/latest', 'file:///etc/passwd', 'ftp://example.com/file', 'https://user:pass@example.com/x']) {
+    for (const url of [
+      'http://localhost:8787/api/config',
+      'http://127.0.0.1/x',
+      'http://192.168.1.5/x',
+      'http://10.0.0.1/x',
+      'http://169.254.169.254/latest',
+      'file:///etc/passwd',
+      'ftp://example.com/file',
+      'https://user:pass@example.com/x',
+    ]) {
       expect(() => assertSafeUrl(url)).toThrow();
     }
     expect(assertSafeUrl('https://food.detik.com/abc').hostname).toBe('food.detik.com');
@@ -234,7 +258,12 @@ describe('source registry', () => {
 
 describe('query profile and relevance', () => {
   test('tokenizer removes stopwords and city/business noise', () => {
-    expect(tokenize('Sell ayam geprek sambal matah in Bandung for a small business')).toEqual(['ayam', 'geprek', 'sambal', 'matah']);
+    expect(tokenize('Sell ayam geprek sambal matah in Bandung for a small business')).toEqual([
+      'ayam',
+      'geprek',
+      'sambal',
+      'matah',
+    ]);
     expect(tokenize('   ')).toEqual([]);
   });
 
@@ -249,7 +278,11 @@ describe('query profile and relevance', () => {
 
   test('relevance accepts on-topic news and rejects crime noise and weak matches', () => {
     const profile = buildQueryProfile(BRIEF, getCategory('fried-chicken'));
-    const good = evaluateNewsRelevance('5 Ayam Geprek Sambal Matah Spots in Bandung', 'Fresh sambal and crispy chicken.', profile);
+    const good = evaluateNewsRelevance(
+      '5 Ayam Geprek Sambal Matah Spots in Bandung',
+      'Fresh sambal and crispy chicken.',
+      profile,
+    );
     expect(good.accepted).toBe(true);
     expect(good.relevance).toBeGreaterThan(0.5);
 
@@ -260,7 +293,11 @@ describe('query profile and relevance', () => {
     );
     expect(crime.accepted).toBe(false);
 
-    const weak = evaluateNewsRelevance('Makanan Sehat Tinggi Garam hingga Makanan Favorit Presiden', 'ayam geprek disebut', profile);
+    const weak = evaluateNewsRelevance(
+      'Makanan Sehat Tinggi Garam hingga Makanan Favorit Presiden',
+      'ayam geprek disebut',
+      profile,
+    );
     expect(weak.accepted).toBe(false);
 
     const unrelated = evaluateNewsRelevance('Fuel Prices Rise Again Next Month', 'nothing related', profile);
@@ -305,12 +342,25 @@ describe('runResearch with an injected fetcher', () => {
       if (url.startsWith('https://trends.google.com/trending/rss')) return { ok: true, fromCache: false, text: TRENDS_FIXTURE };
       if (url.includes('overpass') && options.method === 'POST') {
         const elements = [] as unknown[];
-        for (let index = 0; index < 25; index++) elements.push({ type: 'node', lat: -6.88485 + (index % 5) * 0.0004, lon: 107.61525 + (index % 4) * 0.0004, tags: { amenity: 'cafe' } });
-        for (let index = 0; index < 15; index++) elements.push({ type: 'node', lat: -6.95065 + (index % 4) * 0.0004, lon: 107.65357 + (index % 3) * 0.0004, tags: { amenity: 'restaurant' } });
+        for (let index = 0; index < 25; index++)
+          elements.push({
+            type: 'node',
+            lat: -6.88485 + (index % 5) * 0.0004,
+            lon: 107.61525 + (index % 4) * 0.0004,
+            tags: { amenity: 'cafe' },
+          });
+        for (let index = 0; index < 15; index++)
+          elements.push({
+            type: 'node',
+            lat: -6.95065 + (index % 4) * 0.0004,
+            lon: 107.65357 + (index % 3) * 0.0004,
+            tags: { amenity: 'restaurant' },
+          });
         return { ok: true, fromCache: false, text: JSON.stringify({ elements }) };
       }
       if (url.includes('reddit.com')) return { ok: false, fromCache: false, error: 'HTTP 403' };
-      if (url.endsWith('/rss') || url.endsWith('/feed')) return { ok: true, fromCache: false, text: '<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>' };
+      if (url.endsWith('/rss') || url.endsWith('/feed'))
+        return { ok: true, fromCache: false, text: '<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>' };
       return { ok: true, fromCache: false, text: '<rss version="2.0"><channel></channel></rss>' };
     };
   }
@@ -318,10 +368,17 @@ describe('runResearch with an injected fetcher', () => {
   test('collects, filters, deduplicates, and enriches live research without network', async () => {
     const db = openDatabase(':memory:');
     const calls: string[] = [];
-    const bundle = await runResearch(BRIEF, getCategory('fried-chicken'), { db, fetcher: fakeFetcher(calls) }, { offline: false });
+    const bundle = await runResearch(
+      BRIEF,
+      getCategory('fried-chicken'),
+      { db, fetcher: fakeFetcher(calls) },
+      { offline: false },
+    );
 
     expect(bundle.signals.length).toBeGreaterThanOrEqual(3);
-    expect(bundle.signals.every((signal) => !/Tewas Dibunuh|Makanan Sehat Tinggi Garam|Kopi Susu Gula Aren/.test(signal.title))).toBe(true);
+    expect(
+      bundle.signals.every((signal) => !/Tewas Dibunuh|Makanan Sehat Tinggi Garam|Kopi Susu Gula Aren/.test(signal.title)),
+    ).toBe(true);
     expect(bundle.signals.some((signal) => signal.sourceId === 'detik-food')).toBe(true);
     expect(bundle.signals.some((signal) => signal.sourceId === 'kompas-food')).toBe(true);
     expect(bundle.signals.some((signal) => signal.sourceId === 'ayobandung')).toBe(true);

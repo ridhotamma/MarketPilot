@@ -1,19 +1,24 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { NuqsAdapter } from 'nuqs/adapters/react';
-import { enableHistorySync } from 'nuqs/adapters/react';
-import '@fontsource-variable/plus-jakarta-sans';
-import '@fontsource-variable/fraunces';
-import '~/web/styles.css';
-import App from '~/web/App';
+import { NuqsAdapter, enableHistorySync } from 'nuqs/adapters/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import '@fontsource-variable/figtree';
+import '@fontsource/lato/400.css';
+import '@fontsource/lato/700.css';
+import App from '~/web/app/App';
+import { createQueryClient } from '~/web/app/query-client';
 
 // Let nuqs react to programmatic path+query navigation from our small router.
 enableHistorySync();
 
+const queryClient = createQueryClient();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <NuqsAdapter>
-      <App />
-    </NuqsAdapter>
+    <QueryClientProvider client={queryClient}>
+      <NuqsAdapter>
+        <App />
+      </NuqsAdapter>
+    </QueryClientProvider>
   </StrictMode>,
 );

@@ -1,18 +1,19 @@
 # Architecture — PasarPilot v0.2
 
-PasarPilot is a single-process **Bun fullstack** application: one Bun runtime serves the **Elysia API** and the **React + Material UI** frontend, persists data in **SQLite** (`bun:sqlite`), validates requests with **Elysia TypeBox** schemas, and keeps client state in **Zustand** with URL state in **nuqs**. All imports use the **`~/`** alias mapped to `src/`.
+PasarPilot is a single-process **Bun fullstack** application: one Bun runtime serves the **Elysia API** and the **React + Material UI** frontend, persists data in **SQLite** (`bun:sqlite`), validates requests with **Elysia TypeBox** schemas, and uses **TanStack React Query** for server state, **Zustand** for client/UI state, **nuqs** for URL state, and a **Snowflake-inspired Material UI theme** with no custom CSS. All imports use the **`~/`** alias mapped to `src/`.
 
 ## 1. System overview
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│  Browser — React 19 + TypeScript + Material UI (v9) + Emotion               │
+│  Browser — React 19 + TypeScript + Material UI v9 (Snowflake-inspired)      │
 │                                                                              │
-│  router.ts (History API)         nuqs (?tab=…)        Zustand stores         │
-│  /  /reports/:id  /history  /sources                  app / analysis /       │
-│                                                        reports / settings    │
-│  AppShell · HomePage · ReportPage (7 tabs) · HistoryPage · SourcesPage       │
-│  SettingsDrawer · NumberInput · ScoreRing · SignalList · primitives          │
+│  React Query (server state)      Zustand (client only)     nuqs (?tab=…)    │
+│  config · reports list/detail    toast · settings/drawer   report tab URL   │
+│  analyze/retry/delete mutations  analysis progress/session                  │
+│                                                                              │
+│  app/App · layout/AppShell · features/{config,analysis,reports,settings,    │
+│  sources} · components/ui · api/{http,sse}                                  │
 │                         │                                                    │
 │         fetch JSON / SSE (ReadableStream) + localStorage settings            │
 └─────────────────────────┼────────────────────────────────────────────────────┘
@@ -31,17 +32,18 @@ PasarPilot is a single-process **Bun fullstack** application: one Bun runtime se
 │  Elysia app (src/server/app.ts, prefix /api)                                 │
 │    onRequest: local-origin guard, CORS, nosniff, OPTIONS preflight           │
 │    onError:  TypeBox validation → 422, InputError → 400, fallback → 500      │
-│    routes: health, config, sources, ai/test, scrape, analyze,               │
-│            analyze/stream (SSE), reports CRUD                                │
+│    route plugins: health · config (/config,/sources) · tools (/ai/test,      │
+│      /scrape) · reports (CRUD) · analyze (/analyze, /analyze/stream SSE)    │
 │         │                                                                    │
-│         ├─► Analysis orchestrator (services/analysis.ts)                    │
-│         │      ├─► Research service ──► SQLite http_cache + external free APIs│
-│         │      ├─► Location scoring (shared/location.ts, pure)               │
-│         │      ├─► Local narrative engine (shared/analysis/local.ts, pure)   │
-│         │      ├─► LLM service ──► provider APIs (3 protocols)               │
-│         │      └─► Report assembly (shared/analysis/assemble.ts, pure)       │
+│         ├─► Analysis orchestrator (services/analysis/analyze.ts)            │
+│         │      ├─► Research service (services/research/research.service.ts)  │
+│         │      ├─► Location scoring (shared/location/scoring.ts, pure)       │
+│         │      ├─► Local narrative engine (shared/analysis/local/, pure)     │
+│         │      ├─► AI step (services/analysis/ai-step.ts → services/ai/*)    │
+│         │      └─► Report assembly (shared/analysis/report-assembly.ts)     │
 │         │                                                                    │
-│         └─► SQLite (data/pasarpilot.sqlite)                                  │
+│         └─► SQLite repositories (server/db/repositories/*)                  │
+│               database: data/pasarpilot.sqlite                               │
 │               tables: reports · http_cache · app_meta                        │
 └──────────────────────────────────────────────────────────────────────────────┘
                           │ HTTPS (free public sources only)
@@ -53,59 +55,56 @@ PasarPilot is a single-process **Bun fullstack** application: one Bun runtime se
 
 ## 2. Technology choices
 
-| Concern | Choice | Why |
-| --- | --- | --- |
-| Runtime | **Bun** for server, frontend bundling, tests, and scripts | One toolchain and one process; native TypeScript, HTML imports, `bun:sqlite`, fast tests. |
-| Frontend bundler | Bun's native HTML bundler (dev) and `Bun.build` (prod) | No Vite/Node layer; `bun --hot src/server/dev.ts` serves frontend and API together. Production `scripts/build.ts` outputs hashed assets to `dist/web`. |
-| API framework | **Elysia** | Typed routing, lifecycle hooks, async SSE via native `Response`, low overhead on Bun. |
-| Validation | **Elysia TypeBox schemas** (`src/server/schemas.ts`) | Runtime request validation with 422 details; unknown fields are stripped before handlers. Domain sanitization follows in `normalizeBrief` and `sanitizeSettings`. |
-| Database | **SQLite via `bun:sqlite`** | Zero external services; synchronous prepared queries; WAL mode; in-memory databases for tests. |
-| UI kit | **Material UI v9** + Emotion | Responsive, accessible components with a custom editorial theme (`src/web/theme.ts`). Tiny wrappers in `common/primitives.tsx` fold a few ergonomic props (`fontWeight`, `alignItems`, …) into `sx`. |
-| Client state | **Zustand** | Small focused stores with selector subscriptions; no provider boilerplate. |
-| URL state | **nuqs** (`useQueryState` + `parseAsStringLiteral`) | Report tab is deep-linkable (`?tab=pricing`). `enableHistorySync()` keeps nuqs in sync with the small History API router. |
-| Shared pure code | `src/shared/**` | COGS, location scoring, category data, brief normalization, report assembly run in both server and browser. |
-| Import alias | `~/*` → `./src/*` | Configured in `tsconfig.json` (TS 7 path mapping without `baseUrl`), resolved by Bun runtime, bundler and tests. |
+| Concern          | Choice                                                    | Why                                                                                                                                                                                                                                                |
+| ---------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime          | **Bun** for server, frontend bundling, tests, and scripts | One toolchain and one process; native TypeScript, HTML imports, `bun:sqlite`, fast tests.                                                                                                                                                          |
+| Frontend bundler | Bun's native HTML bundler (dev) and `Bun.build` (prod)    | No Vite/Node layer; `bun --hot src/server/dev.ts` serves frontend and API together. Production `scripts/build.ts` outputs hashed assets to `dist/web`.                                                                                             |
+| API framework    | **Elysia**                                                | Typed routing, lifecycle hooks, async SSE via native `Response`, low overhead on Bun. Route files are small plugins composed by `createApp`.                                                                                                       |
+| Validation       | **Elysia TypeBox schemas** (`src/server/schemas/*`)       | Runtime request validation with 422 details; unknown fields are stripped before handlers. Domain sanitization follows in `normalizeBrief` and `sanitizeSettings`.                                                                                  |
+| Database         | **SQLite via `bun:sqlite`**                               | Zero external services; synchronous prepared queries; WAL mode; in-memory databases for tests. Schema and repositories live under `src/server/db/`.                                                                                                |
+| Server state     | **TanStack React Query v5**                               | Query keys, caching, cache seeding after analysis, and invalidation for reports/config; mutations own streaming analysis, AI retry, delete/clear, and connection tests.                                                                            |
+| Client state     | **Zustand**                                               | Only client/UI state: toast (`uiStore`), AI settings + drawer (`settings/store`), and ephemeral analysis progress/session (`analysis/sessionStore`).                                                                                               |
+| URL state        | **nuqs** (`useQueryState` + `parseAsStringLiteral`)       | Report tab is deep-linkable (`?tab=pricing`). `enableHistorySync()` keeps nuqs in sync with the small History API router.                                                                                                                          |
+| UI kit           | **Material UI v9** + Emotion                              | Every visual style comes from the MUI theme (`src/web/app/theme.ts`) and `sx`: Snowflake-inspired white/cool-grey/sky-blue palette, Figtree + Lato fonts, uppercase pill buttons, soft two-layer shadows, square-ish tags. **No custom CSS file.** |
+| Shared pure code | `src/shared/**`                                           | COGS, location scoring, category data, brief normalization, local analysis, and report assembly run in both server and browser.                                                                                                                    |
+| Import alias     | `~/*` → `./src/*`                                         | Configured in `tsconfig.json` (TS 7 path mapping without `baseUrl`), resolved by Bun runtime, bundler and tests.                                                                                                                                   |
 
 ## 3. Source map
 
-| Path | Runs in | Responsibility |
-| --- | --- | --- |
-| `src/shared/types.ts` | both | Domain + API DTO types (English names). |
-| `src/shared/format.ts` | both | IDR currency (`IDR 21,000`), number, percent, dates, slugs, ID generation, safe numeric coercion. |
-| `src/shared/cogs.ts` | both | Unit conversion, ingredient cost, COGS, margins, fees, target-margin pricing, price ladder, break-even, scenarios, warnings. |
-| `src/shared/location.ts` | both | Channel weights, budget rent modifier, 8 component scores, tier rules, OSM POI density blending, district matching helpers. |
-| `src/shared/data/bandung.ts` | both | 30 districts: BPS 2024 population/growth, coordinates, hotspots, editorial indices, characters, notes. |
-| `src/shared/data/categories.ts` | both | 11 category playbooks: price bands, COGS drafts, personas, menus, differentiators, validation hooks, audience weights. |
-| `src/shared/llm/presets.ts` | both | 13 provider presets + URL builders + env-key helpers. |
-| `src/shared/research/sources.ts` | both | 29-source registry, category labels, outlet-name → source-id mapping. |
-| `src/shared/analysis/brief.ts` | both | `normalizeBrief`, `InputError`, `matchDistrictName`, `scoreLabel`, `REPORT_VERSION`. |
-| `src/shared/analysis/local.ts` | both | Deterministic local narrative engine (trend, buyers, pricing rationale, positioning, financial notes, validation plan). |
-| `src/shared/analysis/assemble.ts` | both | Merge AI output with local fallbacks, COGS re-computation, price guardrails, district-pick validation, source citations. |
-| `src/server/db/*` | server | SQLite connection + schema (`index.ts`), reports repository (`reports.ts`), HTTP cache (`cache.ts`), metadata (`meta.ts`). |
-| `src/server/services/research/http-client.ts` | server | `createTextFetcher(db)`: SQLite-cached fetch with TTL, stale fallback, `cacheIf`. |
-| `src/server/services/research/rss.ts` | server | RSS/Atom parser, HTML stripping, Google News URL builder + fetchers. |
-| `src/server/services/research/trends.ts` | server | Google Trends RSS parser + fetcher. |
-| `src/server/services/research/overpass.ts` | server | Overpass query, multi-mirror race, POI parser, failure marker in `app_meta`. |
-| `src/server/services/research/scrape.ts` | server | SSRF guard, robots.txt evaluation, article extraction, `scrapeArticle`. |
-| `src/server/services/research/signals.ts` | server | Query profile, relevance/noise filtering, parallel research orchestration, dedupe, momentum, source stats. |
-| `src/server/services/llm/client.ts` | server | Env/request resolution, request builders (OpenAI/Anthropic/Gemini), parameter-retry logic, response parsing, error mapping, `generateText`, `generateJson`, `testConnection`. |
-| `src/server/services/llm/prompts.ts` | server | Grounded English analysis prompt + output schema outline. |
-| `src/server/services/llm/parse.ts` | server | Robust JSON extraction + hand-written sanitizer (`parseAiAnalysis`). |
-| `src/server/services/analysis.ts` | server | `analyzeIdea(runtime, input)`: orchestrates research → location → AI/local → COGS → report; emits progress events. |
-| `src/server/schemas.ts` | server | TypeBox schemas for briefs, settings, analyze, AI test, scrape, report params. |
-| `src/server/app.ts` | server | `createApp(deps)` Elysia factory (routes, validation, origin guard, SSE, report persistence). |
-| `src/server/dev.ts` | server (dev) | Bun dev server with native HTML import for `src/web/index.html`. |
-| `src/server/index.ts` | server (prod) | Bun production server: Elysia API + static `dist/web`. |
-| `src/server/static.ts` | server | Safe static file serving with SPA fallback. |
-| `src/web/main.tsx` | browser | Fonts, global CSS, `enableHistorySync()`, `NuqsAdapter`, React root. |
-| `src/web/App.tsx` | browser | Config bootstrapping, route switch, progress view, toast, drawers. |
-| `src/web/router.ts` | browser | History API router + Zustand pathname store (`parseRoute`, `navigate`). |
-| `src/web/theme.ts` | browser | MUI theme (colors, typography, component defaults). |
-| `src/web/api/client.ts` | browser | Typed API client: config, reports CRUD, AI test, SSE streaming parser. |
-| `src/web/store/*` | browser | Zustand stores: `appStore` (config/toast), `settingsStore` (AI settings + drawer), `reportsStore` (history), `analysisStore` (report, progress, live COGS edits). |
-| `src/web/lib/*` | browser | Settings persistence (localStorage/sessionStorage), AI mode pill computation. |
-| `src/web/components/*` | browser | `layout/AppShell`, `home/*`, `report/ReportPage` + `report/tabs/*`, `history/HistoryPage`, `sources/SourcesPage`, `settings/SettingsDrawer`, `common/*`. |
-| `tests/*.test.ts` | test | 80 tests across 7 files. |
+| Path                                                                                                                                         | Runs in | Responsibility                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/shared/types/{brief,cogs,location,research,analysis,ai,config,common,index}.ts`                                                         | both    | Domain + API DTO types split by area; `~/shared/types` is the barrel.                                                                                         |
+| `src/shared/format.ts`                                                                                                                       | both    | IDR currency, number, percent, dates, slugs, ID generation, safe numeric coercion.                                                                            |
+| `src/shared/cogs/{units,inputs,calculator,index}.ts`                                                                                         | both    | Unit conversion, defaults/builders, COGS/margins/fees/price ladder/break-even/scenarios; barrel re-exports the public API.                                    |
+| `src/shared/location/{weights,poi,scoring,index}.ts`                                                                                         | both    | Channel weights, OSM POI helpers, 8-component district scoring; barrel `~/shared/location`.                                                                   |
+| `src/shared/analysis/local/{types,pricing,trend,buyers,positioning,financial,validation,narrative,engine,index}.ts`                          | both    | Deterministic local narrative engine split by concern; `~/shared/analysis/local` barrel preserves the imports.                                                |
+| `src/shared/analysis/report-assembly.ts`                                                                                                     | both    | Merge AI output with local fallbacks, COGS re-computation, price guardrails, district validation, source citations.                                           |
+| `src/shared/analysis/brief.ts`                                                                                                               | both    | `normalizeBrief`, `InputError`, `matchDistrictName`, `scoreLabel`, `REPORT_VERSION`.                                                                          |
+| `src/shared/data/bandung/{city,districts,index}.ts`                                                                                          | both    | 30 districts: BPS 2024 population/growth, coordinates, hotspots, editorial indices, characters, notes.                                                        |
+| `src/shared/data/categories/{helpers,types,definitions/*,index}.ts`                                                                          | both    | 11 category playbooks (one file per category), shared builders, audience weights, `getCategory`, `detectCategory`.                                            |
+| `src/shared/llm/presets/{providers,urls,index}.ts`                                                                                           | both    | 13 provider presets + URL builders + env-key helpers.                                                                                                         |
+| `src/shared/research/sources/{registry,outlets,index}.ts`                                                                                    | both    | 29-source registry, category labels, outlet-name → source-id mapping.                                                                                         |
+| `src/server/db/{schema,database,index}.ts` + `repositories/{reports,cache,meta}.ts`                                                          | server  | SQLite schema, connection (WAL, busy timeout), and prepared-statement repositories.                                                                           |
+| `src/server/http/{origin,errors,sse}.ts`                                                                                                     | server  | Local-origin guard/CORS helpers, validation detail formatter, reusable SSE response factory.                                                                  |
+| `src/server/schemas/{brief,ai,analyze,tools,reports,index}.ts`                                                                               | server  | TypeBox validation schemas grouped by request area.                                                                                                           |
+| `src/server/routes/{health,config,tools,reports,analyze}.route.ts`                                                                           | server  | Thin Elysia route plugins composed in `createApp`.                                                                                                            |
+| `src/server/services/config.service.ts`, `settings.ts`                                                                                       | server  | Config DTO builder and request-settings sanitizer.                                                                                                            |
+| `src/server/services/analysis/{analyze,ai-step,types,index}.ts`                                                                              | server  | `analyzeIdea` orchestrator + isolated optional AI step that captures failures as local-fallback status.                                                       |
+| `src/server/services/ai/{client,provider-resolver,request-builder,response-parser,errors,prompts,extract-json,output-parser,types,index}.ts` | server  | Provider resolution, 3 protocol adapters, parameter retries, error mapping, grounded prompt, robust JSON extraction + sanitizer.                              |
+| `src/server/services/research/{query-profile,relevance,research.service,http-client,rss,trends,overpass,scrape,index}.ts`                    | server  | Query profile/tokenizer, relevance/noise rules, orchestrated research run, SQLite-cached fetcher, RSS/Trends/Overpass fetchers, robots-aware scraper.         |
+| `src/server/app.ts`                                                                                                                          | server  | Thin `createApp(deps)` factory: security hooks, error mapping, route composition.                                                                             |
+| `src/server/dev.ts` / `index.ts` / `static.ts`                                                                                               | server  | Bun dev HTML-bundler server, production server, static/SPA fallback.                                                                                          |
+| `src/web/main.tsx`                                                                                                                           | browser | Fonts (Figtree + Lato), `QueryClientProvider`, `enableHistorySync()`, `NuqsAdapter`, React root.                                                              |
+| `src/web/app/{App.tsx,query-client.ts,router.ts,theme.ts}` + `layout/AppShell.tsx`                                                           | browser | App routing/load states/toast, React Query client defaults, History API router, Snowflake MUI theme, header/navy footer shell.                                |
+| `src/web/api/{http,sse}.ts`                                                                                                                  | browser | Typed fetch transport (`ApiError`) + POST SSE parser (`data:` frames).                                                                                        |
+| `src/web/components/ui/*`                                                                                                                    | browser | MUI-only shared components: `PageContainer`, `SectionHeading` (two-tone headlines), `CtaBanner`, `StatCard`, `ScoreRing`, `SignalList`, `NumberInput`.        |
+| `src/web/store/uiStore.ts`                                                                                                                   | browser | Toast-only Zustand store.                                                                                                                                     |
+| `src/web/features/config/{api,queries}.ts`                                                                                                   | browser | Config fetch + `useConfigQuery`.                                                                                                                              |
+| `src/web/features/settings/{api,storage,mode,store,components/SettingsDrawer}.tsx`                                                           | browser | Browser storage, AI mode pill derivation, settings store/API, test-connection mutation, MUI Drawer.                                                           |
+| `src/web/features/analysis/{api,mutations,sessionStore,pages/HomePage,components/IdeaForm,components/AnalysisProgress}`                      | browser | SSE analysis client, `useAnalyzeMutation` / `useRetryReportMutation` (cache seeding + invalidation), ephemeral progress/session store, home/form/progress UI. |
+| `src/web/features/reports/{api,queries,mutations,pages/*,components/**}`                                                                     | browser | Reports CRUD API, query keys/hooks, delete/clear mutations, `ReportPage`, `HistoryPage`, `ScoreHero`, tabs, and split pricing/location subcomponents.         |
+| `src/web/features/sources/pages/SourcesPage.tsx`                                                                                             | browser | Source registry, BPS dataset table, research ground rules.                                                                                                    |
+| `tests/*.test.ts`                                                                                                                            | test    | 80 tests across 7 files.                                                                                                                                      |
 
 ## 4. Request lifecycle: one analysis
 
@@ -114,7 +113,7 @@ POST /api/analyze/stream { brief, settings?, refresh? }
   │ Elysia validates body with AnalyzeBodySchema (TypeBox) → sanitized body
   │ handler returns SSE Response immediately:
   ├─ progress: signals active
-  │    analyzeIdea → runResearch(brief, category, { db, fetcher }, { refresh, offline })
+  │    analyzeIdea → runResearch(brief, category, { db, fetcher }, { refresh, offline })  (services/research/research.service.ts)
   │      1. manual signals (article scrape via robots-aware fetcher or pasted text)
   │      2. parallel network research:
   │         • direct RSS feeds (registry engine = direct-rss)
@@ -141,13 +140,15 @@ POST /api/analyze/stream { brief, settings?, refresh? }
   └─ event: { type: 'report', report }
 ```
 
-- Heartbeat comments (`: ping`) are sent every 15 seconds; client cancellation aborts the fetch/SSE stream.
+- Heartbeat comments (`: ping`) are sent every 15 seconds; client cancellation aborts the fetch/SSE stream. The SSE framing lives in `server/http/sse.ts`.
+- On the client, `useAnalyzeMutation` stores the report in React Query's detail cache (`queryKeys.detail(id)`), invalidates the reports list, completes the progress session store, and `HomePage` navigates to `/reports/:id` so the report renders immediately from cache.
 - `POST /api/analyze` performs the same analysis synchronously and saves the report.
+- `GET /api/reports/:id` returns `{ report: AnalysisReport }` (the UI fetches this through `useReportQuery`).
 - Input errors produce `{ type: 'error', code, message }` inside the stream, or HTTP 400/422 for the JSON endpoints.
 
 ## 5. Database
 
-SQLite file at `DATABASE_PATH` (default `data/pasarpilot.sqlite`; `:memory:` supported in tests). `openDatabase` creates parent directories, enables foreign keys and a 5s busy timeout, sets WAL mode for file databases, and runs `CREATE TABLE IF NOT EXISTS` migrations.
+SQLite file at `DATABASE_PATH` (default `data/pasarpilot.sqlite`; `:memory:` supported in tests). `openDatabase` (`src/server/db/database.ts`) creates parent directories, enables foreign keys and a 5s busy timeout, sets WAL mode for file databases, and runs `CREATE TABLE IF NOT EXISTS` migrations from `src/server/db/schema.ts`. Repositories live in `src/server/db/repositories/` and are re-exported by `~/server/db`.
 
 ```sql
 CREATE TABLE reports (
@@ -178,28 +179,31 @@ Repositories expose prepared-statement functions: `saveReport` (upsert), `listRe
 
 ## 6. Research and caching
 
-- **`createTextFetcher(db)`** implements `TextFetcher`: checks `http_cache`; returns fresh entries; fetches with `AbortController` timeout; caches 2xx bodies only when `cacheIf` passes; falls back to stale cached bodies on HTTP/network failures; returns structured errors when nothing is cached.
+- **`createTextFetcher(db)` (`src/server/services/research/http-client.ts`)** implements `TextFetcher`: checks `http_cache`; returns fresh entries; fetches with `AbortController` timeout; caches 2xx bodies only when `cacheIf` passes; falls back to stale cached bodies on HTTP/network failures; returns structured errors when nothing is cached.
 - **TTLs:** RSS and Google News 15 min; Google Trends 30 min; articles 60 min; robots.txt 6 h; Overpass 24 h. Overpass responses are cached only when they parse to ≥ 30 POIs.
 - **Overpass failure marker:** stored in `app_meta` key `overpass_unavailable_until` for 45 minutes after all mirrors fail, so repeat analyses do not wait; cleared on the next success.
 - **Offline mode:** `PASARPILOT_OFFLINE=1` (or `createApp({ offline: true })` in tests) skips network research; manual text signals still flow through and location scoring uses the editorial baseline.
 - **Relevance:** title-first scoring using idea tokens (weight 3), category keywords (1.8, phrases 2.4), synonyms (0.9–1.1); snippet contributes 30%; noise regex drops crime, accident, fire, and clickbait stories (Indonesian and English keywords).
 - **Dependency injection:** research functions receive a `fetcher` and `db`, so tests exercise the full live pipeline with fixtures and no network.
+- **Modules:** query profile/tokenizer (`query-profile.ts`), relevance/noise rules (`relevance.ts`), orchestration (`research.service.ts`), and fetchers (`rss.ts`, `trends.ts`, `overpass.ts`, `scrape.ts`).
 
 ## 7. AI provider layer
 
 ### Protocols
 
-| Protocol | Providers | Endpoint | Auth | JSON mode |
-| --- | --- | --- | --- | --- |
-| `openai` | OpenAI, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, custom | `${base}/chat/completions` | `Authorization: Bearer` (omitted when key empty) | `response_format: { type: 'json_object' }` |
-| `anthropic` | Anthropic Claude | `${base}/v1/messages` | `x-api-key` + `anthropic-version: 2023-06-01` | Instructed in system prompt |
-| `gemini` | Google Gemini | `${base}/v1beta/models/{model}:generateContent` | `x-goog-api-key` | `generationConfig.responseMimeType` |
+AI provider code lives in `src/server/services/ai/`: `provider-resolver.ts`, `request-builder.ts`, `response-parser.ts`, `client.ts` (`generateText`, `generateJson`, `testConnection`), `prompts.ts`, `extract-json.ts`, `output-parser.ts`, and `errors.ts`. `services/analysis/ai-step.ts` isolates the optional AI call from the orchestrator.
+
+| Protocol    | Providers                                                                                       | Endpoint                                        | Auth                                             | JSON mode                                  |
+| ----------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ | ------------------------------------------ |
+| `openai`    | OpenAI, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, custom | `${base}/chat/completions`                      | `Authorization: Bearer` (omitted when key empty) | `response_format: { type: 'json_object' }` |
+| `anthropic` | Anthropic Claude                                                                                | `${base}/v1/messages`                           | `x-api-key` + `anthropic-version: 2023-06-01`    | Instructed in system prompt                |
+| `gemini`    | Google Gemini                                                                                   | `${base}/v1beta/models/{model}:generateContent` | `x-goog-api-key`                                 | `generationConfig.responseMimeType`        |
 
 ### Resolution order
 
 1. Request settings from the UI (`provider`, `apiKey`, `model`, `baseUrl`).
 2. Server environment (`env` is injectable for tests): provider keys; local/custom base URLs (`OLLAMA_BASE_URL`, `LMSTUDIO_BASE_URL`, `CUSTOM_BASE_URL`); model overrides (`<PROVIDER>_MODEL`, `OLLAMA_MODEL`, `LMSTUDIO_MODEL`, `CUSTOM_MODEL`).
-3. Preset defaults (`src/shared/llm/presets.ts`).
+3. Preset defaults (`src/shared/llm/presets/`).
 
 `provider: 'auto'` checks env keys in `AUTO_ENV_ORDER` (gemini, openai, anthropic, openrouter, groq, deepseek, mistral, xai, together, cerebras); if none exists `resolveProvider` returns `null` and the analysis runs with the local engine.
 
@@ -218,69 +222,78 @@ Repositories expose prepared-statement functions: `saveReport` (upsert), `listRe
 
 ## 8. Shared analysis and merge rules
 
-| Report section | Primary | Fallback | Notes |
-| --- | --- | --- | --- |
-| `executiveSummary` | AI (if > 20 chars) | `buildLocalExecutiveSummary` with final numbers | |
-| `trend` | AI score/verdict/stage/drivers/risks/opportunities | `localTrend` | AI score clamped 0–100; driver `sourceIds` filtered to real signals |
-| `buyers` | AI personas/primary/sizing note | `localBuyers` | Max 5 personas |
-| `positioning` | AI fields | `localPositioning` | Empty arrays fall back |
-| `pricing` | user target price → AI price → baseline market price | `computeBaselinePricing` | AI price below direct COGS (when no target price) is replaced by a safe benchmark price + warning |
-| `cogs` | AI draft merged over category template | Template | AI ingredients used only if ≥ 2 valid; numbers merged; final result always from `computeCogs` |
-| `location` | Deterministic engine rows/ranking | Engine | AI contributes `aiStrategyNote`, `channelFit`, and validated `aiPicks`; unknown district names dropped + warning |
-| `financialNotes`, `validation` | AI | Local templates | Plan sorted by week |
-| `sourceInsights` | AI insights with valid signal IDs | Local insights from top signals | |
-| `scores` | Deterministic | — | `0.4 × trend + 0.35 × top location + 0.25 × clamp(grossMargin × 1.6)` |
+Implementation: `shared/analysis/local/{pricing,trend,buyers,positioning,financial,validation,narrative}.ts` produce the deterministic fallback; `shared/analysis/report-assembly.ts` merges AI fields, validates districts/citations, recomputes COGS, and applies price guardrails.
+
+| Report section                 | Primary                                              | Fallback                                        | Notes                                                                                                            |
+| ------------------------------ | ---------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `executiveSummary`             | AI (if > 20 chars)                                   | `buildLocalExecutiveSummary` with final numbers |                                                                                                                  |
+| `trend`                        | AI score/verdict/stage/drivers/risks/opportunities   | `localTrend`                                    | AI score clamped 0–100; driver `sourceIds` filtered to real signals                                              |
+| `buyers`                       | AI personas/primary/sizing note                      | `localBuyers`                                   | Max 5 personas                                                                                                   |
+| `positioning`                  | AI fields                                            | `localPositioning`                              | Empty arrays fall back                                                                                           |
+| `pricing`                      | user target price → AI price → baseline market price | `computeBaselinePricing`                        | AI price below direct COGS (when no target price) is replaced by a safe benchmark price + warning                |
+| `cogs`                         | AI draft merged over category template               | Template                                        | AI ingredients used only if ≥ 2 valid; numbers merged; final result always from `computeCogs`                    |
+| `location`                     | Deterministic engine rows/ranking                    | Engine                                          | AI contributes `aiStrategyNote`, `channelFit`, and validated `aiPicks`; unknown district names dropped + warning |
+| `financialNotes`, `validation` | AI                                                   | Local templates                                 | Plan sorted by week                                                                                              |
+| `sourceInsights`               | AI insights with valid signal IDs                    | Local insights from top signals                 |                                                                                                                  |
+| `scores`                       | Deterministic                                        | —                                               | `0.4 × trend + 0.35 × top location + 0.25 × clamp(grossMargin × 1.6)`                                            |
 
 `engine` is `hybrid` when `ai.status === 'ai'`, otherwise `local`.
 
 ## 9. Frontend architecture
 
+### React Query (server state)
+
+- **Query client:** `src/web/app/query-client.ts` uses `staleTime: 60s`, `refetchOnWindowFocus: false`, `retry: 1` for queries and no mutation retry.
+- **Keys:** `configKeys.all` for config; `reportKeys.list()`, `reportKeys.detail(id)` for reports. Detail queries use `retry: false` so 404s surface immediately.
+- **Queries:** `useConfigQuery()` (App boot/gating + settings drawer), `useReportsQuery()` (header badge + History), `useReportQuery(id)` (ReportPage).
+- **Mutations:** `useAnalyzeMutation` (streams analysis; tracks progress in `analysis/sessionStore`, seeds `reportKeys.detail(id)`, invalidates `reportKeys.list()`), `useRetryReportMutation` (re-runs with AI settings, seeds+invalidates), `useDeleteReportMutation` / `useClearReportsMutation` (remove detail caches + invalidate list, optimistic toast feedback), and `useMutation(testAiConnection)` inside `SettingsDrawer`.
+- Cache seeding means navigating to a new report renders instantly without refetching; mutations keep their side effects inside `mutationFn` so an in-flight analysis completes even while `HomePage` is unmounted by the progress view.
+
+### Zustand (client state only)
+
+| Store                               | State & actions                                                                                                                                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store/uiStore.ts`                  | Transient toast (`toast`, `notify`, `dismissToast`).                                                                                                                                                        |
+| `features/settings/store.ts`        | Persisted `StoredSettings` (`provider`, `model`, `baseUrl`, `apiKey`, `rememberKey`), `save`, `drawerOpen`, `setDrawerOpen`. Storage helpers live in `features/settings/storage.ts`.                        |
+| `features/analysis/sessionStore.ts` | Ephemeral analysis progress (`analyzing`, `loadingIdea`, `expectedMode`, `steps`, `controller`), `lastBrief`, `lastReportId`, actions `begin`, `applyProgress`, `complete`, `fail`, `cancel`, `clearBrief`. |
+
+Live calculator edits (`cogsDraft`, `isEdited`) are local React state in `ReportPage`, shared by `ScoreHero`, Overview, and Pricing via props. `computeCogs` is pure and memoized; **Reset** clears the draft back to `report.cogs.input`.
+
 ### Routing and URL state
 
-- `src/web/router.ts` — Zustand store `{ pathname, navigate, syncFromLocation }`; `parseRoute` maps `/`, `/reports/:id`, `/history`, `/sources`. Back/forward handled via `popstate`.
-- **nuqs** — `main.tsx` calls `enableHistorySync()` and wraps the app in `NuqsAdapter`. `ReportPage` uses `useQueryState('tab', parseAsStringLiteral(REPORT_TABS).withDefault('overview'))`; changing tabs updates `?tab=…` with `history: 'replace'`, and deep links/refresh restore the tab.
+- `src/web/app/router.ts` — History API router + Zustand pathname store (`parseRoute`, `navigate`, `useRoute`). `/` home, `/reports/:id` report, `/history`, `/sources`.
+- `nuqs` — `main.tsx` calls `enableHistorySync()` and wraps the app in `NuqsAdapter`. `ReportPage` uses `useQueryState('tab', parseAsStringLiteral(REPORT_TABS).withDefault('overview'))`; deep links restore the tab.
 
-### Zustand stores
+### Feature structure and UI composition
 
-| Store | State & actions |
-| --- | --- |
-| `appStore` | `config`, `configLoading`, `configError`, `loadConfig`, toast (`notify`, `dismissToast`). |
-| `settingsStore` | persisted `StoredSettings` (`provider`, `model`, `baseUrl`, `apiKey`, `rememberKey`), `hydrate`, `save`, `drawerOpen`, `setDrawerOpen`. |
-| `reportsStore` | `reports` summaries from SQLite, `loading`, `loaded`, `error`, `fetchAll`, `remove`, `clearAll`. |
-| `analysisStore` | `report`, `reportLoading`, `reportError`, `analyzing`, `steps` (5 progress steps), `expectedMode`, `loadingIdea`, `lastBrief`, `retrying`, live `cogsInput`, `isEdited`; actions `analyze`, `cancel`, `retryWithAI`, `loadReport`, `setCogsInput`, `resetCogs`. |
-
-Live calculator edits live in `analysisStore` and are shared by the score hero, Overview, and Pricing tabs. `computeCogs` is pure and re-runs on each edit via `useMemo`; **Reset** restores `report.cogs.input`.
-
-### UI composition
-
-- `AppShell` — sticky dark-green MUI `AppBar` with brand, desktop nav, mobile second nav row, AI mode pill, settings button; footer disclaimer.
-- `HomePage` — editorial hero, key stats, `IdeaForm` (MUI inputs, custom `NumberInput`, example chips, channel toggles, advanced accordion with manual signals, refresh switch).
-- `AnalysisProgress` — stepper-style card with live SSE details, progress bar, idea quote, expected mode, cancel.
-- `ReportPage` — action bar, title/meta chips, AI fallback/local alerts, `ScoreHero`, sticky MUI `Tabs`, active tab panel, footer metadata.
-- Seven tabs: `OverviewTab`, `TrendsTab`, `BuyersTab`, `PricingTab` (live calculator with fixed-layout ingredient table, price band bar, price ladder, break-even, scenarios, projection chart), `LocationsTab` (top three cards, full ranking table, district detail, methodology accordion), `ActionTab`, `SourcesTab`.
-- `HistoryPage`, `SourcesPage`, `SettingsDrawer` (MUI `Drawer` with provider select, env badges, API key field, model/base URL, test connection, save).
-- Common: `NumberInput`, `ScoreRing` (SVG), `SignalList`, `StatCard`, `SectionHeading`, and `primitives.tsx` (`Stack`/`Typography` wrappers that move extra style props into `sx` for MUI v9).
+- `app/App.tsx` gates on `useConfigQuery`, switches route views, shows `AnalysisProgress` while analyzing, hosts `SettingsDrawer` and the MUI `Snackbar` toast.
+- `app/layout/AppShell.tsx` — white sticky header with rule, brand, uppercase nav links + history count, AI mode pill + settings icon, mobile nav row; navy footer with brand/explore links and disclaimer.
+- `features/analysis` — promotional HomePage (two-tone uppercase hero, grid-paper band, three-column feature cards, three steps, blue CTA banner overlapping footer), IdeaForm, streaming progress card.
+- `features/reports` — ReportPage (action bar, uppercase idea title, status chips, AI fallback/local alerts, ScoreHero blue spotlight panel, pill tab track with blue active tab, footer meta); seven tabs; PricingTab composed from `tabs/pricing/{IngredientTable,PricingCostCards,PriceRecommendationCard,PriceLadderCard,DraftNotesCard,ScenarioProjectionCard,PriceBandBar}`; LocationsTab composed from `tabs/locations/{TopDistrictCards,AdditionalPicks,DistrictRankingTable,DistrictDetail,LocationMethodology,tierColor}`; HistoryPage cards with React Query delete/clear.
+- `features/sources` — source registry grouped by category, expandable BPS district table, ground rules, CTA banner.
+- `features/settings` — provider selector, auto-mode env chips, key/model/base URL fields, remember switch, test connection mutation, privacy note, save/cancel footer.
+- `components/ui/*` — `PageContainer` (1,253px column), `SectionHeading` (ink first line + blue accent line), `CtaBanner`, `StatCard`, `ScoreRing` (SVG, light/on-blue variants), `SignalList`, `NumberInput` (locale grouping on blur).
 
 ### Theme and responsiveness
 
-`theme.ts` configures warm paper background, forest green primary, chili orange secondary, Fraunces display headings, Plus Jakarta Sans body, pill buttons, bordered cards/inputs, compact tables. Layouts use CSS grid via `sx` with `minmax(0, 1fr)` tracks so tables scroll inside `TableContainer` rather than widening the page. Verified at 1440 px and 390 px with zero horizontal overflow on all main pages and tabs. Print styles hide navigation/actions and preserve the hero score panel.
+`src/web/app/theme.ts` defines the Snowflake-inspired design tokens and MUI theme: white canvas, hero grey `#fbfbfb`, soft band `#f6f9fa`, card grey `#fafafa`, tag fill `#ecf1f5`, navy footer `#042130`; one accent sky blue `#249edc` with deep blue `#11567f`; Figtree (800–900) for uppercase display headings/eyebrows/buttons and Lato (400/700) for body; 999px pill buttons; 4–16px radii; soft two-layer blue-grey shadows; hairline borders; uppercase compact chips; compact tables; flat accordions. **No custom CSS file is imported** — fonts load from `@fontsource`, all styling is theme overrides + `sx`, and print hiding uses `sx` media queries. CSS grid tracks use `minmax(0, 1fr)` so tables scroll inside `TableContainer`; verified at 1440 px and 390 px with zero horizontal overflow.
 
 ## 10. Extension guides
 
 ### Add an AI provider
 
-1. Add a `ProviderPreset` entry in `src/shared/llm/presets.ts` (`id`, `name`, `protocol`, `baseUrl`, `defaultModel`, `modelSuggestions`, `envKeys`, `requiresKey`, optional `local`, `description`, `keyUrl`).
-2. For a new protocol, add a request builder in `client.ts` (`buildProviderRequest`), a response parser (`parseProviderCompletion`), and URL/env helpers.
+1. Add a `ProviderPreset` entry in `src/shared/llm/presets/providers.ts` (`id`, `name`, `protocol`, `baseUrl`, `defaultModel`, `modelSuggestions`, `envKeys`, `requiresKey`, optional `local`, `description`, `keyUrl`).
+2. For a new protocol, add a request builder in `src/server/services/ai/request-builder.ts`, a response parser in `response-parser.ts`, and URL helpers in `src/shared/llm/presets/urls.ts`.
 3. UI, `/api/config`, env detection, and settings drawer update automatically.
 4. Add adapter tests against a mock server.
 
 ### Add a data source
 
-Add a `SourceDef` to `src/shared/research/sources.ts`. Engines `direct-rss` (requires `feedUrl`), `google-news` (via `googleNewsSite` mapping), `embedded`, and `reference` work without code changes; add custom handling in `signals.ts` for genuinely new engines. Map Google News outlet names in `mapSourceNameToId`.
+Add a `SourceDef` to `src/shared/research/sources/registry.ts`. Engines `direct-rss` (requires `feedUrl`), `google-news` (via `googleNewsSite` mapping), `embedded`, and `reference` work without code changes; add custom handling in `src/server/services/research/research.service.ts` for genuinely new engines. Map Google News outlet names in `sources/outlets.ts`.
 
 ### Add a category
 
-Append a `CategoryTemplate` to `CATEGORIES` and audience weights to `CATEGORY_AUDIENCE_WEIGHTS` in `src/shared/data/categories.ts`. All UIs, prompts, location scoring, and the template sanity test pick it up automatically.
+Add a `CategoryTemplate` definition in `src/shared/data/categories/definitions/<id>.ts`, import and add it to `CATEGORIES`, and add audience weights to `CATEGORY_AUDIENCE_WEIGHTS` in `src/shared/data/categories/index.ts`. All UIs, prompts, location scoring, and the template sanity test pick it up automatically.
 
 ### Add a city (roadmap)
 
@@ -288,26 +301,26 @@ Create a city dataset module (districts, BPS source, coordinates, editorial indi
 
 ## 11. Security controls
 
-| Layer | Control |
-| --- | --- |
-| Origin | `isLocalOrigin`: no Origin allowed (curl/same-origin); localhost/127.0.0.1/[::1] origins echoed in CORS headers; any other Origin → 403 `forbidden_origin` on all `/api` routes. |
-| Validation | TypeBox schemas enforce types, lengths, numeric ranges, enums, array limits; Elysia strips unknown fields before handlers; `normalizeBrief` performs domain sanitation (trim, defaults, Bandung-only guard, URL scheme filter for manual signals). |
-| Scraper | `assertSafeUrl` blocks non-http(s), credentials in URL, localhost/private/link-local/metadata hosts; robots.txt checked with longest-match semantics; no JS execution; no login/paywall/CAPTCHA bypass. |
-| Secrets | API keys never persisted or logged server-side; errors contain provider messages truncated to 500 chars; settings are trimmed before use. |
-| Static files | Path normalized and confined to `dist/web`; SPA fallback only for extension-less paths. |
-| Frontend | No `dangerouslySetInnerHTML`; external links use `rel="noopener noreferrer"`; keys stored in browser storage according to user's "remember" preference. |
+| Layer        | Control                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Origin       | `isLocalOrigin`: no Origin allowed (curl/same-origin); localhost/127.0.0.1/[::1] origins echoed in CORS headers; any other Origin → 403 `forbidden_origin` on all `/api` routes.                                                                   |
+| Validation   | TypeBox schemas enforce types, lengths, numeric ranges, enums, array limits; Elysia strips unknown fields before handlers; `normalizeBrief` performs domain sanitation (trim, defaults, Bandung-only guard, URL scheme filter for manual signals). |
+| Scraper      | `assertSafeUrl` blocks non-http(s), credentials in URL, localhost/private/link-local/metadata hosts; robots.txt checked with longest-match semantics; no JS execution; no login/paywall/CAPTCHA bypass.                                            |
+| Secrets      | API keys never persisted or logged server-side; errors contain provider messages truncated to 500 chars; settings are trimmed before use.                                                                                                          |
+| Static files | Path normalized and confined to `dist/web`; SPA fallback only for extension-less paths.                                                                                                                                                            |
+| Frontend     | No `dangerouslySetInnerHTML`; external links use `rel="noopener noreferrer"`; keys stored in browser storage according to user's "remember" preference.                                                                                            |
 
 ## 12. Testing and quality gates
 
-| File | Focus |
-| --- | --- |
-| `tests/cogs.test.ts` | Unit conversion, ingredient cost, COGS, margins, fees, target-margin price, ladder, break-even, scenarios, warnings, sanitization, template sanity. |
-| `tests/location.test.ts` | Dataset integrity (30 districts, BPS total), channel weights, budget modifier, deterministic ranking, tiers, OSM POI assignment/blending, distance math. |
+| File                     | Focus                                                                                                                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/cogs.test.ts`     | Unit conversion, ingredient cost, COGS, margins, fees, target-margin price, ladder, break-even, scenarios, warnings, sanitization, template sanity.                                                                                                  |
+| `tests/location.test.ts` | Dataset integrity (30 districts, BPS total), channel weights, budget modifier, deterministic ranking, tiers, OSM POI assignment/blending, distance math.                                                                                             |
 | `tests/research.test.ts` | RSS/Atom, Google News URL/title cleaning, Trends parser, Overpass parser, robots.txt, URL safety, article extraction, registry mapping, relevance/noise filter, injected-fetcher live research, offline mode, SQLite fetcher caching/stale fallback. |
-| `tests/llm.test.ts` | Presets/URL builders, env resolution, request builders for 3 protocols, response parsing, error mapping, mock HTTP server end-to-end for OpenAI/Anthropic/Gemini, parameter retry, timeout, `testConnection`, JSON extraction + sanitizer. |
-| `tests/analysis.test.ts` | Brief normalization, district matching, local analysis invariants, target price handling, manual signals, progress ordering, mock-AI merge, price guardrail, district validation, fallbacks. |
-| `tests/db.test.ts` | Report upsert/list/get/delete/clear, cache get/set/prune, metadata. |
-| `tests/api.test.ts` | Elysia health/config/sources, origin guard + CORS, TypeBox validation, analyze + reports CRUD, SSE stream events + persistence, AI test endpoint, scrape guard. |
+| `tests/llm.test.ts`      | Presets/URL builders, env resolution, request builders for 3 protocols, response parsing, error mapping, mock HTTP server end-to-end for OpenAI/Anthropic/Gemini, parameter retry, timeout, `testConnection`, JSON extraction + sanitizer.           |
+| `tests/analysis.test.ts` | Brief normalization, district matching, local analysis invariants, target price handling, manual signals, progress ordering, mock-AI merge, price guardrail, district validation, fallbacks.                                                         |
+| `tests/db.test.ts`       | Report upsert/list/get/delete/clear, cache get/set/prune, metadata.                                                                                                                                                                                  |
+| `tests/api.test.ts`      | Elysia health/config/sources, origin guard + CORS, TypeBox validation, analyze + reports CRUD, SSE stream events + persistence, AI test endpoint, scrape guard.                                                                                      |
 
 Quality gates: `bun run typecheck`, `bun test` (80 tests), `bun run build`, plus headless browser QA across desktop and mobile.
 
@@ -316,4 +329,5 @@ Quality gates: `bun run typecheck`, `bun test` (80 tests), `bun run build`, plus
 - **Dev:** `bun --hot src/server/dev.ts` → `Bun.serve({ development: true, routes: { '/api/*': app.handle, '/*': indexHtml } })`.
 - **Build:** `bun run scripts/build.ts` deletes `dist/web`, calls `Bun.build({ entrypoints: ['src/web/index.html'], outdir: 'dist/web', target: 'browser', minify: true, publicPath: '/' })`, then rewrites `./` asset URLs in `index.html` to absolute `/` so deep links resolve.
 - **Prod:** `bun src/server/index.ts` serves `/api/*` through Elysia and everything else from `dist/web` with cache headers (`/assets/*` immutable, HTML no-cache) and SPA fallback.
+- **Formatting:** `bun run format` / `bun run format:check` run Prettier over source, tests, scripts, and docs (config in `.prettierrc.json`).
 - Local tool only: the server binds to localhost by default through Bun and rejects non-local Origin headers. For remote hosting, add authentication and a reverse proxy.

@@ -57,7 +57,10 @@ interface RobotsRule {
 }
 
 function parseRobotsGroups(txt: string, agent: string): RobotsRule[] {
-  const lines = txt.split(/\r?\n/).map((line) => line.replace(/#.*$/, '').trim()).filter(Boolean);
+  const lines = txt
+    .split(/\r?\n/)
+    .map((line) => line.replace(/#.*$/, '').trim())
+    .filter(Boolean);
   const groups: { agents: string[]; rules: RobotsRule[] }[] = [];
   let current: { agents: string[]; rules: RobotsRule[] } | null = null;
   let lastWasAgent = false;
@@ -191,8 +194,7 @@ export function extractArticleFromHtml(html: string, url: string): ScrapedArticl
 }
 
 export type ScrapeResult =
-  | { ok: true; article: ScrapedArticle; robotsAllowed: boolean }
-  | { ok: false; error: string; code?: ScrapeError['code'] };
+  { ok: true; article: ScrapedArticle; robotsAllowed: boolean } | { ok: false; error: string; code?: ScrapeError['code'] };
 
 export async function scrapeArticle(
   inputUrl: string,
@@ -218,7 +220,8 @@ export async function scrapeArticle(
       return {
         ok: false,
         code: 'robots',
-        error: 'This site’s robots.txt disallows automated fetching of that page. Paste the text or a summary manually as a signal.',
+        error:
+          'This site’s robots.txt disallows automated fetching of that page. Paste the text or a summary manually as a signal.',
       };
     }
   }

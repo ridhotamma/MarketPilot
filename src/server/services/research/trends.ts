@@ -26,13 +26,15 @@ export function parseTrendsRss(xml: string): TrendItem[] {
     const node = $(element);
     const keyword = node.children('title').first().text().trim();
     if (!keyword) return;
-    const traffic = node.children('ht\\:approx_traffic').first().text().trim() || node.find('approx_traffic').first().text().trim();
+    const traffic =
+      node.children('ht\\:approx_traffic').first().text().trim() || node.find('approx_traffic').first().text().trim();
     const pubDate = node.children('pubDate').first().text().trim();
     const link = node.children('link').first().text().trim();
     const newsItem = node.children('ht\\:news_item').first();
     const newsTitle =
       newsItem.children('ht\\:news_item_title').first().text().trim() || newsItem.find('news_item_title').first().text().trim();
-    const newsUrl = newsItem.children('ht\\:news_item_url').first().text().trim() || newsItem.find('news_item_url').first().text().trim();
+    const newsUrl =
+      newsItem.children('ht\\:news_item_url').first().text().trim() || newsItem.find('news_item_url').first().text().trim();
     const published = parseDate(pubDate);
     items.push({
       keyword,

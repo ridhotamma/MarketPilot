@@ -1,0 +1,72 @@
+import type { ProviderProtocol } from '~/shared/types';
+import { buildAnthropicUrl, buildChatCompletionsUrl, buildGeminiUrl } from '~/shared/llm/presets';
+import type { BuiltRequest, ChatMessage, GenerateOptions, RequestOptions, ResolvedProvider } from './types';
+
+function splitSystem(messages: ChatMessage[]): { system: string; rest: ChatMessage[] } {
+  return {
+    system: messages
+      .filter((message) => message.role === 'system')
+      .map((message) => message.content)
+      .join('\n\n'),
+    rest: messages.filter((message) => message.role !== 'system'),
+  };
+}
+
+export function buildProviderRequest(
+  resolved: ResolvedProvider,
+  messages: ChatMessage[],
+  options: RequestOptions = {},
+): BuiltRequest {
+  const { preset, apiKey, model, baseUrl } = resolved;
+  const temperature = options.temperature ?? 0.3;
+  const maxTokens = options.maxTokens ?? 4096;
+  const protocol: ProviderProtocol = preset.protocol;
+
+  if (protocol === 'anthropic') {
+    const { system, rest } = splitSystem(messages);
+    const headers: Record<string, string> = { 'content-type': 'application/json', 'anthropic-version': '2023-06-01' };
+    if (apiKey) headers['x-api-key'] = apiKey;
+    const body: Record<string, unknown> = {
+      model,
+      max_tokens: maxTokens,
+      messages: rest.map((message) => ({ role: message.role === 'assistant' ? 'assistant' : 'user', content: message.content })),
+    };
+    if (system) body.system = system;
+    if (!options.dropTemperature) body.temperature = temperature;
+    return { url: buildAnthropicUrl(baseUrl), headers, body };
+  }
+
+  if (protocol === 'gemini') {
+    const { system, rest } = splitSystem(messages);
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (apiKey) headers['x-goog-api-key'] = apiKey;
+    const generationConfig: Record<string, unknown> = { maxOutputTokens: maxTokens };
+    if (!options.dropTemperature) generationConfig.temperature = temperature;
+    if (options.json && !options.dropJsonMode) generationConfig.responseMimeType = 'application/json';
+    const body: Record<string, unknown> = {
+      contents: rest.map((message) => ({
+        role: message.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: message.content }],
+      })),
+      generationConfig,
+    };
+    if (system) body.systemInstruction = { parts: [{ text: system }] };
+    return { url: buildGeminiUrl(baseUrl, model), headers, body };
+  }
+
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  if (preset.id === 'openrouter') {
+    headers['HTTP-Referer'] = 'http://localhost:8787';
+    headers['X-Title'] = 'PasarPilot';
+  }
+  const body: Record<string, unknown> = {
+    model,
+    messages: messages.map((message) => ({ role: message.role, content: message.content })),
+  };
+  if (!options.dropTemperature) body.temperature = temperature;
+  if (options.useMaxCompletionTokens) body.max_completion_tokens = maxTokens;
+  else body.max_tokens = maxTokens;
+  if (options.json && !options.dropJsonMode) body.response_format = { type: 'json_object' };
+  return { url: buildChatCompletionsUrl(baseUrl), headers, body };
+}

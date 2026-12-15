@@ -1,0 +1,8 @@
+node_modules/
+dist/
+bun.lock
+data/
+.cache/
+coverage/
+docs/screenshots/
+.output/

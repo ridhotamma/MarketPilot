@@ -97,7 +97,11 @@ describe('analyzeIdea in local mode (offline research)', () => {
     expect(report.scores.overall).toBeLessThanOrEqual(100);
     expect(report.scores.trend).toBe(report.trend.score);
     expect(report.scores.location).toBe(report.location.top[0]!.score);
-    const expectedOverall = Math.round(0.4 * report.scores.trend + 0.35 * report.scores.location + 0.25 * marginScoreFromGrossMargin(report.cogs.result.grossMarginPct));
+    const expectedOverall = Math.round(
+      0.4 * report.scores.trend +
+        0.35 * report.scores.location +
+        0.25 * marginScoreFromGrossMargin(report.cogs.result.grossMarginPct),
+    );
     expect(report.scores.overall).toBe(expectedOverall);
     expect(report.scores.label.length).toBeGreaterThan(3);
 
@@ -165,7 +169,12 @@ describe('analyzeIdea in local mode (offline research)', () => {
   test('manual signals flow into research, source insights, and trend drivers', async () => {
     const report = await analyzeIdea(
       { db, env: {}, offline: true },
-      { brief: { ...BRIEF, manualSignals: [{ text: 'Google Maps review: the sambal matah is great, expect a 15 minute queue at lunch.' }] } },
+      {
+        brief: {
+          ...BRIEF,
+          manualSignals: [{ text: 'Google Maps review: the sambal matah is great, expect a 15 minute queue at lunch.' }],
+        },
+      },
     );
     expect(report.research.signals).toHaveLength(1);
     expect(report.research.signals[0]!.id).toBe('s1');
@@ -199,7 +208,8 @@ describe('analyzeIdea in local mode (offline research)', () => {
 /* -------------------------------------------------------------------------- */
 
 const MOCK_AI_BASE: Record<string, unknown> = {
-  executiveSummary: 'AI TEST SUMMARY: a strong opportunity for smashed fried chicken in Bandung with sambal matah as the differentiator.',
+  executiveSummary:
+    'AI TEST SUMMARY: a strong opportunity for smashed fried chicken in Bandung with sambal matah as the differentiator.',
   trend: {
     score: 77,
     verdict: 'AI: positive momentum from signals and trends.',
@@ -262,7 +272,12 @@ const MOCK_AI_BASE: Record<string, unknown> = {
   },
   location: {
     topDistricts: [
-      { name: 'Kecamatan Coblong, Bandung', reason: 'AI Coblong reason', suggestedMicroLocations: ['Jl. Dago AI'], watchouts: ['AI rent warning'] },
+      {
+        name: 'Kecamatan Coblong, Bandung',
+        reason: 'AI Coblong reason',
+        suggestedMicroLocations: ['Jl. Dago AI'],
+        watchouts: ['AI rent warning'],
+      },
       { name: 'Kecamatan Fiktif', reason: 'Invalid place' },
     ],
     strategyNote: 'AI location strategy',
@@ -274,7 +289,16 @@ const MOCK_AI_BASE: Record<string, unknown> = {
     risks: ['AI financial risk'],
   },
   validation: {
-    experiments: [{ title: 'AI experiment', hypothesis: 'AI hypothesis', method: 'AI method', cost: 200_000, durationDays: 4, successCriteria: 'AI criteria' }],
+    experiments: [
+      {
+        title: 'AI experiment',
+        hypothesis: 'AI hypothesis',
+        method: 'AI method',
+        cost: 200_000,
+        durationDays: 4,
+        successCriteria: 'AI criteria',
+      },
+    ],
     thirtyDayPlan: [{ week: 1, focus: 'AI focus', tasks: ['AI task'], deliverable: 'AI deliverable' }],
   },
   sourceInsights: [
@@ -303,13 +327,22 @@ describe('analyzeIdea with a mock AI provider', () => {
         const body = (await request.json()) as { model: string; messages: { role: string; content: string }[] };
         prompts.push(body.messages.map((message) => message.content).join('\n'));
         const reply = (content: string) =>
-          new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason: 'stop' }] }), { headers: { 'content-type': 'application/json' } });
-
-        if (body.model === 'error-model') return new Response(JSON.stringify({ error: { message: 'mock server exploded' } }), { status: 500, headers: { 'content-type': 'application/json' } });
-        if (body.model === 'garbage-model') {
-          return new Response(JSON.stringify({ choices: [{ message: { content: 'Sorry, I cannot help with that.' }, finish_reason: 'stop' }] }), {
+          new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason: 'stop' }] }), {
             headers: { 'content-type': 'application/json' },
           });
+
+        if (body.model === 'error-model')
+          return new Response(JSON.stringify({ error: { message: 'mock server exploded' } }), {
+            status: 500,
+            headers: { 'content-type': 'application/json' },
+          });
+        if (body.model === 'garbage-model') {
+          return new Response(
+            JSON.stringify({ choices: [{ message: { content: 'Sorry, I cannot help with that.' }, finish_reason: 'stop' }] }),
+            {
+              headers: { 'content-type': 'application/json' },
+            },
+          );
         }
         if (body.model === 'lowball-model') {
           return reply(
@@ -398,7 +431,9 @@ describe('analyzeIdea with a mock AI provider', () => {
     expect(report.confidence).toBe('high');
     expect(report.dataGaps).toEqual(['AI gap']);
 
-    const expectedOverall = Math.round(0.4 * 77 + 0.35 * report.location.top[0]!.score + 0.25 * marginScoreFromGrossMargin(result.grossMarginPct));
+    const expectedOverall = Math.round(
+      0.4 * 77 + 0.35 * report.location.top[0]!.score + 0.25 * marginScoreFromGrossMargin(result.grossMarginPct),
+    );
     expect(report.scores.overall).toBe(expectedOverall);
     assertFiniteDeep(report);
 

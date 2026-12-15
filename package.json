@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "PasarPilot — local-first, AI-agnostic business research copilot for food & beverage founders in Bandung. Bun fullstack + Elysia + React + MUI + SQLite.",
+  "description": "PasarPilot \u2014 local-first, AI-agnostic business research copilot for food & beverage founders in Bandung. Bun fullstack + Elysia + React + MUI + SQLite.",
   "packageManager": "bun@1.4.4",
   "engines": {
     "bun": ">=1.4"
@@ -14,16 +14,19 @@
     "start": "NODE_ENV=production bun src/server/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "check": "bun run typecheck && bun test"
+    "check": "bun run typecheck && bun test",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,html}\" \"tests/**/*.ts\" \"scripts/**/*.ts\" \"docs/**/*.md\" README.md",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,html}\" \"tests/**/*.ts\" \"scripts/**/*.ts\" \"docs/**/*.md\" README.md"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@fontsource-variable/fraunces": "^5.3.2",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/lato": "^5.3.1",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@sinclair/typebox": "^0.34.52",
+    "@tanstack/react-query": "^5.108.7",
     "cheerio": "^1.2.0",
     "elysia": "^1.4.32",
     "nuqs": "^2.10.3",
@@ -36,6 +39,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.0.2"
   }
 }

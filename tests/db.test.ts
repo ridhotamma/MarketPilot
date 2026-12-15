@@ -1,9 +1,23 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { analyzeIdea } from '~/server/services/analysis';
 import { openDatabase, type Db } from '~/server/db';
-import { countCacheEntries, deleteCacheEntry, getCacheEntry, pruneExpiredCache, setCacheEntry } from '~/server/db/cache';
-import { deleteMeta, getMeta, setMeta } from '~/server/db/meta';
-import { clearReports, countReports, deleteReport, getReport, listReports, saveReport, summarizeReport } from '~/server/db/reports';
+import {
+  clearReports,
+  countCacheEntries,
+  countReports,
+  deleteCacheEntry,
+  deleteMeta,
+  deleteReport,
+  getCacheEntry,
+  getMeta,
+  getReport,
+  listReports,
+  pruneExpiredCache,
+  saveReport,
+  setCacheEntry,
+  setMeta,
+  summarizeReport,
+} from '~/server/db';
 import type { AnalysisReport } from '~/shared/types';
 
 describe('SQLite persistence', () => {
@@ -36,7 +50,9 @@ describe('SQLite persistence', () => {
     expect(summary.overallScore).toBe(report.scores.overall);
     expect(summary.recommendedPrice).toBe(report.pricing.recommendedPrice);
     expect(summary.topDistrict).toBe(report.location.top[0]!.name);
-    expect(summary.baseMonthlyProfit).toBe(Math.round(report.cogs.result.scenarios.find((scenario) => scenario.key === 'base')!.profitMonthly));
+    expect(summary.baseMonthlyProfit).toBe(
+      Math.round(report.cogs.result.scenarios.find((scenario) => scenario.key === 'base')!.profitMonthly),
+    );
     expect(summarizeReport(report)).toEqual(summary);
 
     const listed = listReports(db);
@@ -72,12 +88,33 @@ describe('SQLite persistence', () => {
   test('caches HTTP entries with expiry and pruning', () => {
     const now = Date.now();
     expect(getCacheEntry(db, 'k1')).toBeNull();
-    setCacheEntry(db, { cacheKey: 'k1', url: 'https://example.com', status: 200, body: 'hello', fetchedAt: now, expiresAt: now + 60_000 });
+    setCacheEntry(db, {
+      cacheKey: 'k1',
+      url: 'https://example.com',
+      status: 200,
+      body: 'hello',
+      fetchedAt: now,
+      expiresAt: now + 60_000,
+    });
     expect(getCacheEntry(db, 'k1')).toMatchObject({ cacheKey: 'k1', status: 200, body: 'hello' });
     // Upsert
-    setCacheEntry(db, { cacheKey: 'k1', url: 'https://example.com', status: 200, body: 'updated', fetchedAt: now, expiresAt: now + 120_000 });
+    setCacheEntry(db, {
+      cacheKey: 'k1',
+      url: 'https://example.com',
+      status: 200,
+      body: 'updated',
+      fetchedAt: now,
+      expiresAt: now + 120_000,
+    });
     expect(getCacheEntry(db, 'k1')?.body).toBe('updated');
-    setCacheEntry(db, { cacheKey: 'k2', url: 'https://example.com/2', status: 200, body: 'old', fetchedAt: now - 1000, expiresAt: now - 10 });
+    setCacheEntry(db, {
+      cacheKey: 'k2',
+      url: 'https://example.com/2',
+      status: 200,
+      body: 'old',
+      fetchedAt: now - 1000,
+      expiresAt: now - 10,
+    });
     expect(countCacheEntries(db)).toBe(2);
     expect(pruneExpiredCache(db, now)).toBe(1);
     expect(countCacheEntries(db)).toBe(1);

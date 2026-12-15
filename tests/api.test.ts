@@ -119,7 +119,7 @@ describe('Elysia API', () => {
 
     const fetched = await call('GET', `/api/reports/${report.id}`);
     expect(fetched.response.status).toBe(200);
-    expect(fetched.json.report.report.id).toBe(report.id);
+    expect(fetched.json.report.id).toBe(report.id);
     expect(fetched.json.report.brief.idea).toBe(BRIEF.idea);
 
     const missing = await call('GET', '/api/reports/rpt_missing');
@@ -157,9 +157,18 @@ describe('Elysia API', () => {
     const raw = await response.text();
     const events = raw
       .split('\n\n')
-      .map((chunk) => chunk.split('\n').filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trim()).join('\n'))
+      .map((chunk) =>
+        chunk
+          .split('\n')
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trim())
+          .join('\n'),
+      )
       .filter(Boolean)
-      .map((payload) => JSON.parse(payload) as { type: string; stage?: string; status?: string; report?: AnalysisReport; message?: string });
+      .map(
+        (payload) =>
+          JSON.parse(payload) as { type: string; stage?: string; status?: string; report?: AnalysisReport; message?: string },
+      );
 
     const progress = events.filter((event) => event.type === 'progress');
     expect(progress[0]).toMatchObject({ stage: 'signals', status: 'active' });
@@ -180,7 +189,9 @@ describe('Elysia API', () => {
     expect(auto.json.ok).toBe(false);
     expect(auto.json.code).toBe('no_key');
 
-    const ok = await call('POST', '/api/ai/test', { body: { settings: { provider: 'custom', baseUrl: 'http://mock.local/v1', model: 'mock-model', apiKey: 'test-key' } } });
+    const ok = await call('POST', '/api/ai/test', {
+      body: { settings: { provider: 'custom', baseUrl: 'http://mock.local/v1', model: 'mock-model', apiKey: 'test-key' } },
+    });
     expect(ok.response.status).toBe(200);
     expect(ok.json.ok).toBe(true);
     expect(ok.json.providerId).toBe('custom');

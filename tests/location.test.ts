@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { BANDUNG_CITY, BANDUNG_DISTRICTS } from '~/shared/data/bandung';
-import { assignPoisToDistricts, calculateLocationScores, getChannelWeights, haversineKm, osmDensityScores } from '~/shared/location';
+import {
+  assignPoisToDistricts,
+  calculateLocationScores,
+  getChannelWeights,
+  haversineKm,
+  osmDensityScores,
+} from '~/shared/location';
 import type { Channel } from '~/shared/types';
 
 const ALL_CHANNELS: Channel[] = ['dine-in', 'takeaway', 'delivery'];
@@ -65,8 +71,14 @@ describe('calculateLocationScores', () => {
   });
 
   test('different categories and channels change weights and rankings', () => {
-    const warung = calculateLocationScores({ categoryId: 'fried-chicken', channels: ['takeaway', 'delivery'], budget: 8_000_000 }, {});
-    const coffee = calculateLocationScores({ categoryId: 'coffee-drinks', channels: ['dine-in', 'takeaway'], budget: 40_000_000 }, {});
+    const warung = calculateLocationScores(
+      { categoryId: 'fried-chicken', channels: ['takeaway', 'delivery'], budget: 8_000_000 },
+      {},
+    );
+    const coffee = calculateLocationScores(
+      { categoryId: 'coffee-drinks', channels: ['dine-in', 'takeaway'], budget: 40_000_000 },
+      {},
+    );
     expect(warung.rows[0]!.name).not.toBe(coffee.rows[0]!.name);
     expect(warung.rows.find((row) => row.id === 'coblong')!.components.audience).toBeGreaterThan(
       warung.rows.find((row) => row.id === 'sumur-bandung')!.components.audience,
@@ -77,10 +89,12 @@ describe('calculateLocationScores', () => {
   test('live OSM POI counts change density, competition, and status', () => {
     const points: { lat: number; lon: number }[] = [];
     const coblong = BANDUNG_DISTRICTS.find((district) => district.id === 'coblong')!;
-    for (let index = 0; index < 120; index++) points.push({ lat: coblong.latitude + (index % 5) * 0.0005, lon: coblong.longitude + (index % 3) * 0.0005 });
+    for (let index = 0; index < 120; index++)
+      points.push({ lat: coblong.latitude + (index % 5) * 0.0005, lon: coblong.longitude + (index % 3) * 0.0005 });
     for (const id of ['buahbatu', 'kiaracondong', 'ujungberung']) {
       const district = BANDUNG_DISTRICTS.find((item) => item.id === id)!;
-      for (let index = 0; index < 30; index++) points.push({ lat: district.latitude + (index % 4) * 0.0004, lon: district.longitude - (index % 4) * 0.0004 });
+      for (let index = 0; index < 30; index++)
+        points.push({ lat: district.latitude + (index % 4) * 0.0004, lon: district.longitude - (index % 4) * 0.0004 });
     }
     points.push({ lat: -7.5, lon: 108.5 });
 

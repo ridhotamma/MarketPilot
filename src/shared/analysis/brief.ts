@@ -26,7 +26,9 @@ export function normalizeBrief(raw: unknown): IdeaBrief {
     throw new InputError('Invalid brief format.');
   }
   const input = raw as Record<string, unknown>;
-  const idea = String(input.idea ?? '').replace(/\s+/g, ' ').trim();
+  const idea = String(input.idea ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (idea.length < 3) throw new InputError('Describe your business idea in at least 3 characters.');
   if (idea.length > 400) throw new InputError('The business idea is too long (maximum 400 characters).');
 
@@ -57,7 +59,8 @@ export function normalizeBrief(raw: unknown): IdeaBrief {
     .slice(0, 3)
     .map((item) => {
       const entry = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
-      const url = typeof entry.url === 'string' && /^https?:\/\//i.test(entry.url.trim()) ? entry.url.trim().slice(0, 500) : undefined;
+      const url =
+        typeof entry.url === 'string' && /^https?:\/\//i.test(entry.url.trim()) ? entry.url.trim().slice(0, 500) : undefined;
       const text = typeof entry.text === 'string' && entry.text.trim() ? truncate(entry.text.trim(), 1200) : undefined;
       const title = typeof entry.title === 'string' && entry.title.trim() ? truncate(entry.title.trim(), 200) : undefined;
       return {

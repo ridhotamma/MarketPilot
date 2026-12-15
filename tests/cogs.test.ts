@@ -14,7 +14,16 @@ import { computeBaselinePricing } from '~/shared/analysis/local';
 import type { CogsInput, Ingredient } from '~/shared/types';
 
 function ingredient(partial: Partial<Ingredient> = {}): Ingredient {
-  return { id: 'i1', name: 'Ingredient', qtyPerPortion: 100, unit: 'gram', packPrice: 10_000, packSize: 1, packUnit: 'kg', ...partial };
+  return {
+    id: 'i1',
+    name: 'Ingredient',
+    qtyPerPortion: 100,
+    unit: 'gram',
+    packPrice: 10_000,
+    packSize: 1,
+    packUnit: 'kg',
+    ...partial,
+  };
 }
 
 function baseInput(overrides: Partial<CogsInput> = {}): CogsInput {
@@ -27,7 +36,14 @@ function baseInput(overrides: Partial<CogsInput> = {}): CogsInput {
     wastagePct: 10,
     platformFeePct: 10,
     otherVariablePct: 2,
-    fixedCostsMonthly: { rent: 2_000_000, salaries: 1_500_000, utilities: 500_000, equipmentDepreciation: 300_000, marketing: 200_000, other: 100_000 },
+    fixedCostsMonthly: {
+      rent: 2_000_000,
+      salaries: 1_500_000,
+      utilities: 500_000,
+      equipmentDepreciation: 300_000,
+      marketing: 200_000,
+      other: 100_000,
+    },
     sellingPrice: 5_000,
     targetMarginPct: 35,
     unitsPerDay: { conservative: 10, base: 30, optimistic: 50 },
@@ -47,14 +63,28 @@ describe('unit conversion and ingredient costs', () => {
   });
 
   test('computes per-portion cost from quantity and pack size', () => {
-    expect(calculateIngredientCost(ingredient({ qtyPerPortion: 130, unit: 'gram', packPrice: 42_000, packSize: 1, packUnit: 'kg' })).cost).toBeCloseTo(5460, 6);
-    expect(calculateIngredientCost(ingredient({ qtyPerPortion: 150, unit: 'ml', packPrice: 19_000, packSize: 1, packUnit: 'liter' })).cost).toBeCloseTo(2850, 6);
-    expect(calculateIngredientCost(ingredient({ qtyPerPortion: 1, unit: 'pcs', packPrice: 30_000, packSize: 16, packUnit: 'pcs' })).cost).toBeCloseTo(1875, 6);
-    expect(calculateIngredientCost(ingredient({ qtyPerPortion: 5, unit: 'sheet', packPrice: 25_000, packSize: 50, packUnit: 'sheet' })).cost).toBeCloseTo(2500, 6);
+    expect(
+      calculateIngredientCost(ingredient({ qtyPerPortion: 130, unit: 'gram', packPrice: 42_000, packSize: 1, packUnit: 'kg' }))
+        .cost,
+    ).toBeCloseTo(5460, 6);
+    expect(
+      calculateIngredientCost(ingredient({ qtyPerPortion: 150, unit: 'ml', packPrice: 19_000, packSize: 1, packUnit: 'liter' }))
+        .cost,
+    ).toBeCloseTo(2850, 6);
+    expect(
+      calculateIngredientCost(ingredient({ qtyPerPortion: 1, unit: 'pcs', packPrice: 30_000, packSize: 16, packUnit: 'pcs' }))
+        .cost,
+    ).toBeCloseTo(1875, 6);
+    expect(
+      calculateIngredientCost(ingredient({ qtyPerPortion: 5, unit: 'sheet', packPrice: 25_000, packSize: 50, packUnit: 'sheet' }))
+        .cost,
+    ).toBeCloseTo(2500, 6);
   });
 
   test('mismatched units fall back with a warning instead of NaN', () => {
-    const result = calculateIngredientCost(ingredient({ qtyPerPortion: 2, unit: 'liter', packPrice: 20_000, packSize: 4, packUnit: 'kg' }));
+    const result = calculateIngredientCost(
+      ingredient({ qtyPerPortion: 2, unit: 'liter', packPrice: 20_000, packSize: 4, packUnit: 'kg' }),
+    );
     expect(result.cost).toBeCloseTo(10_000, 6);
     expect(result.warning).toContain('does not match');
     const invalidPack = calculateIngredientCost(ingredient({ packSize: 0 }));
@@ -152,7 +182,12 @@ describe('computeCogs', () => {
         fixedCostsMonthly: { rent: 0 },
         unitsPerDay: { base: 12 },
       },
-      { fallbackPrice: 8000, fallbackTargetMarginPct: 30, fallbackUnits: { conservative: 8, base: 20, optimistic: 30 }, operatingDaysPerMonth: 24 },
+      {
+        fallbackPrice: 8000,
+        fallbackTargetMarginPct: 30,
+        fallbackUnits: { conservative: 8, base: 20, optimistic: 30 },
+        operatingDaysPerMonth: 24,
+      },
     );
     expect(input.sellingPrice).toBe(8000);
     expect(input.targetMarginPct).toBe(30);
@@ -179,10 +214,35 @@ describe('category templates sanity', () => {
     const categories = CATEGORIES.filter((category) => category.id !== 'general');
     for (const category of categories) {
       const baseline = computeBaselinePricing({
-        brief: { idea: `Sell ${category.shortLabel}`, categoryId: category.id, city: 'Bandung City', budget: 15_000_000, channels: ['takeaway', 'delivery'] },
+        brief: {
+          idea: `Sell ${category.shortLabel}`,
+          categoryId: category.id,
+          city: 'Bandung City',
+          budget: 15_000_000,
+          channels: ['takeaway', 'delivery'],
+        },
         category,
-        research: { generatedAt: new Date().toISOString(), queryTerms: [], signals: [], trendKeywords: [], sourceStats: [], trendsStatus: 'ok', poiStatus: 'fallback', momentum: { signalCount: 0, recent30dCount: 0, sourceCount: 0, matchedTrendCount: 0, score: 25 }, topKeywords: [], notes: [] },
-        location: { weights: {} as never, focusLabel: '', rows: [], top: [], dataNotes: [], osmStatus: 'fallback', generatedAt: new Date().toISOString() },
+        research: {
+          generatedAt: new Date().toISOString(),
+          queryTerms: [],
+          signals: [],
+          trendKeywords: [],
+          sourceStats: [],
+          trendsStatus: 'ok',
+          poiStatus: 'fallback',
+          momentum: { signalCount: 0, recent30dCount: 0, sourceCount: 0, matchedTrendCount: 0, score: 25 },
+          topKeywords: [],
+          notes: [],
+        },
+        location: {
+          weights: {} as never,
+          focusLabel: '',
+          rows: [],
+          top: [],
+          dataNotes: [],
+          osmStatus: 'fallback',
+          generatedAt: new Date().toISOString(),
+        },
       });
       expect(baseline.baseResult.ingredientCostPerPortion).toBeGreaterThan(1000);
       expect(baseline.baseResult.directCostPerPortion).toBeGreaterThan(baseline.baseResult.ingredientCostPerPortion);

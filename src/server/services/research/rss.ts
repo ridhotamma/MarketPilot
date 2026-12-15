@@ -121,14 +121,22 @@ export interface FeedFetchResult {
   error?: string;
 }
 
-export async function fetchGoogleNews(query: string, fetcher: TextFetcher, options: { refresh?: boolean } = {}): Promise<FeedFetchResult> {
+export async function fetchGoogleNews(
+  query: string,
+  fetcher: TextFetcher,
+  options: { refresh?: boolean } = {},
+): Promise<FeedFetchResult> {
   const result = await fetcher(googleNewsRssUrl(query), { ttlMs: 15 * 60_000, timeoutMs: 12_000, refresh: options.refresh });
   if (!result.ok || !result.text) return { ok: false, items: [], error: result.error ?? 'Failed to fetch Google News RSS' };
   const items = parseFeed(result.text).map((item) => ({ ...item, title: cleanGoogleNewsTitle(item.title, item.sourceName) }));
   return { ok: true, items };
 }
 
-export async function fetchDirectFeed(url: string, fetcher: TextFetcher, options: { refresh?: boolean } = {}): Promise<FeedFetchResult> {
+export async function fetchDirectFeed(
+  url: string,
+  fetcher: TextFetcher,
+  options: { refresh?: boolean } = {},
+): Promise<FeedFetchResult> {
   const result = await fetcher(url, { ttlMs: 15 * 60_000, timeoutMs: 10_000, refresh: options.refresh });
   if (!result.ok || !result.text) return { ok: false, items: [], error: result.error ?? 'Failed to fetch feed' };
   return { ok: true, items: parseFeed(result.text) };

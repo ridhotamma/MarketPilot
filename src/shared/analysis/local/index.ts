@@ -1,0 +1,10 @@
+export type { LocalContext, BaselinePricing } from './types';
+export { computeBaselinePricing } from './pricing';
+export { buildPricingRationale } from './pricing';
+export { localTrend } from './trend';
+export { localBuyers } from './buyers';
+export { fallbackSalesChannels, localPositioning } from './positioning';
+export { localFinancialNotes } from './financial';
+export { localValidation } from './validation';
+export { buildLocalExecutiveSummary } from './narrative';
+export { localHeuristicAnalysis, localPricing, localCogsDraft } from './engine';

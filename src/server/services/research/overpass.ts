@@ -1,5 +1,5 @@
 import type { Db } from '~/server/db';
-import { deleteMeta, getMeta, setMeta } from '~/server/db/meta';
+import { deleteMeta, getMeta, setMeta } from '~/server/db';
 import type { TextFetcher } from '~/server/services/research/http-client';
 
 /**
@@ -44,8 +44,10 @@ export function parseOverpassResponse(text: string): OsmPoint[] | null {
   if (!Array.isArray(elements)) return null;
   const points: OsmPoint[] = [];
   for (const element of elements as Record<string, any>[]) {
-    const lat = typeof element?.lat === 'number' ? element.lat : typeof element?.center?.lat === 'number' ? element.center.lat : null;
-    const lon = typeof element?.lon === 'number' ? element.lon : typeof element?.center?.lon === 'number' ? element.center.lon : null;
+    const lat =
+      typeof element?.lat === 'number' ? element.lat : typeof element?.center?.lat === 'number' ? element.center.lat : null;
+    const lon =
+      typeof element?.lon === 'number' ? element.lon : typeof element?.center?.lon === 'number' ? element.center.lon : null;
     if (lat !== null && lon !== null) {
       points.push({ lat, lon, ...(typeof element?.tags?.amenity === 'string' ? { kind: element.tags.amenity } : {}) });
     }
@@ -102,7 +104,10 @@ export async function fetchOsmFoodPois(
     return { ok: true, points: winner.points, source: winner.source };
   } catch (error) {
     setMeta(db, UNAVAILABLE_KEY, String(Date.now() + FAILURE_TTL_MS));
-    const reasons = error instanceof AggregateError ? error.errors.map((entry) => (entry instanceof Error ? entry.message : String(entry))) : [];
+    const reasons =
+      error instanceof AggregateError
+        ? error.errors.map((entry) => (entry instanceof Error ? entry.message : String(entry)))
+        : [];
     return {
       ok: false,
       points: [],
