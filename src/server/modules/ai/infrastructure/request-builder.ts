@@ -2,6 +2,17 @@ import type { ProviderProtocol } from '~/shared/types';
 import { buildAnthropicUrl, buildChatCompletionsUrl, buildGeminiUrl } from '~/server/modules/ai/domain/provider-catalog';
 import type { BuiltRequest, ChatMessage, RequestOptions, ResolvedProvider } from '~/server/modules/ai/domain/types';
 
+function applyOpenCodeHeaders(headers: Record<string, string>, url: string, sessionId?: string) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host !== 'opencode.ai' && !host.endsWith('.opencode.ai')) return;
+    headers['User-Agent'] = 'MarketPilot/0.2';
+    headers['x-opencode-session'] = sessionId || crypto.randomUUID();
+  } catch {
+    // Relative or malformed URLs are validated elsewhere.
+  }
+}
+
 function splitSystem(messages: ChatMessage[]): { system: string; rest: ChatMessage[] } {
   return {
     system: messages
@@ -68,5 +79,8 @@ export function buildProviderRequest(
   if (options.useMaxCompletionTokens) body.max_completion_tokens = maxTokens;
   else body.max_tokens = maxTokens;
   if (options.json && !options.dropJsonMode) body.response_format = { type: 'json_object' };
-  return { url: buildChatCompletionsUrl(baseUrl), headers, body };
+  if (options.reasoningEffort && !options.dropReasoningEffort) body.reasoning_effort = options.reasoningEffort;
+  const url = buildChatCompletionsUrl(baseUrl);
+  applyOpenCodeHeaders(headers, url, options.sessionId);
+  return { url, headers, body };
 }

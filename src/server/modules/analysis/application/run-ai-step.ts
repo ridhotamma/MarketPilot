@@ -51,7 +51,7 @@ export async function runAiStep(input: AiStepInput): Promise<AiStepResult> {
       const generated = await generateJson(
         resolved,
         messages,
-        { temperature: 0.35, maxTokens: 6000, timeoutMs: 120_000 },
+        { temperature: 0.35, maxTokens: 20_000, timeoutMs: 240_000, reasoningEffort: 'none' },
         fetchImpl,
       );
       aiAnalysis = parseAiAnalysis(generated.text);

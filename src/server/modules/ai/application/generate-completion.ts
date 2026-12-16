@@ -14,6 +14,7 @@ import {
   isTruncated,
   needsParameterRetry,
   parseProviderCompletion,
+  TRUNCATED_RESPONSE_MESSAGE,
   type ParsedCompletion,
 } from '~/server/modules/ai/infrastructure/response-parser';
 
@@ -25,9 +26,22 @@ export async function generateText(
 ): Promise<GenerateResult> {
   const started = Date.now();
   const timeoutMs = options.timeoutMs ?? 90_000;
-  const attempts: RequestOptions[] = [{ ...options }, { ...options, dropTemperature: true, dropJsonMode: true }];
+  const sessionId = crypto.randomUUID();
+  const baseOptions: RequestOptions = { ...options, sessionId };
+  const minimalOptions: RequestOptions = { ...baseOptions, dropTemperature: true, dropJsonMode: true };
+  const attempts: RequestOptions[] = [baseOptions];
+  if (options.reasoningEffort) {
+    attempts.push({ ...baseOptions, dropReasoningEffort: true });
+    attempts.push({ ...minimalOptions, dropReasoningEffort: true });
+  } else {
+    attempts.push(minimalOptions);
+  }
   if (resolved.preset.protocol === 'openai') {
-    attempts.push({ ...options, dropTemperature: true, dropJsonMode: true, useMaxCompletionTokens: true });
+    attempts.push({
+      ...minimalOptions,
+      ...(options.reasoningEffort ? { dropReasoningEffort: true } : {}),
+      useMaxCompletionTokens: true,
+    });
   }
 
   let lastError: LlmError | null = null;
@@ -84,11 +98,7 @@ export async function generateText(
     }
 
     if (isTruncated(resolved.preset.protocol, parsed.finishReason)) {
-      throw new LlmError(
-        'bad_response',
-        'The model answer was truncated before completion (output token limit reached). Try again or choose a model with a larger output limit.',
-        { providerId: resolved.preset.id },
-      );
+      throw new LlmError('bad_response', TRUNCATED_RESPONSE_MESSAGE, { providerId: resolved.preset.id });
     }
 
     return {

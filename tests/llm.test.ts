@@ -147,6 +147,27 @@ describe('request builders', () => {
     expect(retry.body.response_format).toBeUndefined();
   });
 
+  test('OpenCode hosts receive a stable session id and app user agent', () => {
+    const request = buildProviderRequest(
+      resolved('custom', {
+        baseUrl: 'https://opencode.ai/inference/go/openai/v1',
+        model: 'deepseek-v4.1-flash',
+        apiKey: 'test-key',
+      }),
+      MESSAGES,
+      { sessionId: 'session-123' },
+    );
+    expect(request.url).toBe('https://opencode.ai/inference/go/openai/v1/chat/completions');
+    expect(request.headers.Authorization).toBe('Bearer test-key');
+    expect(request.headers['User-Agent']).toBe('MarketPilot/0.2');
+    expect(request.headers['x-opencode-session']).toBe('session-123');
+    const generated = buildProviderRequest(
+      resolved('custom', { baseUrl: 'https://opencode.ai/inference/go/openai/v1', model: 'm', apiKey: 'k' }),
+      MESSAGES,
+    );
+    expect(generated.headers['x-opencode-session']?.length).toBeGreaterThan(10);
+  });
+
   test('OpenRouter adds attribution headers; Ollama omits Authorization', () => {
     const openRouter = buildProviderRequest(
       resolved('openrouter', { baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/auto' }),
@@ -220,6 +241,20 @@ describe('response parsing and error mapping', () => {
     expect(() =>
       parseProviderCompletion('openai', JSON.stringify({ choices: [{ message: { content: '' } }] }), 'openai'),
     ).toThrow(/empty/i);
+    expect(() =>
+      parseProviderCompletion(
+        'openai',
+        JSON.stringify({
+          choices: [
+            {
+              message: { content: '', reasoning_content: 'Spent the whole budget thinking...' },
+              finish_reason: 'length',
+            },
+          ],
+        }),
+        'openai',
+      ),
+    ).toThrow(/output token limit/i);
   });
 
   test('parses Anthropic and Gemini payloads', () => {
@@ -284,6 +319,8 @@ describe('mock provider server', () => {
             return json({ error: { message: 'unauthorized' } }, 401);
           if (body.model === 'retry-model' && body.response_format)
             return json({ error: { message: 'response_format is not supported with this model' } }, 400);
+          if (body.model === 'effort-reject-model' && body.reasoning_effort)
+            return json({ error: { message: 'reasoning_effort is not supported with this model' } }, 400);
           if (body.model === 'empty-model') return json({ choices: [{ message: { content: '' }, finish_reason: 'stop' }] });
           if (body.model === 'truncated-model')
             return json({ choices: [{ message: { content: '{"partial":' }, finish_reason: 'length' }] });
@@ -356,6 +393,26 @@ describe('mock provider server', () => {
     expect(retryAttempts.length).toBe(2);
     expect(retryAttempts[0]!.body.response_format).toBeDefined();
     expect(retryAttempts[1]!.body.response_format).toBeUndefined();
+  });
+
+  test('reasoning_effort is sent when requested and dropped when the provider rejects it', async () => {
+    const withEffort = await generateJson(resolved('custom', { baseUrl, model: 'mock-model', apiKey: 'test-key' }), MESSAGES, {
+      maxTokens: 256,
+      reasoningEffort: 'none',
+    });
+    expect(JSON.parse(withEffort.text).ok).toBe(true);
+    expect(captured.filter((call) => call.body.model === 'mock-model').at(-1)!.body.reasoning_effort).toBe('none');
+
+    const retried = await generateJson(
+      resolved('custom', { baseUrl, model: 'effort-reject-model', apiKey: 'test-key' }),
+      MESSAGES,
+      { maxTokens: 256, reasoningEffort: 'none' },
+    );
+    expect(JSON.parse(retried.text).ok).toBe(true);
+    const attempts = captured.filter((call) => call.body.model === 'effort-reject-model');
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0]!.body.reasoning_effort).toBe('none');
+    expect(attempts[1]!.body.reasoning_effort).toBeUndefined();
   });
 
   test('OpenAI-compatible: empty, truncated, 500, and auth errors become LlmErrors', async () => {

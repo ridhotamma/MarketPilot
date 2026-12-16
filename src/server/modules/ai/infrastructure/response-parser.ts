@@ -72,6 +72,13 @@ export interface ParsedCompletion {
   finishReason?: string;
 }
 
+export const TRUNCATED_RESPONSE_MESSAGE =
+  'The model ran out of output tokens before finishing its answer (output token limit reached). Try again or choose a model with a larger output limit.';
+
+function truncatedResponseError(providerId: string): LlmError {
+  return new LlmError('bad_response', TRUNCATED_RESPONSE_MESSAGE, { providerId });
+}
+
 export function parseProviderCompletion(protocol: ProviderProtocol, text: string, providerId: string): ParsedCompletion {
   let json: Record<string, any>;
   try {
@@ -88,6 +95,9 @@ export function parseProviderCompletion(protocol: ProviderProtocol, text: string
       .join('');
     const finishReason = typeof json.stop_reason === 'string' ? json.stop_reason : undefined;
     if (!content.trim()) {
+      if (isTruncated('anthropic', finishReason)) {
+        throw truncatedResponseError(providerId);
+      }
       throw new LlmError('bad_response', 'The provider returned an empty response.', {
         details: JSON.stringify(json).slice(0, 300),
         providerId,
@@ -115,6 +125,9 @@ export function parseProviderCompletion(protocol: ProviderProtocol, text: string
       .join('');
     const finishReason = typeof candidate.finishReason === 'string' ? candidate.finishReason : undefined;
     if (!content.trim()) {
+      if (isTruncated('gemini', finishReason)) {
+        throw truncatedResponseError(providerId);
+      }
       throw new LlmError('bad_response', 'The provider returned an empty response.', {
         details: JSON.stringify(json).slice(0, 300),
         providerId,
@@ -139,6 +152,9 @@ export function parseProviderCompletion(protocol: ProviderProtocol, text: string
   }
   const finishReason = typeof choice.finish_reason === 'string' ? choice.finish_reason : undefined;
   if (!content.trim()) {
+    if (isTruncated('openai', finishReason)) {
+      throw truncatedResponseError(providerId);
+    }
     throw new LlmError('bad_response', 'The provider returned an empty response.', {
       details: JSON.stringify(json).slice(0, 300),
       providerId,
@@ -160,7 +176,7 @@ export function isTruncated(protocol: ProviderProtocol, finishReason?: string): 
 
 export function needsParameterRetry(status: number, text: string): boolean {
   if (status !== 400 && status !== 422) return false;
-  return /temperature|response_?format|json_object|responseMimeType|max_tokens|max_completion_tokens|unsupported|not supported|unknown (field|parameter)|invalid/i.test(
+  return /temperature|reasoning_effort|response_?format|json_object|responseMimeType|max_tokens|max_completion_tokens|unsupported|not supported|unknown (field|parameter)|invalid/i.test(
     text,
   );
 }
