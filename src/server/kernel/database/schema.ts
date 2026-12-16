@@ -1,43 +1,57 @@
-export const SCHEMA = `
-CREATE TABLE IF NOT EXISTS reports (
-  id TEXT PRIMARY KEY,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  idea TEXT NOT NULL,
-  category_id TEXT NOT NULL,
-  category_label TEXT NOT NULL,
-  city TEXT NOT NULL,
-  budget INTEGER NOT NULL,
-  engine TEXT NOT NULL,
-  ai_status TEXT NOT NULL,
-  provider_name TEXT,
-  model TEXT,
-  overall_score INTEGER NOT NULL,
-  overall_label TEXT NOT NULL,
-  recommended_price INTEGER NOT NULL,
-  direct_cost_per_portion REAL NOT NULL,
-  gross_margin_pct REAL NOT NULL,
-  base_monthly_profit REAL NOT NULL,
-  top_district TEXT NOT NULL,
-  top_district_score REAL NOT NULL,
-  brief_json TEXT NOT NULL,
-  report_json TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_reports_created_at ON reports (created_at DESC);
+import { sql } from 'drizzle-orm';
+import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-CREATE TABLE IF NOT EXISTS http_cache (
-  cache_key TEXT PRIMARY KEY,
-  url TEXT NOT NULL,
-  status INTEGER NOT NULL,
-  body TEXT NOT NULL,
-  fetched_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_http_cache_expires_at ON http_cache (expires_at);
+/** Drizzle schema for PasarPilot's local SQLite database. */
 
-CREATE TABLE IF NOT EXISTS app_meta (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+export const reports = sqliteTable(
+  'reports',
+  {
+    id: text('id').primaryKey(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+    idea: text('idea').notNull(),
+    categoryId: text('category_id').notNull(),
+    categoryLabel: text('category_label').notNull(),
+    city: text('city').notNull(),
+    budget: integer('budget').notNull(),
+    engine: text('engine', { enum: ['ai', 'local', 'hybrid'] }).notNull(),
+    aiStatus: text('ai_status', { enum: ['ai', 'local', 'local-fallback'] }).notNull(),
+    providerName: text('provider_name'),
+    model: text('model'),
+    overallScore: integer('overall_score').notNull(),
+    overallLabel: text('overall_label').notNull(),
+    recommendedPrice: integer('recommended_price').notNull(),
+    directCostPerPortion: real('direct_cost_per_portion').notNull(),
+    grossMarginPct: real('gross_margin_pct').notNull(),
+    baseMonthlyProfit: real('base_monthly_profit').notNull(),
+    topDistrict: text('top_district').notNull(),
+    topDistrictScore: real('top_district_score').notNull(),
+    briefJson: text('brief_json').notNull(),
+    reportJson: text('report_json').notNull(),
+  },
+  (table) => [index('idx_reports_created_at').on(sql`${table.createdAt} desc`)],
 );
-`;
+
+export const httpCache = sqliteTable(
+  'http_cache',
+  {
+    cacheKey: text('cache_key').primaryKey(),
+    url: text('url').notNull(),
+    status: integer('status').notNull(),
+    body: text('body').notNull(),
+    fetchedAt: integer('fetched_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  (table) => [index('idx_http_cache_expires_at').on(table.expiresAt)],
+);
+
+export const appMeta = sqliteTable('app_meta', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export type ReportRow = typeof reports.$inferSelect;
+export type NewReportRow = typeof reports.$inferInsert;
+export type HttpCacheRow = typeof httpCache.$inferSelect;
+export type AppMetaRow = typeof appMeta.$inferSelect;

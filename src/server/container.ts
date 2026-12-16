@@ -1,6 +1,6 @@
 import { resolveAppContext, type AppContext, type AppDeps } from './context';
 import { AnalysisService } from './modules/analysis';
-import { ReportService, SqliteReportRepository } from './modules/reports';
+import { ReportService, DrizzleReportRepository } from './modules/reports';
 import { ResearchService } from './modules/research';
 
 export interface AppContainer extends AppContext {
@@ -12,7 +12,7 @@ export interface AppContainer extends AppContext {
 /** Composition root: build repositories, application services, and use cases once. */
 export function createContainer(deps: AppDeps): AppContainer {
   const context = resolveAppContext(deps);
-  const reports = new ReportService(new SqliteReportRepository(context.db));
+  const reports = new ReportService(new DrizzleReportRepository(context.db));
   const research = new ResearchService(context.db, { offline: context.offline });
   const analysis = new AnalysisService({
     research,

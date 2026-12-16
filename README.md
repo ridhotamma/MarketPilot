@@ -2,7 +2,7 @@
 
 **Local-first, AI-agnostic business research copilot for food & beverage founders in Bandung, West Java.** Type one idea — for example “sell smashed fried chicken with sambal matah” — and get a structured report covering **who will buy, what to charge, what it costs, where to sell, and what to do in the next 30 days.**
 
-PasarPilot runs on a **single Bun process** (API + frontend), stores reports and HTTP cache in **SQLite**, validates every request with **Elysia + TypeBox**, and ships a clean **React + Material UI** interface with server state in **TanStack React Query**, UI state in **Zustand**, URL state in **nuqs**, and **zero custom CSS**. AI is optional: without an API key, a built-in deterministic engine still produces the full report.
+PasarPilot runs on a **single Bun process** (API + frontend), stores reports and HTTP cache in **SQLite**, validates every request with **Elysia + TypeBox**, persists through **Drizzle ORM with versioned SQL migrations**, and ships a clean **React + Material UI** interface with server state in **TanStack React Query**, UI state in **Zustand**, URL state in **nuqs**, and **zero custom CSS**. AI is optional: without an API key, a built-in deterministic engine still produces the full report.
 
 ![PasarPilot home page](docs/screenshots/home.png)
 
@@ -177,7 +177,7 @@ pasarpilot/
 │   │   ├── container.ts        # Builds repositories, application services, use cases
 │   │   ├── context.ts          # AppDeps/AppContext (env, offline, fetch, db)
 │   │   ├── kernel/             # Technical shared kernel
-│   │   │   ├── database/       # database.ts, schema.ts (SQLite connection/tables)
+│   │   │   ├── database/       # database.ts (Drizzle client + migrator), schema.ts (typed tables), migrations in /drizzle
 │   │   │   └── http/           # origin guard/CORS, validation errors, SSE helper
 │   │   ├── modules/            # Bounded contexts: domain → application → infrastructure → presentation
 │   │   │   ├── platform/       # health, config, source catalog routes + config builder
@@ -211,16 +211,16 @@ The **`~/` import alias** maps to `src/` and is respected by TypeScript, the Bun
 
 ## Scripts and tests
 
-| Command                | Description                                                                                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bun run dev`          | Single dev server (`bun --hot src/server/dev.ts`): Elysia API + React frontend via Bun's HTML bundler at `http://localhost:8787`.                                                                                        |
-| `bun run build`        | Bundles `src/web/index.html` into `dist/web` with `Bun.build` (minified JS/CSS, fonts, favicon).                                                                                                                         |
-| `bun run start`        | Production server: Elysia API + static `dist/web` at `http://localhost:8787`.                                                                                                                                            |
-| `bun run typecheck`    | TypeScript strict type-check (`tsc --noEmit`).                                                                                                                                                                           |
-| `bun test`             | 80 tests: COGS math, location scoring, RSS/Trends/Overpass/robots/scraper, SQLite repositories, LLM adapters against a mock server, AI JSON sanitizer, orchestrator with mock AI, Elysia API validation/persistence/SSE. |
-| `bun run check`        | `typecheck` + all tests.                                                                                                                                                                                                 |
-| `bun run format`       | Prettier write across `src/`, `tests/`, `scripts/`, `docs/`, and `README.md`.                                                                                                                                            |
-| `bun run format:check` | Prettier check for CI/verification.                                                                                                                                                                                      |
+| Command                | Description                                                                                                                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run dev`          | Single dev server (`bun --hot src/server/dev.ts`): Elysia API + React frontend via Bun's HTML bundler at `http://localhost:8787`.                                                                                                      |
+| `bun run build`        | Bundles `src/web/index.html` into `dist/web` with `Bun.build` (minified JS/CSS, fonts, favicon).                                                                                                                                       |
+| `bun run start`        | Production server: Elysia API + static `dist/web` at `http://localhost:8787`.                                                                                                                                                          |
+| `bun run typecheck`    | TypeScript strict type-check (`tsc --noEmit`).                                                                                                                                                                                         |
+| `bun test`             | 80 tests: COGS math, location scoring, RSS/Trends/Overpass/robots/scraper, Drizzle repositories + migrations, LLM adapters against a mock server, AI JSON sanitizer, orchestrator with mock AI, Elysia API validation/persistence/SSE. |
+| `bun run check`        | `typecheck` + all tests.                                                                                                                                                                                                               |
+| `bun run format`       | Prettier write across `src/`, `tests/`, `scripts/`, `docs/`, and `README.md`.                                                                                                                                                          |
+| `bun run format:check` | Prettier check for CI/verification.                                                                                                                                                                                                    |
 
 Browser QA (headless Chrome) covers home → loading → report, all seven tabs, deep links such as `/reports/:id?tab=pricing`, price editing and reset, district selection, settings drawer, history, sources, and responsive layouts from 320 px to 1920 px (mobile drawer navigation included) with zero horizontal overflow and zero console errors.
 

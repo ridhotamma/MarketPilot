@@ -149,7 +149,7 @@ Aspiring food business owners in Bandung face five linked questions that are usu
 
 ### 6.1 MVP v0.2 (implemented)
 
-- **Runtime & stack:** Bun single process (dev HTML bundler + prod static), Elysia, TypeBox schemas grouped by area, SQLite via `bun:sqlite` repositories, React 19, Material UI v9, TanStack React Query for server state, Zustand for client/UI/progress state, nuqs, `~/` alias, English everywhere.
+- **Runtime & stack:** Bun single process (dev HTML bundler + prod static), Elysia, TypeBox schemas grouped by area, SQLite via Drizzle ORM + `bun:sqlite` repositories with versioned migrations, React 19, Material UI v9, TanStack React Query for server state, Zustand for client/UI/progress state, nuqs, `~/` alias, English everywhere.
 - **Idea intake:** idea text, category (auto or 11 options), city (Bandung City), sales channels, budget, optional target price, notes, up to 3 manual signals, force-refresh switch.
 - **Research engine:** 6 direct RSS feeds, 4 Google News RSS queries, Google Trends RSS, Overpass OSM (4 mirrors), Reddit JSON, robots-aware article scraper, SQLite HTTP cache.
 - **AI layer:** 13 presets + auto mode, 3 protocol adapters, parameter retries, typed error mapping, connection test, resilient JSON extraction + sanitizer, grounded English prompt, merge with local fallback, citation validation.
@@ -465,7 +465,9 @@ Each category also has a COGS draft (4–6 ingredients, packaging, labor, utilit
 
 ## 12. Data Model & SQLite
 
-### 12.1 SQLite tables
+### 12.1 SQLite tables (Drizzle schema + migrations)
+
+The typed schema lives in `src/server/kernel/database/schema.ts`, generated migrations in `drizzle/` (`bun run db:generate` / `bun run db:migrate`), and `openDatabase` applies pending migrations automatically.
 
 | Table        | Columns (summary)                                                                                                                                                                                                                                                                                                                                                           | Purpose                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |

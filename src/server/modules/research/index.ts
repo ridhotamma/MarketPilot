@@ -10,8 +10,8 @@ export * from './application/scrape-article';
 export * from './application/research-runner';
 export * from './application/research.service';
 // Infrastructure adapters
-export * from './infrastructure/sqlite-cache.repository';
-export * from './infrastructure/sqlite-meta.repository';
+export * from './infrastructure/drizzle-cache.repository';
+export * from './infrastructure/drizzle-meta.repository';
 export * from './infrastructure/cached-text-fetcher';
 export * from './infrastructure/rss';
 export * from './infrastructure/trends';

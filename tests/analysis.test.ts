@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createContainer } from '~/server/container';
-import { openDatabase, type Db } from '~/server/kernel/database';
+import { closeDatabase, openDatabase, type Db } from '~/server/kernel/database';
 import { InputError, matchDistrictName, normalizeBrief, type AnalyzeInput } from '~/server/modules/analysis';
 import { marginScoreFromGrossMargin } from '~/shared/cogs';
 import type { LlmSettings } from '~/shared/types';
@@ -83,7 +83,7 @@ describe('analyzeIdea in local mode (offline research)', () => {
   beforeAll(() => {
     db = openDatabase(':memory:');
   });
-  afterAll(() => db.close());
+  afterAll(() => closeDatabase(db));
 
   test('produces a complete internally consistent report without an API key', async () => {
     const report = await analyzeLocal(db, { brief: BRIEF, settings: null });
@@ -359,7 +359,7 @@ describe('analyzeIdea with a mock AI provider', () => {
 
   afterAll(() => {
     server.stop(true);
-    db.close();
+    closeDatabase(db);
   });
 
   const settings = (model = 'mock-model'): LlmSettings => ({ provider: 'custom', baseUrl, model, apiKey: '' });

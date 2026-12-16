@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { openDatabase } from '~/server/kernel/database';
+import { closeDatabase, openDatabase } from '~/server/kernel/database';
 import {
   SOURCE_REGISTRY,
-  SqliteCacheRepository,
-  SqliteMetaRepository,
+  DrizzleCacheRepository,
+  DrizzleMetaRepository,
   assertSafeUrl,
   buildOverpassQuery,
   buildQueryProfile,
@@ -374,7 +374,7 @@ describe('runResearch with an injected fetcher', () => {
     const bundle = await runResearch(
       BRIEF,
       getCategory('fried-chicken'),
-      { fetcher: fakeFetcher(calls), overpassState: new SqliteMetaRepository(db) },
+      { fetcher: fakeFetcher(calls), overpassState: new DrizzleMetaRepository(db) },
       { offline: false },
     );
 
@@ -406,7 +406,7 @@ describe('runResearch with an injected fetcher', () => {
     expect(bundle.queryTerms[0]).toBe('ayam geprek Bandung');
     expect(bundle.notes.join(' ')).toContain('OpenStreetMap');
     expect(calls.some((url) => url.includes('news.google.com'))).toBe(true);
-    db.close();
+    closeDatabase(db);
   });
 
   test('offline mode skips the network and keeps manual signals', async () => {
@@ -415,7 +415,7 @@ describe('runResearch with an injected fetcher', () => {
     const bundle = await runResearch(
       { ...BRIEF, manualSignals: [{ text: 'Google Maps review: great sambal, 15 minute queue at lunch.' }] },
       getCategory('fried-chicken'),
-      { fetcher: fakeFetcher(calls), overpassState: new SqliteMetaRepository(db) },
+      { fetcher: fakeFetcher(calls), overpassState: new DrizzleMetaRepository(db) },
       { offline: true },
     );
     expect(calls).toHaveLength(0);
@@ -427,7 +427,7 @@ describe('runResearch with an injected fetcher', () => {
     expect(bundle.sourceStats.find((stat) => stat.id === 'detik-food')?.status).toBe('skipped');
     expect(bundle.sourceStats.find((stat) => stat.id === 'manual')?.status).toBe('ok');
     expect(bundle.notes.join(' ')).toContain('Offline mode');
-    db.close();
+    closeDatabase(db);
   });
 });
 
@@ -449,7 +449,7 @@ describe('SQLite-backed text fetcher', () => {
 
   test('caches successful responses, respects refresh, and serves stale cache on errors', async () => {
     const db = openDatabase(':memory:');
-    const cache = new SqliteCacheRepository(db);
+    const cache = new DrizzleCacheRepository(db);
     const fetcher = createCachedTextFetcher(cache, { offline: false });
     const url = `http://127.0.0.1:${server.port}/data`;
     calls = 0;
@@ -479,6 +479,6 @@ describe('SQLite-backed text fetcher', () => {
 
     const offlineFetcher = createCachedTextFetcher(cache, { offline: true });
     expect((await offlineFetcher(url)).error).toContain('Offline');
-    db.close();
+    closeDatabase(db);
   });
 });

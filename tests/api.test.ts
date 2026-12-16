@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createApp } from '~/server/app';
-import { openDatabase, type Db } from '~/server/kernel/database';
+import { closeDatabase, openDatabase, type Db } from '~/server/kernel/database';
 import type { AnalysisReport } from '~/shared/types';
 
 const BRIEF = {
@@ -30,7 +30,7 @@ describe('Elysia API', () => {
     app = createApp({ db, env: {}, offline: true, fetchImpl: mockFetch });
   });
 
-  afterAll(() => db.close());
+  afterAll(() => closeDatabase(db));
 
   async function call(method: string, path: string, options: { body?: unknown; origin?: string } = {}) {
     const headers: Record<string, string> = {};

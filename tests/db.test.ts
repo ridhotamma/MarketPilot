@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createContainer } from '~/server/container';
-import { openDatabase, type Db } from '~/server/kernel/database';
-import { ReportService, SqliteReportRepository, summarizeReport } from '~/server/modules/reports';
-import { SqliteCacheRepository, SqliteMetaRepository } from '~/server/modules/research';
+import { closeDatabase, openDatabase, type Db } from '~/server/kernel/database';
+import { DrizzleReportRepository, ReportService, summarizeReport } from '~/server/modules/reports';
+import { DrizzleCacheRepository, DrizzleMetaRepository } from '~/server/modules/research';
 import type { AnalysisReport } from '~/shared/types';
 
 describe('SQLite persistence', () => {
@@ -12,7 +12,7 @@ describe('SQLite persistence', () => {
 
   beforeAll(async () => {
     db = openDatabase(':memory:');
-    service = new ReportService(new SqliteReportRepository(db));
+    service = new ReportService(new DrizzleReportRepository(db));
     report = await createContainer({ db, env: {}, offline: true }).analysis.execute({
       brief: {
         idea: 'Palm sugar iced milk coffee for students',
@@ -24,7 +24,7 @@ describe('SQLite persistence', () => {
     });
   });
 
-  afterAll(() => db.close());
+  afterAll(() => closeDatabase(db));
 
   test('saves, lists, gets, and summarizes reports', () => {
     const summary = service.save(report);
@@ -69,7 +69,7 @@ describe('SQLite persistence', () => {
   });
 
   test('caches HTTP entries with expiry and pruning', () => {
-    const cache = new SqliteCacheRepository(db);
+    const cache = new DrizzleCacheRepository(db);
     const now = Date.now();
     expect(cache.get('k1')).toBeNull();
     cache.set({
@@ -108,7 +108,7 @@ describe('SQLite persistence', () => {
   });
 
   test('stores metadata key/value pairs', () => {
-    const meta = new SqliteMetaRepository(db);
+    const meta = new DrizzleMetaRepository(db);
     expect(meta.get('overpass_unavailable_until')).toBeNull();
     meta.set('overpass_unavailable_until', '12345');
     expect(meta.get('overpass_unavailable_until')).toBe('12345');

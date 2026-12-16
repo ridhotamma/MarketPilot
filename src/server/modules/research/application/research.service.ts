@@ -2,8 +2,8 @@ import type { IdeaBrief, ResearchBundle } from '~/shared/types';
 import type { CategoryTemplate } from '~/shared/data/categories';
 import type { Db } from '~/server/kernel/database';
 import { createCachedTextFetcher } from '../infrastructure/cached-text-fetcher';
-import { SqliteCacheRepository } from '../infrastructure/sqlite-cache.repository';
-import { SqliteMetaRepository } from '../infrastructure/sqlite-meta.repository';
+import { DrizzleCacheRepository } from '../infrastructure/drizzle-cache.repository';
+import { DrizzleMetaRepository } from '../infrastructure/drizzle-meta.repository';
 import type { MetaRepository, TextFetcher } from './ports';
 import { runResearch, type ResearchOptions } from './research-runner';
 import { scrapeArticle, type ScrapeOptions, type ScrapeResult } from './scrape-article';
@@ -17,9 +17,9 @@ export class ResearchService {
     db: Db,
     private readonly defaults: { offline?: boolean } = {},
   ) {
-    const cache = new SqliteCacheRepository(db);
+    const cache = new DrizzleCacheRepository(db);
     this.fetcher = createCachedTextFetcher(cache, defaults);
-    this.overpassState = new SqliteMetaRepository(db);
+    this.overpassState = new DrizzleMetaRepository(db);
   }
 
   run(brief: IdeaBrief, category: CategoryTemplate, options: ResearchOptions = {}): Promise<ResearchBundle> {
