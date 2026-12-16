@@ -129,7 +129,6 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
             setIdea(event.target.value);
             if (error) setError(null);
           }}
-          helperText={`${idea.length}/400`}
         />
 
         <Box
@@ -178,10 +177,17 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
             display: 'grid',
             gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' },
             gap: 1.75,
-            maxWidth: { sm: 420 },
           }}
         >
           <NumberInput label="Starting budget" value={budget} onChange={setBudget} max={1_000_000_000} />
+          <NumberInput
+            label="Target price (optional)"
+            value={targetPrice}
+            onChange={setTargetPrice}
+            max={1_000_000_000}
+            placeholder="0"
+            ariaLabel="Target selling price (optional)"
+          />
         </Box>
 
         <Accordion>
@@ -191,11 +197,11 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
             </Typography>
           </AccordionSummary>
           <AccordionDetails sx={{ pt: 0 }}>
-            <Stack spacing={1.75}>
+            <Stack spacing={1.5}>
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' },
+                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(120px, 0.35fr) minmax(0, 1fr)' },
                   gap: 1.75,
                 }}
               >
@@ -212,21 +218,13 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
                   }
                   slotProps={{ htmlInput: { maxLength: 2, spellCheck: false } }}
                 />
-                <NumberInput
-                  label="Target price (optional)"
-                  value={targetPrice}
-                  onChange={setTargetPrice}
-                  max={1_000_000_000}
-                  placeholder="0"
-                  ariaLabel="Target selling price (optional)"
+                <TextField
+                  label="Areas (optional)"
+                  placeholder="Downtown, North Side"
+                  value={areasText}
+                  onChange={(event) => setAreasText(event.target.value)}
                 />
               </Box>
-              <TextField
-                label="Areas to compare (optional)"
-                placeholder="Downtown, North Side, Riverside"
-                value={areasText}
-                onChange={(event) => setAreasText(event.target.value)}
-              />
               <TextField
                 label="Notes (optional)"
                 placeholder="Existing leads, timeline, constraints…"

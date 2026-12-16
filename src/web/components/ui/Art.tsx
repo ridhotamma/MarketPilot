@@ -33,6 +33,7 @@ export function Art({ name, sx }: ArtProps) {
         objectFit: 'contain',
         userSelect: 'none',
         pointerEvents: 'none',
+        mixBlendMode: 'multiply',
         ...sx,
       }}
     />

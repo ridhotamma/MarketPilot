@@ -2,22 +2,19 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import {
   Alert,
-  AlertTitle,
   Autocomplete,
   Box,
   Button,
-  Chip,
   CircularProgress,
-  Divider,
   Drawer,
+  FormControlLabel,
   IconButton,
   InputAdornment,
+  Link,
   ListSubheader,
   MenuItem,
   Stack,
@@ -31,7 +28,6 @@ import { testAiConnection } from '~/web/features/settings/api';
 import { toRequestSettings, type StoredSettings } from '~/web/features/settings/storage';
 import { useSettingsStore } from '~/web/features/settings/store';
 import { useConfigQuery } from '~/web/features/config/queries';
-import { Strong } from '~/web/components/ui/Strong';
 
 export function SettingsDrawer() {
   const config = useConfigQuery().data!;
@@ -70,7 +66,6 @@ export function SettingsDrawer() {
   const cloudProviders = config.providers.filter((item) => !item.local && item.id !== 'custom');
   const localProviders = config.providers.filter((item) => item.local);
   const customProviders = config.providers.filter((item) => item.id === 'custom');
-  const envProviders = config.providers.filter((item) => item.envKeys.length > 0 && item.id !== 'custom');
 
   const changeProvider = (id: string) => {
     resetTest();
@@ -107,7 +102,7 @@ export function SettingsDrawer() {
       slotProps={{
         paper: {
           sx: {
-            width: { xs: '100%', sm: 460 },
+            width: { xs: '100%', sm: 420 },
             bgcolor: 'background.paper',
           },
         },
@@ -134,11 +129,6 @@ export function SettingsDrawer() {
       </Box>
 
       <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Alert severity="info" icon={<LockOutlinedIcon />}>
-          Provider-agnostic. Without an API key, reports still use the local analysis engine. Keys are sent only to this local
-          server and then to your chosen provider — never stored server-side.
-        </Alert>
-
         <TextField
           select
           label="Provider"
@@ -146,17 +136,15 @@ export function SettingsDrawer() {
           onChange={(event) => changeProvider(event.target.value)}
           fullWidth
         >
-          <MenuItem value="auto">
-            Auto{autoProvider ? ` — use ${autoProvider.name} from .env` : ' — no .env key yet (local engine)'}
-          </MenuItem>
-          <ListSubheader>Cloud (bring your own key)</ListSubheader>
+          <MenuItem value="auto">Auto</MenuItem>
+          <ListSubheader>Cloud providers</ListSubheader>
           {cloudProviders.map((item) => (
             <MenuItem key={item.id} value={item.id}>
               {item.name}
-              {config.env.configured[item.id] ? ' ✓ .env' : ''}
+              {config.env.configured[item.id] ? ' ✓' : ''}
             </MenuItem>
           ))}
-          <ListSubheader>Local / free (no key)</ListSubheader>
+          <ListSubheader>Local / free</ListSubheader>
           {localProviders.map((item) => (
             <MenuItem key={item.id} value={item.id}>
               {item.name}
@@ -170,87 +158,45 @@ export function SettingsDrawer() {
         </TextField>
 
         {isAuto ? (
-          <Box sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default' }}>
-            <Typography variant="subtitle2">How auto mode works</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-              The server checks <Box component="code">.env</Box> keys in this order: Gemini → OpenAI → Anthropic → OpenRouter →
-              Groq → DeepSeek → Mistral → xAI → Together → Cerebras. If none exists, MarketPilot uses its local analysis engine.
-            </Typography>
-            <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 1.5, flexWrap: 'wrap' }}>
-              {envProviders.map((item) => (
-                <Chip
-                  key={item.id}
-                  size="small"
-                  label={item.name}
-                  color={config.env.configured[item.id] ? 'primary' : 'default'}
-                  variant={config.env.configured[item.id] ? 'filled' : 'outlined'}
-                  icon={config.env.configured[item.id] ? <CheckCircleRoundedIcon sx={{ fontSize: 14 }} /> : undefined}
-                />
-              ))}
-            </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-              To paste a key in the browser instead, choose a specific provider above.
-            </Typography>
-          </Box>
+          <Typography variant="body2" color="text.secondary">
+            {autoProvider
+              ? `Using ${autoProvider.name} from the server .env when available.`
+              : 'No server key configured. Choose a provider above to add one, or continue with the local engine.'}
+          </Typography>
         ) : preset ? (
           <>
-            <Box
-              sx={{
-                p: 1.75,
-                borderRadius: 2,
-                border: '1px solid',
-                borderColor: 'divider',
-                bgcolor: 'background.default',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 2,
-              }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="subtitle2">{preset.name}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {preset.description}
-                </Typography>
-              </Box>
+            <Box>
+              <Typography variant="body2" color="text.secondary">
+                {preset.description}
+              </Typography>
               {preset.keyUrl ? (
-                <Button
-                  variant="outlined"
-                  component="a"
+                <Link
                   href={preset.keyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
-                  sx={{ flex: 'none' }}
+                  sx={{ display: 'inline-block', mt: 0.5, fontSize: '0.78rem' }}
                 >
-                  {preset.local ? 'Info' : 'Get key'}
-                </Button>
+                  {preset.local ? 'Learn more' : 'Get an API key'}
+                </Link>
               ) : null}
             </Box>
 
             {envConfigured ? (
-              <Alert severity="success" icon={<CheckCircleRoundedIcon />}>
-                A server <Box component="code">.env</Box> key for {preset.name} is detected. Leave the API key field empty to use
-                it.
-              </Alert>
+              <Typography variant="caption" sx={{ color: 'success.main' }}>
+                A server .env key is configured. Leave the key field empty to use it.
+              </Typography>
             ) : null}
 
             {preset.requiresKey || preset.id === 'custom' ? (
               <Box>
                 <TextField
-                  label={preset.requiresKey ? 'API key' : 'API key (optional for local endpoints)'}
+                  label={preset.requiresKey ? 'API key' : 'API key (optional)'}
                   type={showKey ? 'text' : 'password'}
                   value={draft.apiKey}
                   onChange={(event) => patchDraft({ apiKey: event.target.value })}
                   autoComplete="off"
                   fullWidth
-                  placeholder={
-                    envConfigured
-                      ? 'Leave empty to use the .env key'
-                      : preset.requiresKey
-                        ? 'Paste your API key'
-                        : 'Usually not required'
-                  }
+                  placeholder={envConfigured ? 'Using server .env key' : 'Paste your API key'}
                   slotProps={{
                     input: {
                       startAdornment: (
@@ -276,34 +222,25 @@ export function SettingsDrawer() {
                     },
                   }}
                 />
-                <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center' }}>
-                  <Switch
-                    size="small"
-                    checked={draft.rememberKey}
-                    onChange={(event) => setDraft((previous) => ({ ...previous, rememberKey: event.target.checked }))}
-                  />
-                  <Typography variant="caption" color="text.secondary">
-                    Remember this key in this browser. If off, it is kept only for this tab.
-                  </Typography>
-                </Stack>
+                <FormControlLabel
+                  sx={{ mt: 0.5, ml: -0.5 }}
+                  control={
+                    <Switch
+                      size="small"
+                      checked={draft.rememberKey}
+                      onChange={(event) => patchDraft({ rememberKey: event.target.checked })}
+                    />
+                  }
+                  label={
+                    <Typography variant="caption" color="text.secondary">
+                      Remember key in this browser
+                    </Typography>
+                  }
+                />
               </Box>
-            ) : (
-              <Alert severity="info">
-                {preset.id === 'ollama'
-                  ? 'Make sure Ollama is running and the model is pulled. No API key, no cost.'
-                  : preset.id === 'lmstudio'
-                    ? 'Enable "Local Server" in LM Studio and load a model. No API key, no cost.'
-                    : 'This OpenAI-compatible endpoint does not require an API key.'}
-              </Alert>
-            )}
+            ) : null}
 
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' },
-                gap: 1.75,
-              }}
-            >
+            <Stack spacing={1.5}>
               <Autocomplete
                 freeSolo
                 options={preset.modelSuggestions}
@@ -312,58 +249,43 @@ export function SettingsDrawer() {
                 onInputChange={(_, value, reason) => {
                   if (reason === 'input' || reason === 'clear') patchDraft({ model: value });
                 }}
-                renderInput={(params) => <TextField {...params} label="Model" helperText="Adjust to your account if needed." />}
+                renderInput={(params) => <TextField {...params} label="Model" />}
               />
               <TextField
                 label="Base URL"
                 value={draft.baseUrl}
                 onChange={(event) => patchDraft({ baseUrl: event.target.value })}
                 placeholder={preset.baseUrl || 'https://...'}
-                helperText="Change only for proxies or custom endpoints."
                 slotProps={{ htmlInput: { spellCheck: false } }}
               />
-            </Box>
-
-            <Stack direction="row" spacing={1.25} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              <Button
-                variant="outlined"
-                onClick={runTest}
-                disabled={testing}
-                startIcon={testing ? <CircularProgress size={14} /> : undefined}
-              >
-                {testing ? 'Testing…' : 'Test connection'}
-              </Button>
-              <Typography variant="caption" color="text.secondary">
-                Sends one tiny request to the model.
-              </Typography>
             </Stack>
+
+            <Button
+              variant="outlined"
+              onClick={runTest}
+              disabled={testing}
+              startIcon={testing ? <CircularProgress size={14} /> : undefined}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              {testing ? 'Testing…' : 'Test connection'}
+            </Button>
 
             {testResult ? (
               <Alert
                 severity={testResult.ok ? 'success' : 'error'}
                 icon={testResult.ok ? <CheckCircleRoundedIcon /> : <ErrorOutlineRoundedIcon />}
               >
-                <AlertTitle sx={{ fontSize: '0.84rem', mb: 0.2, fontWeight: 600 }}>
-                  {testResult.ok ? 'Connected' : 'Connection failed'}
-                </AlertTitle>
-                {testResult.ok ? (
-                  <>
-                    {testResult.providerName} · {testResult.model}
-                    {testResult.latencyMs ? ` · ${(testResult.latencyMs / 1000).toFixed(1)}s` : ''}
-                  </>
-                ) : (
-                  testResult.error || 'Connection failed.'
-                )}
+                {testResult.ok
+                  ? `Connected · ${testResult.providerName} · ${testResult.model}`
+                  : testResult.error || 'Connection failed.'}
               </Alert>
             ) : null}
           </>
         ) : null}
 
-        <Divider sx={{ my: 0.25 }} />
-        <Alert severity="info" icon={<LockOutlinedIcon />} sx={{ fontSize: '0.78rem' }}>
-          <Strong>Privacy:</Strong> your idea, notes, and research are sent to your chosen AI provider only when you click
-          Analyze. Reports are stored in the local SQLite database on this machine.
-        </Alert>
+        <Typography variant="caption" color="text.secondary" sx={{ mt: 'auto', pt: 1 }}>
+          Keys stay in this browser. Reports are stored locally.
+        </Typography>
       </Box>
 
       <Box
