@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
-import type { ResearchService } from '../application/research.service';
-import { ScrapeBodySchema } from './research.schema';
+import type { ResearchService } from '~/server/modules/research/application/research.service';
+import { ScrapeBodySchema } from '~/server/modules/research/presentation/research.schema';
 
 /** Research HTTP boundary: polite article scraping for manual signals. */
 export function createResearchRoutes(research: ResearchService) {

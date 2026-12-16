@@ -1,7 +1,7 @@
-import { resolveAppContext, type AppContext, type AppDeps } from './context';
-import { AnalysisService } from './modules/analysis';
-import { ReportService, DrizzleReportRepository } from './modules/reports';
-import { ResearchService } from './modules/research';
+import { resolveAppContext, type AppContext, type AppDeps } from '~/server/context';
+import { AnalysisService } from '~/server/modules/analysis';
+import { ReportService, DrizzleReportRepository } from '~/server/modules/reports';
+import { ResearchService } from '~/server/modules/research';
 
 export interface AppContainer extends AppContext {
   reports: ReportService;

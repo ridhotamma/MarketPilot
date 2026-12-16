@@ -1,5 +1,5 @@
 import type { AnalysisReport, ReportSummary } from '~/shared/types';
-import type { ReportRepository } from '../domain/report.repository';
+import type { ReportRepository } from '~/server/modules/reports/domain/report.repository';
 
 /** Reports application service: use cases over the repository port. */
 export class ReportService {

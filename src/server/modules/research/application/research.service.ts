@@ -1,12 +1,12 @@
 import type { IdeaBrief, ResearchBundle } from '~/shared/types';
 import type { CategoryTemplate } from '~/shared/data/categories';
 import type { Db } from '~/server/kernel/database';
-import { createCachedTextFetcher } from '../infrastructure/cached-text-fetcher';
-import { DrizzleCacheRepository } from '../infrastructure/drizzle-cache.repository';
-import { DrizzleMetaRepository } from '../infrastructure/drizzle-meta.repository';
-import type { MetaRepository, TextFetcher } from './ports';
-import { runResearch, type ResearchOptions } from './research-runner';
-import { scrapeArticle, type ScrapeOptions, type ScrapeResult } from './scrape-article';
+import { createCachedTextFetcher } from '~/server/modules/research/infrastructure/cached-text-fetcher';
+import { DrizzleCacheRepository } from '~/server/modules/research/infrastructure/drizzle-cache.repository';
+import { DrizzleMetaRepository } from '~/server/modules/research/infrastructure/drizzle-meta.repository';
+import type { MetaRepository, TextFetcher } from '~/server/modules/research/application/ports';
+import { runResearch, type ResearchOptions } from '~/server/modules/research/application/research-runner';
+import { scrapeArticle, type ScrapeOptions, type ScrapeResult } from '~/server/modules/research/application/scrape-article';
 
 /** Application facade for the research context: injectable runtime, cached fetcher, scraper. */
 export class ResearchService {

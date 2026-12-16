@@ -1,2 +1,2 @@
-export { closeDatabase, openDatabase, type Db } from './database';
-export * from './schema';
+export { closeDatabase, openDatabase, type Db } from '~/server/kernel/database/database';
+export * from '~/server/kernel/database/schema';

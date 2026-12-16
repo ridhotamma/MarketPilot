@@ -1,8 +1,8 @@
 /** API configuration and analysis progress DTOs. */
-import type { PriceBand } from './brief';
-import type { UnitsPerDay } from './cogs';
-import type { ProviderPreset } from './ai';
-import type { SourceCategory, SourceDef } from './research';
+import type { PriceBand } from '~/shared/types/brief';
+import type { UnitsPerDay } from '~/shared/types/cogs';
+import type { ProviderPreset } from '~/shared/types/ai';
+import type { SourceCategory, SourceDef } from '~/shared/types/research';
 
 export type ProgressStage = 'signals' | 'location' | 'ai' | 'calc' | 'finalize';
 

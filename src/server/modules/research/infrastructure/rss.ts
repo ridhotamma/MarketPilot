@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio';
 import { parseDate, truncate } from '~/shared/format';
-import type { TextFetcher } from '../application/ports';
+import type { TextFetcher } from '~/server/modules/research/application/ports';
 
 export interface FeedItem {
   title: string;

@@ -1,14 +1,14 @@
 import { Elysia } from 'elysia';
-import type { AppDeps } from './context';
-import { createContainer } from './container';
-import { InputError, createAnalysisRoutes } from './modules/analysis';
-import { createAiRoutes } from './modules/ai';
-import { createPlatformRoutes } from './modules/platform';
-import { createReportsRoutes } from './modules/reports';
-import { createResearchRoutes } from './modules/research';
-import { corsHeaders, isLocalOrigin, validationDetails } from './kernel/http';
+import type { AppDeps } from '~/server/context';
+import { createContainer } from '~/server/container';
+import { InputError, createAnalysisRoutes } from '~/server/modules/analysis';
+import { createAiRoutes } from '~/server/modules/ai';
+import { createPlatformRoutes } from '~/server/modules/platform';
+import { createReportsRoutes } from '~/server/modules/reports';
+import { createResearchRoutes } from '~/server/modules/research';
+import { corsHeaders, isLocalOrigin, validationDetails } from '~/server/kernel/http';
 
-export type { AppDeps } from './context';
+export type { AppDeps } from '~/server/context';
 
 /**
  * Composition root for the modular monolith. Each bounded context contributes

@@ -19,8 +19,13 @@ import type { CategoryTemplate } from '~/shared/data/categories';
 import { buildCogsInput, computeCogs, marginScoreFromGrossMargin } from '~/shared/cogs';
 import { COMPONENT_LABELS } from '~/shared/location';
 import { clamp, createId, formatCurrency, formatNumber } from '~/shared/format';
-import { REPORT_VERSION, matchDistrictName, scoreLabel } from './brief';
-import { buildLocalExecutiveSummary, buildPricingRationale, computeBaselinePricing, type LocalContext } from './local';
+import { REPORT_VERSION, matchDistrictName, scoreLabel } from '~/server/modules/analysis/domain/brief';
+import {
+  buildLocalExecutiveSummary,
+  buildPricingRationale,
+  computeBaselinePricing,
+  type LocalContext,
+} from '~/server/modules/analysis/domain/local';
 
 export interface AssembleReportInput {
   brief: IdeaBrief;

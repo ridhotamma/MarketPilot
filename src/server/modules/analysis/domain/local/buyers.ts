@@ -1,10 +1,9 @@
 import type { AiAnalysis, Persona } from '~/shared/types';
 import { BANDUNG_CITY } from '~/shared/data/bandung';
 import { formatCurrency, formatNumber } from '~/shared/format';
-import type { LocalContext } from './types';
+import type { LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 export function localBuyers(ctx: LocalContext, recommendedPrice: number): NonNullable<AiAnalysis['buyers']> {
-  const top = ctx.location.top[0];
   const personas: Persona[] = ctx.category.personas.map((item) => ({
     ...item,
     needs: [...item.needs],

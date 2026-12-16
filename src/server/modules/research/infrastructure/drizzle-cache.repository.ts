@@ -1,7 +1,7 @@
 import { count, eq, lte } from 'drizzle-orm';
 import type { Db } from '~/server/kernel/database';
 import { httpCache } from '~/server/kernel/database/schema';
-import type { HttpCacheEntry, HttpCacheRepository } from '../application/ports';
+import type { HttpCacheEntry, HttpCacheRepository } from '~/server/modules/research/application/ports';
 
 /** Drizzle/SQLite adapter for the `http_cache` table. */
 export class DrizzleCacheRepository implements HttpCacheRepository {

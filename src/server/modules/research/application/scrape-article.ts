@@ -1,7 +1,7 @@
-import type { ScrapeError } from '../domain/scraping-policy';
-import { assertSafeUrl, isAllowedByRobots } from '../domain/scraping-policy';
-import { extractArticleFromHtml, type ScrapedArticle } from '../infrastructure/article-extractor';
-import type { TextFetcher } from './ports';
+import type { ScrapeError } from '~/server/modules/research/domain/scraping-policy';
+import { assertSafeUrl, isAllowedByRobots } from '~/server/modules/research/domain/scraping-policy';
+import { extractArticleFromHtml, type ScrapedArticle } from '~/server/modules/research/infrastructure/article-extractor';
+import type { TextFetcher } from '~/server/modules/research/application/ports';
 
 async function getRobots(origin: string, fetcher: TextFetcher, refresh = false): Promise<string> {
   const result = await fetcher(`${origin}/robots.txt`, {

@@ -1,7 +1,7 @@
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import { Box, Card, Chip, Stack, Typography } from '@mui/material';
 import type { LocationAiPick, LocationResult } from '~/shared/types';
-import { tierColor } from './tierColor';
+import { tierColor } from '~/web/features/reports/components/tabs/locations/tierColor';
 
 interface AdditionalPicksProps {
   location: LocationResult;

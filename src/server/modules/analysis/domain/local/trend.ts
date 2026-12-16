@@ -1,7 +1,7 @@
 import type { AiAnalysis, ResearchSignal, TrendDriver, RiskItem } from '~/shared/types';
 import type { CategoryTemplate } from '~/shared/data/categories';
 import { clamp, formatCurrency, formatDate, formatNumber, formatPercent } from '~/shared/format';
-import type { LocalContext } from './types';
+import type { LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 function detectSignalTone(signals: ResearchSignal[]): { positive: number; negative: number; negativeTitles: string[] } {
   const positiveWords = [

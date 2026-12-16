@@ -1,11 +1,11 @@
 // Domain
-export * from './domain/brief';
-export * from './domain/local';
-export * from './domain/report-assembly';
+export * from '~/server/modules/analysis/domain/brief';
+export * from '~/server/modules/analysis/domain/local';
+export * from '~/server/modules/analysis/domain/report-assembly';
 // Application
-export * from './application/types';
-export * from './application/run-ai-step';
-export * from './application/analysis.service';
+export * from '~/server/modules/analysis/application/types';
+export * from '~/server/modules/analysis/application/run-ai-step';
+export * from '~/server/modules/analysis/application/analysis.service';
 // Presentation
-export * from './presentation/analyze.schema';
-export * from './presentation/analyze.routes';
+export * from '~/server/modules/analysis/presentation/analyze.schema';
+export * from '~/server/modules/analysis/presentation/analyze.routes';

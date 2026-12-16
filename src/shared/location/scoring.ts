@@ -11,8 +11,8 @@ import type {
 import { BANDUNG_CITY, BANDUNG_DISTRICTS } from '~/shared/data/bandung';
 import { CATEGORY_AUDIENCE_WEIGHTS, getCategory } from '~/shared/data/categories';
 import { clamp, formatNumber, formatPercent } from '~/shared/format';
-import { COMPONENT_LABELS, DEFAULT_CHANNELS, getChannelWeights } from './weights';
-import { osmDensityScores } from './poi';
+import { COMPONENT_LABELS, DEFAULT_CHANNELS, getChannelWeights } from '~/shared/location/weights';
+import { osmDensityScores } from '~/shared/location/poi';
 
 function audienceScore(segments: SegmentAffinity, weights: SegmentAffinity): number {
   return (['students', 'youngProfessionals', 'families', 'tourists'] as const).reduce(

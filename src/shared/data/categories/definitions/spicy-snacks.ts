@@ -1,5 +1,5 @@
-import type { CategoryTemplate } from '../types';
-import { ingredients, makeDraft, persona } from '../helpers';
+import type { CategoryTemplate } from '~/shared/data/categories/types';
+import { ingredients, makeDraft, persona } from '~/shared/data/categories/helpers';
 
 export const spicySnacksCategory: CategoryTemplate = {
 id: 'spicy-snacks',

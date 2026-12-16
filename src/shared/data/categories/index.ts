@@ -1,19 +1,18 @@
-import type { CategoryOption } from '~/shared/types';
-import type { AudienceWeights, CategoryTemplate } from './types';
-import { friedChickenCategory } from './definitions/fried-chicken';
-import { coffeeDrinksCategory } from './definitions/coffee-drinks';
-import { spicySnacksCategory } from './definitions/spicy-snacks';
-import { dimsumFrozenCategory } from './definitions/dimsum-frozen';
-import { chickenNoodlesCategory } from './definitions/chicken-noodles';
-import { friedRiceCategory } from './definitions/fried-rice';
-import { bananaFrittersCategory } from './definitions/banana-fritters';
-import { healthyBowlsCategory } from './definitions/healthy-bowls';
-import { dessertsBakeryCategory } from './definitions/desserts-bakery';
-import { meatballSoupCategory } from './definitions/meatball-soup';
-import { generalCategory } from './definitions/general';
+import type { AudienceWeights, CategoryTemplate } from '~/shared/data/categories/types';
+import { friedChickenCategory } from '~/shared/data/categories/definitions/fried-chicken';
+import { coffeeDrinksCategory } from '~/shared/data/categories/definitions/coffee-drinks';
+import { spicySnacksCategory } from '~/shared/data/categories/definitions/spicy-snacks';
+import { dimsumFrozenCategory } from '~/shared/data/categories/definitions/dimsum-frozen';
+import { chickenNoodlesCategory } from '~/shared/data/categories/definitions/chicken-noodles';
+import { friedRiceCategory } from '~/shared/data/categories/definitions/fried-rice';
+import { bananaFrittersCategory } from '~/shared/data/categories/definitions/banana-fritters';
+import { healthyBowlsCategory } from '~/shared/data/categories/definitions/healthy-bowls';
+import { dessertsBakeryCategory } from '~/shared/data/categories/definitions/desserts-bakery';
+import { meatballSoupCategory } from '~/shared/data/categories/definitions/meatball-soup';
+import { generalCategory } from '~/shared/data/categories/definitions/general';
 
 export type { CategoryTemplate, AudienceWeights };
-export { DEFAULT_FIXED_COSTS } from './helpers';
+export { DEFAULT_FIXED_COSTS } from '~/shared/data/categories/helpers';
 
 /**
  * Food & beverage category playbooks for local businesses in Bandung.

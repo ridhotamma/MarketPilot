@@ -1,8 +1,8 @@
 import type { AiAnalysis, Kpi } from '~/shared/types';
 import { formatCurrency } from '~/shared/format';
-import type { BaselinePricing, LocalContext } from './types';
+import type { BaselinePricing } from '~/server/modules/analysis/domain/local/types';
 
-export function localFinancialNotes(ctx: LocalContext, pricing: BaselinePricing): NonNullable<AiAnalysis['financialNotes']> {
+export function localFinancialNotes(pricing: BaselinePricing): NonNullable<AiAnalysis['financialNotes']> {
   const draft = pricing.draft;
   const baseResult = pricing.baseResult;
   const breakEvenText =

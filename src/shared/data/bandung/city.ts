@@ -1,5 +1,3 @@
-import type { DistrictProfile } from '~/shared/types';
-
 /**
  * Bandung City — 30 districts.
  *

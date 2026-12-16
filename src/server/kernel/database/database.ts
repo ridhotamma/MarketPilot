@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
-import * as schema from './schema';
+import * as schema from '~/server/kernel/database/schema';
 
 /** Drizzle ORM client bound to the local SQLite database. */
 export type Db = BunSQLiteDatabase<typeof schema> & { $client: Database };

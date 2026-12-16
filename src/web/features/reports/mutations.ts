@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useUiStore } from '~/web/store/uiStore';
-import { clearReports, deleteReport } from './api';
-import { reportKeys } from './queries';
+import { clearReports, deleteReport } from '~/web/features/reports/api';
+import { reportKeys } from '~/web/features/reports/queries';
 
 export function useDeleteReportMutation() {
   const queryClient = useQueryClient();

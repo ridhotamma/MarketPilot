@@ -5,7 +5,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { Avatar, Box, Card, Chip, LinearProgress, Stack, Typography } from '@mui/material';
 import type { AnalysisReport, Persona } from '~/shared/types';
-import { formatCurrency, formatNumber, formatPercent } from '~/shared/format';
+import { formatCurrency, formatNumber } from '~/shared/format';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import { StatCard } from '~/web/components/ui/StatCard';
 

@@ -1,9 +1,8 @@
 import { Box, Button, Card, Chip, Stack, Typography } from '@mui/material';
 import type { AnalysisReport, CogsInput, CogsResult, CategoryOption } from '~/shared/types';
 import { formatCurrency } from '~/shared/format';
-import { displayFont } from '~/web/app/theme';
 import { NumberInput } from '~/web/components/ui/NumberInput';
-import { PriceBandBar } from './PriceBandBar';
+import { PriceBandBar } from '~/web/features/reports/components/tabs/pricing/PriceBandBar';
 
 interface PriceRecommendationCardProps {
   pricing: AnalysisReport['pricing'];

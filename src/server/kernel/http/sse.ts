@@ -1,4 +1,4 @@
-import { corsHeaders } from './origin';
+import { corsHeaders } from '~/server/kernel/http/origin';
 
 export type SseSend = (payload: unknown) => void;
 

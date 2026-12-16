@@ -16,8 +16,8 @@ import type {
   ValidationExperiment,
 } from '~/shared/types';
 import { clamp, toNumber } from '~/shared/format';
-import { LlmError } from './errors';
-import { extractJson } from './extract-json';
+import { LlmError } from '~/server/modules/ai/domain/errors';
+import { extractJson } from '~/server/modules/ai/domain/extract-json';
 
 export { extractJson };
 

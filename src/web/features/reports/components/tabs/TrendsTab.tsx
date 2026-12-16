@@ -4,7 +4,7 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
-import { Alert, Box, Button, Card, Chip, Link, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Chip, Stack, Typography } from '@mui/material';
 import type { AnalysisReport, RiskSeverity } from '~/shared/types';
 import { formatNumber, truncate } from '~/shared/format';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';

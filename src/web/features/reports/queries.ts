@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchReport, fetchReports } from './api';
+import { fetchReport, fetchReports } from '~/web/features/reports/api';
 
 export const reportKeys = {
   all: ['reports'] as const,

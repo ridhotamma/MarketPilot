@@ -1,6 +1,5 @@
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';

@@ -2,10 +2,10 @@ import { Elysia } from 'elysia';
 import { sanitizeSettings } from '~/server/modules/ai';
 import { createSseResponse } from '~/server/kernel/http';
 import type { ReportService } from '~/server/modules/reports';
-import type { AnalysisService } from '../application/analysis.service';
-import type { AnalyzeInput } from '../application/types';
-import { InputError } from '../domain/brief';
-import { AnalyzeBodySchema } from './analyze.schema';
+import type { AnalysisService } from '~/server/modules/analysis/application/analysis.service';
+import type { AnalyzeInput } from '~/server/modules/analysis/application/types';
+import { InputError } from '~/server/modules/analysis/domain/brief';
+import { AnalyzeBodySchema } from '~/server/modules/analysis/presentation/analyze.schema';
 
 export interface AnalysisRouteDeps {
   analysis: AnalysisService;

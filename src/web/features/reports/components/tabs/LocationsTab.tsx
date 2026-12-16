@@ -4,11 +4,11 @@ import { Box, Card, Chip, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 import type { AnalysisReport, DistrictScore } from '~/shared/types';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
-import { AdditionalPicks } from './locations/AdditionalPicks';
-import { DistrictDetail } from './locations/DistrictDetail';
-import { DistrictRankingTable } from './locations/DistrictRankingTable';
-import { LocationMethodology } from './locations/LocationMethodology';
-import { TopDistrictCards } from './locations/TopDistrictCards';
+import { AdditionalPicks } from '~/web/features/reports/components/tabs/locations/AdditionalPicks';
+import { DistrictDetail } from '~/web/features/reports/components/tabs/locations/DistrictDetail';
+import { DistrictRankingTable } from '~/web/features/reports/components/tabs/locations/DistrictRankingTable';
+import { LocationMethodology } from '~/web/features/reports/components/tabs/locations/LocationMethodology';
+import { TopDistrictCards } from '~/web/features/reports/components/tabs/locations/TopDistrictCards';
 
 export function LocationsTab({ report }: { report: AnalysisReport }) {
   const { location } = report;

@@ -1,7 +1,7 @@
 import type { CogsInput, CogsResult, IngredientBreakdown, PriceLadderRow, ScenarioResult } from '~/shared/types';
 import { clamp, roundToNicePrice } from '~/shared/format';
-import { calculateIngredientCost } from './units';
-import { normalizeCogsInput, totalFixedCosts } from './inputs';
+import { calculateIngredientCost } from '~/shared/cogs/units';
+import { normalizeCogsInput, totalFixedCosts } from '~/shared/cogs/inputs';
 
 export function computeCogs(rawInput: CogsInput): CogsResult {
   const input = normalizeCogsInput(rawInput);

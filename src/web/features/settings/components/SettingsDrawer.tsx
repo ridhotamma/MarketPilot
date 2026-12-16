@@ -45,6 +45,11 @@ export function SettingsDrawer() {
   const testing = testMutation.isPending;
   const testResult = testMutation.data ?? null;
 
+  const patchDraft = (patch: Partial<StoredSettings>) => {
+    setDraft((previous) => ({ ...previous, ...patch }));
+    resetTest();
+  };
+
   useEffect(() => {
     if (open) {
       setDraft(settings);
@@ -247,10 +252,7 @@ export function SettingsDrawer() {
                   label={preset.requiresKey ? 'API key' : 'API key (optional for local endpoints)'}
                   type={showKey ? 'text' : 'password'}
                   value={draft.apiKey}
-                  onChange={(event) => {
-                    setDraft((previous) => ({ ...previous, apiKey: event.target.value }));
-                    resetTest();
-                  }}
+                  onChange={(event) => patchDraft({ apiKey: event.target.value })}
                   autoComplete="off"
                   fullWidth
                   placeholder={
@@ -317,20 +319,14 @@ export function SettingsDrawer() {
               <TextField
                 label="Model"
                 value={draft.model}
-                onChange={(event) => {
-                  setDraft((previous) => ({ ...previous, model: event.target.value }));
-                  resetTest();
-                }}
+                onChange={(event) => patchDraft({ model: event.target.value })}
                 helperText="Model names change fast — adjust to your account if needed."
                 slotProps={{ htmlInput: { list: 'model-suggestions', spellCheck: false } }}
               />
               <TextField
                 label="Base URL"
                 value={draft.baseUrl}
-                onChange={(event) => {
-                  setDraft((previous) => ({ ...previous, baseUrl: event.target.value }));
-                  resetTest();
-                }}
+                onChange={(event) => patchDraft({ baseUrl: event.target.value })}
                 placeholder={preset.baseUrl || 'https://...'}
                 helperText="Change only for proxies or custom endpoints."
                 slotProps={{ htmlInput: { spellCheck: false } }}
@@ -399,7 +395,7 @@ export function SettingsDrawer() {
         }}
       >
         {draft.apiKey ? (
-          <Button size="small" color="inherit" onClick={() => setDraft((previous) => ({ ...previous, apiKey: '' }))}>
+          <Button size="small" color="inherit" onClick={() => patchDraft({ apiKey: '' })}>
             Clear key
           </Button>
         ) : (

@@ -1,4 +1,4 @@
-import type { MetaRepository, TextFetcher } from '../application/ports';
+import type { MetaRepository, TextFetcher } from '~/server/modules/research/application/ports';
 
 /**
  * OpenStreetMap POI density via the free Overpass API.

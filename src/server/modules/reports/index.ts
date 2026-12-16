@@ -1,10 +1,10 @@
 // Domain
-export * from './domain/report-summary';
-export * from './domain/report.repository';
+export * from '~/server/modules/reports/domain/report-summary';
+export * from '~/server/modules/reports/domain/report.repository';
 // Application
-export * from './application/report.service';
+export * from '~/server/modules/reports/application/report.service';
 // Infrastructure
-export * from './infrastructure/drizzle-report.repository';
+export * from '~/server/modules/reports/infrastructure/drizzle-report.repository';
 // Presentation
-export * from './presentation/reports.schema';
-export * from './presentation/reports.routes';
+export * from '~/server/modules/reports/presentation/reports.schema';
+export * from '~/server/modules/reports/presentation/reports.routes';

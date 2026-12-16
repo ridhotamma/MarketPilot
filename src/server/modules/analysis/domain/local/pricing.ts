@@ -2,7 +2,7 @@ import type { CogsResult } from '~/shared/types';
 import type { CategoryTemplate } from '~/shared/data/categories';
 import { buildCogsInput, computeCogs } from '~/shared/cogs';
 import { clamp, formatCurrency, formatPercent, roundToNicePrice } from '~/shared/format';
-import type { BaselinePricing, LocalContext } from './types';
+import type { BaselinePricing, LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 export function computeBaselinePricing(ctx: LocalContext): BaselinePricing {
   const { category, brief } = ctx;

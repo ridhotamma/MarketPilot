@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { loadStoredSettings, persistSettings, type StoredSettings } from './storage';
+import { loadStoredSettings, persistSettings, type StoredSettings } from '~/web/features/settings/storage';
 import { useUiStore } from '~/web/store/uiStore';
 
 interface SettingsState {

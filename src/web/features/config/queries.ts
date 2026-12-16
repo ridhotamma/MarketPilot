@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchConfig } from './api';
+import { fetchConfig } from '~/web/features/config/api';
 
 export const configKeys = { all: ['config'] as const };
 

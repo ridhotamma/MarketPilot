@@ -5,8 +5,7 @@ import { Box, Card, Chip, LinearProgress, Stack, Typography } from '@mui/materia
 import type { DistrictScore, LocationResult } from '~/shared/types';
 import { formatNumber } from '~/shared/format';
 import { COMPONENT_LABELS, COMPONENT_ORDER } from '~/shared/location';
-import { displayFont } from '~/web/app/theme';
-import { tierColor } from './tierColor';
+import { tierColor } from '~/web/features/reports/components/tabs/locations/tierColor';
 
 interface DistrictDetailProps {
   selected: DistrictScore;

@@ -7,8 +7,7 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { Box, Card, Chip, Stack, Typography } from '@mui/material';
 import type { LocationResult } from '~/shared/types';
 import { formatNumber, formatPercent } from '~/shared/format';
-import { displayFont } from '~/web/app/theme';
-import { tierColor } from './tierColor';
+import { tierColor } from '~/web/features/reports/components/tabs/locations/tierColor';
 
 export function TopDistrictCards({ location }: { location: LocationResult }) {
   return (

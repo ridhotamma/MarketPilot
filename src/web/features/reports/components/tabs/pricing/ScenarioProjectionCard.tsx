@@ -2,7 +2,6 @@ import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import { Box, Card, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { CogsResult } from '~/shared/types';
 import { formatCurrency, formatNumber, formatPercent } from '~/shared/format';
-import { displayFont } from '~/web/app/theme';
 
 export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult }) {
   const baseScenario = cogsResult.scenarios.find((scenario) => scenario.key === 'base') ?? cogsResult.scenarios[1];

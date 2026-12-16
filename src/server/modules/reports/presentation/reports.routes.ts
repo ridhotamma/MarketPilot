@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
-import type { ReportService } from '../application/report.service';
-import { ReportIdParamsSchema } from './reports.schema';
+import type { ReportService } from '~/server/modules/reports/application/report.service';
+import { ReportIdParamsSchema } from '~/server/modules/reports/presentation/reports.schema';
 
 /** Reports HTTP boundary: saved-report CRUD. */
 export function createReportsRoutes(reports: ReportService) {

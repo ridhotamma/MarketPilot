@@ -1,7 +1,13 @@
 import type { LlmSettings, ProviderPreset } from '~/shared/types';
-import { AUTO_ENV_ORDER, PROVIDER_PRESETS, getPreset, getModelEnvKey, normalizeBaseUrl } from '../domain/provider-catalog';
-import { LlmError } from '../domain/errors';
-import type { ResolvedProvider } from '../domain/types';
+import {
+  AUTO_ENV_ORDER,
+  PROVIDER_PRESETS,
+  getPreset,
+  getModelEnvKey,
+  normalizeBaseUrl,
+} from '~/server/modules/ai/domain/provider-catalog';
+import { LlmError } from '~/server/modules/ai/domain/errors';
+import type { ResolvedProvider } from '~/server/modules/ai/domain/types';
 
 export type Env = Record<string, string | undefined>;
 

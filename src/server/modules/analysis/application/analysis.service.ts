@@ -2,11 +2,11 @@ import type { AnalysisReport, IdeaBrief, ProgressEvent } from '~/shared/types';
 import { getCategory } from '~/shared/data/categories';
 import { calculateLocationScores } from '~/shared/location';
 import { formatCurrency } from '~/shared/format';
-import { normalizeBrief } from '../domain/brief';
-import { localHeuristicAnalysis, type LocalContext } from '../domain/local';
-import { assembleReport } from '../domain/report-assembly';
-import { runAiStep } from './run-ai-step';
-import type { AnalysisDependencies, AnalyzeInput } from './types';
+import { normalizeBrief } from '~/server/modules/analysis/domain/brief';
+import { localHeuristicAnalysis, type LocalContext } from '~/server/modules/analysis/domain/local';
+import { assembleReport } from '~/server/modules/analysis/domain/report-assembly';
+import { runAiStep } from '~/server/modules/analysis/application/run-ai-step';
+import type { AnalysisDependencies, AnalyzeInput } from '~/server/modules/analysis/application/types';
 
 /**
  * Analysis application service. Orchestrates the analysis lifecycle:

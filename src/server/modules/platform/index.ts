@@ -1,2 +1,2 @@
-export * from './application/build-platform-config';
-export * from './presentation/platform.routes';
+export * from '~/server/modules/platform/application/build-platform-config';
+export * from '~/server/modules/platform/presentation/platform.routes';

@@ -1,5 +1,5 @@
 import { clamp } from '~/shared/format';
-import type { QueryProfile } from './query-profile';
+import type { QueryProfile } from '~/server/modules/research/domain/query-profile';
 
 const NOISE_PATTERN =
   /(dibunuh|pembunuhan|tewas|ditangkap|pelaku|tersangka|polisi|kecelakaan|narkoba|pencurian|perampokan|mayat|divonis|penjara|penganiayaan|bunuh diri|korban jiwa|pemerkosaan|sidang|pembacokan|pengeroyokan|kebakaran|terbakar|ledakan|terluka|luka bakar|link video|link nonton|video asli|murder|killed|arrested|police|accident|fire|burned|explosion|injury|robbery|drugs)/i;

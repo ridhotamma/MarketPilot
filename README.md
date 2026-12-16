@@ -207,7 +207,7 @@ pasarpilot/
 └── tsconfig.json               # `~/*` → `./src/*`
 ```
 
-The **`~/` import alias** maps to `src/` and is respected by TypeScript, the Bun runtime, `bun build`, and `bun test`. Example: `import { computeCogs } from '~/shared/cogs'`.
+The **`~/` import alias** maps to `src/` and is respected by TypeScript, the Bun runtime, `bun build`, and `bun test`. Every internal import uses `~/...` (no relative `./` or `../` imports). Example: `import { computeCogs } from '~/shared/cogs'`.
 
 ## Scripts and tests
 

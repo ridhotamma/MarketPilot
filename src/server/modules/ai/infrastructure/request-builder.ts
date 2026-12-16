@@ -1,6 +1,6 @@
 import type { ProviderProtocol } from '~/shared/types';
-import { buildAnthropicUrl, buildChatCompletionsUrl, buildGeminiUrl } from '../domain/provider-catalog';
-import type { BuiltRequest, ChatMessage, GenerateOptions, RequestOptions, ResolvedProvider } from '../domain/types';
+import { buildAnthropicUrl, buildChatCompletionsUrl, buildGeminiUrl } from '~/server/modules/ai/domain/provider-catalog';
+import type { BuiltRequest, ChatMessage, RequestOptions, ResolvedProvider } from '~/server/modules/ai/domain/types';
 
 function splitSystem(messages: ChatMessage[]): { system: string; rest: ChatMessage[] } {
   return {

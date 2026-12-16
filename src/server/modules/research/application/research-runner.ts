@@ -1,17 +1,17 @@
 import type { IdeaBrief, ResearchBundle, ResearchSignal, SourceStat, TrendKeyword } from '~/shared/types';
 import type { CategoryTemplate } from '~/shared/data/categories';
 import { clamp, formatNumber, parseDate, truncate } from '~/shared/format';
-import { SOURCE_REGISTRY } from '../domain/source-registry';
-import { mapSourceNameToId } from '../domain/source-outlets';
+import { SOURCE_REGISTRY } from '~/server/modules/research/domain/source-registry';
+import { mapSourceNameToId } from '~/server/modules/research/domain/source-outlets';
 import { assignPoisToDistricts } from '~/shared/location';
-import type { MetaRepository, TextFetcher } from './ports';
-import { fetchDirectFeed, fetchGoogleNews, type FeedItem } from '../infrastructure/rss';
-import { fetchGoogleTrends } from '../infrastructure/trends';
-import { fetchOsmFoodPois } from '../infrastructure/overpass';
-import { scrapeArticle } from './scrape-article';
-import type { QueryProfile } from '../domain/query-profile';
-import { relevanceScore, evaluateNewsRelevance } from '../domain/relevance';
-import { buildQueryProfile, tokenize } from '../domain/query-profile';
+import type { MetaRepository, TextFetcher } from '~/server/modules/research/application/ports';
+import { fetchDirectFeed, fetchGoogleNews, type FeedItem } from '~/server/modules/research/infrastructure/rss';
+import { fetchGoogleTrends } from '~/server/modules/research/infrastructure/trends';
+import { fetchOsmFoodPois } from '~/server/modules/research/infrastructure/overpass';
+import { scrapeArticle } from '~/server/modules/research/application/scrape-article';
+import type { QueryProfile } from '~/server/modules/research/domain/query-profile';
+import { relevanceScore, evaluateNewsRelevance } from '~/server/modules/research/domain/relevance';
+import { buildQueryProfile, tokenize } from '~/server/modules/research/domain/query-profile';
 
 const GOOGLE_NEWS_FALLBACK_ID = 'google-news';
 

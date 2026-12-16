@@ -1,6 +1,6 @@
 import type { AiAnalysis, PlanWeek, ValidationExperiment } from '~/shared/types';
 import { formatCurrency } from '~/shared/format';
-import type { BaselinePricing, LocalContext } from './types';
+import type { BaselinePricing, LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 export function localValidation(ctx: LocalContext, pricing: BaselinePricing): NonNullable<AiAnalysis['validation']> {
   const top = ctx.location.top[0];

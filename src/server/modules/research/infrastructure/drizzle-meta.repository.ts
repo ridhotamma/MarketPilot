@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '~/server/kernel/database';
 import { appMeta } from '~/server/kernel/database/schema';
-import type { MetaRepository } from '../application/ports';
+import type { MetaRepository } from '~/server/modules/research/application/ports';
 
 /** Drizzle/SQLite adapter for the `app_meta` key/value table. */
 export class DrizzleMetaRepository implements MetaRepository {

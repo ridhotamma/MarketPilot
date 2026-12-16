@@ -3,8 +3,8 @@ import type { AnalysisReport, ReportSummary } from '~/shared/types';
 import { clamp } from '~/shared/format';
 import type { Db } from '~/server/kernel/database';
 import { reports, type ReportRow } from '~/server/kernel/database/schema';
-import { summarizeReport } from '../domain/report-summary';
-import type { ReportRepository } from '../domain/report.repository';
+import { summarizeReport } from '~/server/modules/reports/domain/report-summary';
+import type { ReportRepository } from '~/server/modules/reports/domain/report.repository';
 
 const summaryColumns = {
   id: reports.id,

@@ -15,7 +15,7 @@ import {
 } from '@mui/material';
 import type { LocationResult } from '~/shared/types';
 import { formatNumber, formatPercent } from '~/shared/format';
-import { tierColor } from './tierColor';
+import { tierColor } from '~/web/features/reports/components/tabs/locations/tierColor';
 
 interface DistrictRankingTableProps {
   location: LocationResult;

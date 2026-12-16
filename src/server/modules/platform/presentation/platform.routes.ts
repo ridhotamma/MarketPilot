@@ -2,7 +2,7 @@ import { Elysia } from 'elysia';
 import { REPORT_VERSION } from '~/server/modules/analysis';
 import { SOURCE_CATEGORY_LABELS, SOURCE_REGISTRY } from '~/server/modules/research';
 import type { AppContext } from '~/server/context';
-import { buildPlatformConfig } from '../application/build-platform-config';
+import { buildPlatformConfig } from '~/server/modules/platform/application/build-platform-config';
 
 /** Platform HTTP boundary: health, public config, source catalog. */
 export function createPlatformRoutes(context: Pick<AppContext, 'env' | 'offline'>) {

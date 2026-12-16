@@ -1,11 +1,11 @@
 /**
  * AI analysis shapes and final report models.
  */
-import type { IdeaBrief } from './brief';
-import type { CogsDraft, CogsInput, CogsResult } from './cogs';
-import type { LocationResult } from './location';
-import type { ResearchBundle, ResearchSourceInfo } from './research';
-import type { Confidence, PriceSensitivity, RiskSeverity } from './common';
+import type { IdeaBrief } from '~/shared/types/brief';
+import type { CogsDraft, CogsInput, CogsResult } from '~/shared/types/cogs';
+import type { LocationResult } from '~/shared/types/location';
+import type { ResearchBundle, ResearchSourceInfo } from '~/shared/types/research';
+import type { Confidence, PriceSensitivity, RiskSeverity } from '~/shared/types/common';
 
 export interface TrendDriver {
   title: string;

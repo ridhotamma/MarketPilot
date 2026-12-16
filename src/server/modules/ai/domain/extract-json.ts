@@ -1,4 +1,4 @@
-import { LlmError } from './errors';
+import { LlmError } from '~/server/modules/ai/domain/errors';
 
 /**
  * Robust JSON extraction from LLM answers: strips code fences, respects

@@ -6,8 +6,8 @@ import { useSettingsStore } from '~/web/features/settings/store';
 import { toRequestSettings } from '~/web/features/settings/storage';
 import { computeAiModeInfo } from '~/web/features/settings/mode';
 import { useUiStore } from '~/web/store/uiStore';
-import { streamAnalyze } from './api';
-import { useAnalysisSessionStore } from './sessionStore';
+import { streamAnalyze } from '~/web/features/analysis/api';
+import { useAnalysisSessionStore } from '~/web/features/analysis/sessionStore';
 
 export interface AnalyzeVariables {
   brief: IdeaBrief;

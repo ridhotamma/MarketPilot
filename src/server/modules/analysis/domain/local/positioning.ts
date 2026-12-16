@@ -1,5 +1,5 @@
 import type { AiAnalysis, IdeaBrief, SalesChannelFit } from '~/shared/types';
-import type { LocalContext } from './types';
+import type { LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 export function fallbackSalesChannels(brief: IdeaBrief): SalesChannelFit[] {
   const labels: Record<IdeaBrief['channels'][number], string> = {

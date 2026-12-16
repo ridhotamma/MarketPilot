@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { FetchTextResult, HttpCacheRepository, TextFetcher } from '../application/ports';
+import type { HttpCacheRepository, TextFetcher } from '~/server/modules/research/application/ports';
 
 export const BROWSER_USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 PasarPilot/0.2';

@@ -113,11 +113,6 @@ const STOPWORDS = new Set([
 ]);
 
 const CITY_ALIASES = ['bandung', 'west java', 'jabar'];
-const GOOGLE_NEWS_FALLBACK_ID = 'google-news';
-
-const NOISE_PATTERN =
-  /(dibunuh|pembunuhan|tewas|ditangkap|pelaku|tersangka|polisi|kecelakaan|narkoba|pencurian|perampokan|mayat|divonis|penjara|penganiayaan|bunuh diri|korban jiwa|pemerkosaan|sidang|pembacokan|pengeroyokan|kebakaran|terbakar|ledakan|terluka|luka bakar|link video|link nonton|video asli|murder|killed|arrested|police|accident|fire|burned|explosion|injury|robbery|drugs)/i;
-
 export function tokenize(text: string): string[] {
   return text
     .toLowerCase()

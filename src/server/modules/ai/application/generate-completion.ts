@@ -1,15 +1,21 @@
 import type { LlmSettings, TestConnectionResult } from '~/shared/types';
-import { LlmError } from '../domain/errors';
-import type { ChatMessage, GenerateOptions, GenerateResult, RequestOptions, ResolvedProvider } from '../domain/types';
-import { resolveProvider, type Env } from './provider-resolver';
-import { buildProviderRequest } from '../infrastructure/request-builder';
+import { LlmError } from '~/server/modules/ai/domain/errors';
+import type {
+  ChatMessage,
+  GenerateOptions,
+  GenerateResult,
+  RequestOptions,
+  ResolvedProvider,
+} from '~/server/modules/ai/domain/types';
+import { resolveProvider, type Env } from '~/server/modules/ai/application/provider-resolver';
+import { buildProviderRequest } from '~/server/modules/ai/infrastructure/request-builder';
 import {
   errorFromResponse,
   isTruncated,
   needsParameterRetry,
   parseProviderCompletion,
   type ParsedCompletion,
-} from '../infrastructure/response-parser';
+} from '~/server/modules/ai/infrastructure/response-parser';
 
 export async function generateText(
   resolved: ResolvedProvider,

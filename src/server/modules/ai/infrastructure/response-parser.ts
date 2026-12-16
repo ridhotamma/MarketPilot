@@ -1,6 +1,5 @@
 import type { ProviderProtocol } from '~/shared/types';
-import { LlmError } from '../domain/errors';
-import type { RequestOptions } from '../domain/types';
+import { LlmError } from '~/server/modules/ai/domain/errors';
 
 export function providerErrorMessage(text: string): string {
   try {

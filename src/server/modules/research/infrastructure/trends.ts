@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import { parseDate } from '~/shared/format';
-import type { TextFetcher } from '../application/ports';
-import { cleanGoogleNewsTitle, stripHtml } from './rss';
+import type { TextFetcher } from '~/server/modules/research/application/ports';
+import { cleanGoogleNewsTitle, stripHtml } from '~/server/modules/research/infrastructure/rss';
 
 export interface TrendItem {
   keyword: string;

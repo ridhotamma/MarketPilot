@@ -1,6 +1,6 @@
 # Architecture — PasarPilot v0.2
 
-PasarPilot is a single-process **Bun fullstack** application with a **modular monolith, DDD-style backend** (`src/server/modules/*` with domain/application/infrastructure/presentation layers per bounded context). One Bun runtime serves the **Elysia API** and the **React + Material UI** frontend, persists data in **SQLite** via **Drizzle ORM** with versioned migrations (`drizzle/`), validates requests with **Elysia TypeBox** schemas, and uses **TanStack React Query** for server state, **Zustand** for client/UI state, **nuqs** for URL state, and a **minimal dashboard Material UI theme** with no custom CSS. All imports use the **`~/`** alias mapped to `src/`.
+PasarPilot is a single-process **Bun fullstack** application with a **modular monolith, DDD-style backend** (`src/server/modules/*` with domain/application/infrastructure/presentation layers per bounded context). One Bun runtime serves the **Elysia API** and the **React + Material UI** frontend, persists data in **SQLite** via **Drizzle ORM** with versioned migrations (`drizzle/`), validates requests with **Elysia TypeBox** schemas, and uses **TanStack React Query** for server state, **Zustand** for client/UI state, **nuqs** for URL state, and a **minimal dashboard Material UI theme** with no custom CSS. All internal imports use the **`~/`** alias mapped to `src/` — no relative `./` or `../` imports.
 
 ## 1. System overview
 

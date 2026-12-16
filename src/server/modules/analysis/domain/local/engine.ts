@@ -1,12 +1,12 @@
 import type { AiAnalysis, CogsDraft } from '~/shared/types';
 import { formatCurrency, formatDate } from '~/shared/format';
-import type { LocalContext } from './types';
-import { computeBaselinePricing } from './pricing';
-import { localTrend } from './trend';
-import { localBuyers } from './buyers';
-import { localPositioning } from './positioning';
-import { localFinancialNotes } from './financial';
-import { localValidation } from './validation';
+import type { LocalContext } from '~/server/modules/analysis/domain/local/types';
+import { computeBaselinePricing } from '~/server/modules/analysis/domain/local/pricing';
+import { localTrend } from '~/server/modules/analysis/domain/local/trend';
+import { localBuyers } from '~/server/modules/analysis/domain/local/buyers';
+import { localPositioning } from '~/server/modules/analysis/domain/local/positioning';
+import { localFinancialNotes } from '~/server/modules/analysis/domain/local/financial';
+import { localValidation } from '~/server/modules/analysis/domain/local/validation';
 
 export function localPricing(
   ctx: LocalContext,
@@ -64,7 +64,7 @@ export function localHeuristicAnalysis(ctx: LocalContext): AiAnalysis {
     pricing: localPricing(ctx, baseline),
     cogsDraft: localCogsDraft(ctx),
     location: { topDistricts: [], strategyNote: '', channelFit: '' },
-    financialNotes: localFinancialNotes(ctx, baseline),
+    financialNotes: localFinancialNotes(baseline),
     validation: localValidation(ctx, baseline),
     sourceInsights,
     confidence: ctx.research.signals.length >= 8 ? 'medium' : 'low',

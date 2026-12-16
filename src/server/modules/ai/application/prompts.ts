@@ -2,7 +2,7 @@ import type { CogsInput, IdeaBrief, LocationResult, ResearchBundle, ResearchSign
 import type { CategoryTemplate } from '~/shared/data/categories';
 import { BANDUNG_CITY, BANDUNG_DISTRICTS } from '~/shared/data/bandung';
 import { truncate } from '~/shared/format';
-import type { ChatMessage } from '../domain/types';
+import type { ChatMessage } from '~/server/modules/ai/domain/types';
 
 export interface AnalysisPromptInput {
   brief: IdeaBrief;

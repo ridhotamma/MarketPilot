@@ -1,20 +1,9 @@
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CircularProgress,
-  CssBaseline,
-  Snackbar,
-  Stack,
-  ThemeProvider,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Card, CircularProgress, CssBaseline, Snackbar, ThemeProvider, Typography } from '@mui/material';
 import { useEffect } from 'react';
 import { theme } from '~/web/app/theme';
 import { AppShell } from '~/web/app/layout/AppShell';
-import { useRoute } from '~/web/app/router';
+import { useRoute, type Route } from '~/web/app/router';
 import { useConfigQuery } from '~/web/features/config/queries';
 import { useAnalysisSessionStore } from '~/web/features/analysis/sessionStore';
 import { HomePage } from '~/web/features/analysis/pages/HomePage';
@@ -25,12 +14,18 @@ import { SourcesPage } from '~/web/features/sources/pages/SourcesPage';
 import { SettingsDrawer } from '~/web/features/settings/components/SettingsDrawer';
 import { useUiStore } from '~/web/store/uiStore';
 
-function RouteView({ pathname }: { pathname: string }) {
-  const route = useRoute();
+const PAGE_TITLES: Record<Route['name'], string> = {
+  home: 'PasarPilot — Business Idea & Location Research for Bandung',
+  history: 'Saved reports · PasarPilot',
+  sources: 'Data sources & methodology · PasarPilot',
+  report: 'Research report · PasarPilot',
+};
+
+function RouteView({ route }: { route: Route }) {
   if (route.name === 'report') return <ReportPage key={route.reportId} reportId={route.reportId} />;
   if (route.name === 'history') return <HistoryPage />;
   if (route.name === 'sources') return <SourcesPage />;
-  return <HomePage key={pathname} />;
+  return <HomePage />;
 }
 
 export default function App() {
@@ -39,16 +34,9 @@ export default function App() {
   const toast = useUiStore((state) => state.toast);
   const dismissToast = useUiStore((state) => state.dismissToast);
   const route = useRoute();
-  const pathname = useRoutePathname();
 
   useEffect(() => {
-    const titles: Record<string, string> = {
-      home: 'PasarPilot — Business Idea & Location Research for Bandung',
-      history: 'Saved reports · PasarPilot',
-      sources: 'Data sources & methodology · PasarPilot',
-      report: 'Research report · PasarPilot',
-    };
-    document.title = titles[route.name] ?? titles.home!;
+    document.title = PAGE_TITLES[route.name];
   }, [route.name]);
 
   return (
@@ -98,7 +86,7 @@ export default function App() {
         </Box>
       ) : (
         <>
-          <AppShell>{analyzing ? <AnalysisProgress /> : <RouteView pathname={pathname} />}</AppShell>
+          <AppShell>{analyzing ? <AnalysisProgress /> : <RouteView route={route} />}</AppShell>
           <SettingsDrawer />
           <Snackbar
             key={toast?.id}
@@ -129,9 +117,4 @@ export default function App() {
       )}
     </ThemeProvider>
   );
-}
-
-function useRoutePathname(): string {
-  const pathname = useRoute();
-  return pathname.name === 'report' ? `/reports/${pathname.reportId}` : pathname.name;
 }

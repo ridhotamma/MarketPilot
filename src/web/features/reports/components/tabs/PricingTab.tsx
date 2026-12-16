@@ -6,12 +6,12 @@ import type { AnalysisReport, CogsInput, CogsResult, CategoryOption } from '~/sh
 import { formatCurrency, formatNumber, formatPercent } from '~/shared/format';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import { StatCard } from '~/web/components/ui/StatCard';
-import { DraftNotesCard } from './pricing/DraftNotesCard';
-import { IngredientTable } from './pricing/IngredientTable';
-import { PriceLadderCard } from './pricing/PriceLadderCard';
-import { PriceRecommendationCard } from './pricing/PriceRecommendationCard';
-import { PricingCostCards } from './pricing/PricingCostCards';
-import { ScenarioProjectionCard } from './pricing/ScenarioProjectionCard';
+import { DraftNotesCard } from '~/web/features/reports/components/tabs/pricing/DraftNotesCard';
+import { IngredientTable } from '~/web/features/reports/components/tabs/pricing/IngredientTable';
+import { PriceLadderCard } from '~/web/features/reports/components/tabs/pricing/PriceLadderCard';
+import { PriceRecommendationCard } from '~/web/features/reports/components/tabs/pricing/PriceRecommendationCard';
+import { PricingCostCards } from '~/web/features/reports/components/tabs/pricing/PricingCostCards';
+import { ScenarioProjectionCard } from '~/web/features/reports/components/tabs/pricing/ScenarioProjectionCard';
 
 interface PricingTabProps {
   report: AnalysisReport;

@@ -1,4 +1,4 @@
-import { ApiError, parseApiError } from './http';
+import { ApiError, parseApiError } from '~/web/api/http';
 
 /**
  * POST a JSON body and consume a Server-Sent Events stream (`data:` frames).
