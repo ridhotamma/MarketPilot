@@ -117,7 +117,7 @@ Cache entries are stored in SQLite table `http_cache` with key `sha256(method:ur
 
 Failed live requests fall back to stale cached responses when available. Each analysis sends one parallel batch of research requests and caps collected signals at **40**.
 
-## 6. Scraping policy (`src/server/services/research/scrape.ts`)
+## 6. Scraping policy (`src/server/modules/research/domain/scraping-policy.ts`, `infrastructure/article-extractor.ts`, `application/scrape-article.ts`)
 
 - Only `http://` and `https://` URLs without embedded credentials.
 - Blocked hosts: `localhost`, `*.localhost`, `*.local`, `0.0.0.0`, `::1`, `metadata.google.internal`, `127.0.0.0/8`, `10.0.0.0/8`, `192.168.0.0/16`, `169.254.0.0/16`, `172.16.0.0/12`.

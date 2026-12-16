@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createApp } from '~/server/app';
-import { openDatabase, type Db } from '~/server/db';
+import { openDatabase, type Db } from '~/server/kernel/database';
 import type { AnalysisReport } from '~/shared/types';
 
 const BRIEF = {

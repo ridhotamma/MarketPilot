@@ -164,7 +164,7 @@ pasarpilot/
 │   └── screenshots/
 ├── scripts/build.ts            # Bun.build frontend production build
 ├── src/
-│   ├── shared/                 # Pure shared code (alias `~/shared/...`)
+│   ├── shared/                 # Shared kernel used by browser + server (alias `~/shared/...`)
 │   │   ├── types/              # Domain types by area (brief, cogs, location, research, analysis, ai, config)
 │   │   ├── format.ts           # IDR / number / date formatting
 │   │   ├── cogs/               # Unit conversion, inputs/defaults, COGS calculator
@@ -172,24 +172,19 @@ pasarpilot/
 │   │   ├── data/
 │   │   │   ├── bandung/        # city.ts, districts.ts (30 districts: BPS 2024 + editorial indices)
 │   │   │   └── categories/     # helpers.ts, types.ts, definitions/*.ts (11 playbooks)
-│   │   ├── llm/presets/        # providers.ts, urls.ts (13 provider presets + URL builders)
-│   │   ├── research/sources/   # registry.ts (29 sources), outlets.ts (Google News mapping)
-│   │   └── analysis/
-│   │       ├── brief.ts        # Normalization, InputError, district matching, score labels
-│   │       ├── local/          # Deterministic local engine split by concern + index.ts barrel
-│   │       └── report-assembly.ts  # Merge AI output with local fallbacks + deterministic checks
-│   ├── server/
-│   │   ├── app.ts              # Thin Elysia app factory composing routes + HTTP helpers
-│   │   ├── routes/             # health, config, tools, reports, analyze route plugins
-│   │   ├── schemas/            # TypeBox validation schemas by area
-│   │   ├── http/               # origin guard/CORS, validation error formatting, SSE helper
-│   │   ├── db/                 # database.ts, schema.ts, repositories/{reports,cache,meta}.ts
-│   │   ├── services/
-│   │   │   ├── analysis/       # Orchestrator + isolated AI step
-│   │   │   ├── ai/             # Provider resolver, request builder, response parser, output parser, prompts, client
-│   │   │   ├── research/       # query-profile, relevance, research.service, fetchers (RSS, Trends, Overpass, scraper)
-│   │   │   ├── config.service.ts
-│   │   │   └── settings.ts
+│   ├── server/                 # Modular monolith (DDD bounded contexts)
+│   │   ├── app.ts              # Composition root: security hooks, error mapping, module routes
+│   │   ├── container.ts        # Builds repositories, application services, use cases
+│   │   ├── context.ts          # AppDeps/AppContext (env, offline, fetch, db)
+│   │   ├── kernel/             # Technical shared kernel
+│   │   │   ├── database/       # database.ts, schema.ts (SQLite connection/tables)
+│   │   │   └── http/           # origin guard/CORS, validation errors, SSE helper
+│   │   ├── modules/            # Bounded contexts: domain → application → infrastructure → presentation
+│   │   │   ├── platform/       # health, config, source catalog routes + config builder
+│   │   │   ├── reports/        # ReportService, ReportRepository port, SQLite repo, CRUD routes/schema
+│   │   │   ├── analysis/       # AnalysisService, AI step, brief/local-engine/report-assembly domain, analyze routes/schema
+│   │   │   ├── ai/             # provider catalog/errors/output parser, completion generator, prompts, protocol adapters, /ai/test
+│   │   │   └── research/       # query-profile/relevance/scraping policy, runner/scraper services, cached fetcher/RSS/Trends/Overpass/SQLite cache & meta repos, /scrape
 │   │   ├── dev.ts              # Bun dev server (Elysia API + Bun HTML bundler)
 │   │   ├── index.ts            # Bun production server (API + static dist/web)
 │   │   └── static.ts           # Static serving + SPA fallback

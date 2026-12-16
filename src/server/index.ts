@@ -3,7 +3,7 @@
  * Build the frontend first with `bun run build`.
  */
 import { createApp } from '~/server/app';
-import { openDatabase } from '~/server/db';
+import { openDatabase } from '~/server/kernel/database';
 import { serveStatic } from '~/server/static';
 
 const port = Number(process.env.PORT) || 8787;

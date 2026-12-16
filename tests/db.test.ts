@@ -1,49 +1,33 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { analyzeIdea } from '~/server/services/analysis';
-import { openDatabase, type Db } from '~/server/db';
-import {
-  clearReports,
-  countCacheEntries,
-  countReports,
-  deleteCacheEntry,
-  deleteMeta,
-  deleteReport,
-  getCacheEntry,
-  getMeta,
-  getReport,
-  listReports,
-  pruneExpiredCache,
-  saveReport,
-  setCacheEntry,
-  setMeta,
-  summarizeReport,
-} from '~/server/db';
+import { createContainer } from '~/server/container';
+import { openDatabase, type Db } from '~/server/kernel/database';
+import { ReportService, SqliteReportRepository, summarizeReport } from '~/server/modules/reports';
+import { SqliteCacheRepository, SqliteMetaRepository } from '~/server/modules/research';
 import type { AnalysisReport } from '~/shared/types';
 
 describe('SQLite persistence', () => {
   let db: Db;
   let report: AnalysisReport;
+  let service: ReportService;
 
   beforeAll(async () => {
     db = openDatabase(':memory:');
-    report = await analyzeIdea(
-      { db, env: {}, offline: true },
-      {
-        brief: {
-          idea: 'Palm sugar iced milk coffee for students',
-          categoryId: 'coffee-drinks',
-          city: 'Bandung City',
-          budget: 25_000_000,
-          channels: ['takeaway', 'delivery'],
-        },
+    service = new ReportService(new SqliteReportRepository(db));
+    report = await createContainer({ db, env: {}, offline: true }).analysis.execute({
+      brief: {
+        idea: 'Palm sugar iced milk coffee for students',
+        categoryId: 'coffee-drinks',
+        city: 'Bandung City',
+        budget: 25_000_000,
+        channels: ['takeaway', 'delivery'],
       },
-    );
+    });
   });
 
   afterAll(() => db.close());
 
   test('saves, lists, gets, and summarizes reports', () => {
-    const summary = saveReport(db, report);
+    const summary = service.save(report);
     expect(summary.id).toBe(report.id);
     expect(summary.idea).toBe(report.brief.idea);
     expect(summary.categoryId).toBe('coffee-drinks');
@@ -55,40 +39,40 @@ describe('SQLite persistence', () => {
     );
     expect(summarizeReport(report)).toEqual(summary);
 
-    const listed = listReports(db);
+    const listed = service.list();
     expect(listed).toHaveLength(1);
     expect(listed[0]).toEqual(summary);
-    expect(countReports(db)).toBe(1);
+    expect(service.count()).toBe(1);
 
-    const record = getReport(db, report.id)!;
-    expect(record.id).toBe(report.id);
-    expect(record.report.id).toBe(report.id);
-    expect(record.report.pricing.recommendedPrice).toBe(report.pricing.recommendedPrice);
-    expect(record.brief.categoryId).toBe('coffee-drinks');
-    expect(getReport(db, 'missing')).toBeNull();
+    const fetched = service.get(report.id)!;
+    expect(fetched.id).toBe(report.id);
+    expect(fetched.pricing.recommendedPrice).toBe(report.pricing.recommendedPrice);
+    expect(fetched.brief.categoryId).toBe('coffee-drinks');
+    expect(service.get('missing')).toBeNull();
 
     // Upsert keeps a single row
-    saveReport(db, report);
-    expect(countReports(db)).toBe(1);
+    service.save(report);
+    expect(service.count()).toBe(1);
   });
 
   test('deletes single reports and clears all', () => {
-    expect(deleteReport(db, 'missing')).toBe(false);
-    expect(deleteReport(db, report.id)).toBe(true);
-    expect(listReports(db)).toHaveLength(0);
-    expect(getReport(db, report.id)).toBeNull();
+    expect(service.delete('missing')).toBe(false);
+    expect(service.delete(report.id)).toBe(true);
+    expect(service.list()).toHaveLength(0);
+    expect(service.get(report.id)).toBeNull();
 
-    saveReport(db, report);
-    saveReport(db, { ...report, id: 'rpt_second' });
-    expect(countReports(db)).toBe(2);
-    expect(clearReports(db)).toBe(2);
-    expect(countReports(db)).toBe(0);
+    service.save(report);
+    service.save({ ...report, id: 'rpt_second' });
+    expect(service.count()).toBe(2);
+    expect(service.clear()).toBe(2);
+    expect(service.count()).toBe(0);
   });
 
   test('caches HTTP entries with expiry and pruning', () => {
+    const cache = new SqliteCacheRepository(db);
     const now = Date.now();
-    expect(getCacheEntry(db, 'k1')).toBeNull();
-    setCacheEntry(db, {
+    expect(cache.get('k1')).toBeNull();
+    cache.set({
       cacheKey: 'k1',
       url: 'https://example.com',
       status: 200,
@@ -96,9 +80,9 @@ describe('SQLite persistence', () => {
       fetchedAt: now,
       expiresAt: now + 60_000,
     });
-    expect(getCacheEntry(db, 'k1')).toMatchObject({ cacheKey: 'k1', status: 200, body: 'hello' });
+    expect(cache.get('k1')).toMatchObject({ cacheKey: 'k1', status: 200, body: 'hello' });
     // Upsert
-    setCacheEntry(db, {
+    cache.set({
       cacheKey: 'k1',
       url: 'https://example.com',
       status: 200,
@@ -106,8 +90,8 @@ describe('SQLite persistence', () => {
       fetchedAt: now,
       expiresAt: now + 120_000,
     });
-    expect(getCacheEntry(db, 'k1')?.body).toBe('updated');
-    setCacheEntry(db, {
+    expect(cache.get('k1')?.body).toBe('updated');
+    cache.set({
       cacheKey: 'k2',
       url: 'https://example.com/2',
       status: 200,
@@ -115,21 +99,22 @@ describe('SQLite persistence', () => {
       fetchedAt: now - 1000,
       expiresAt: now - 10,
     });
-    expect(countCacheEntries(db)).toBe(2);
-    expect(pruneExpiredCache(db, now)).toBe(1);
-    expect(countCacheEntries(db)).toBe(1);
-    expect(getCacheEntry(db, 'k2')).toBeNull();
-    deleteCacheEntry(db, 'k1');
-    expect(countCacheEntries(db)).toBe(0);
+    expect(cache.count()).toBe(2);
+    expect(cache.pruneExpired(now)).toBe(1);
+    expect(cache.count()).toBe(1);
+    expect(cache.get('k2')).toBeNull();
+    cache.delete('k1');
+    expect(cache.count()).toBe(0);
   });
 
   test('stores metadata key/value pairs', () => {
-    expect(getMeta(db, 'overpass_unavailable_until')).toBeNull();
-    setMeta(db, 'overpass_unavailable_until', '12345');
-    expect(getMeta(db, 'overpass_unavailable_until')).toBe('12345');
-    setMeta(db, 'overpass_unavailable_until', '67890');
-    expect(getMeta(db, 'overpass_unavailable_until')).toBe('67890');
-    deleteMeta(db, 'overpass_unavailable_until');
-    expect(getMeta(db, 'overpass_unavailable_until')).toBeNull();
+    const meta = new SqliteMetaRepository(db);
+    expect(meta.get('overpass_unavailable_until')).toBeNull();
+    meta.set('overpass_unavailable_until', '12345');
+    expect(meta.get('overpass_unavailable_until')).toBe('12345');
+    meta.set('overpass_unavailable_until', '67890');
+    expect(meta.get('overpass_unavailable_until')).toBe('67890');
+    meta.delete('overpass_unavailable_until');
+    expect(meta.get('overpass_unavailable_until')).toBeNull();
   });
 });

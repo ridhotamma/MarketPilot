@@ -4,7 +4,7 @@
  */
 import index from '~/web/index.html';
 import { createApp } from '~/server/app';
-import { openDatabase } from '~/server/db';
+import { openDatabase } from '~/server/kernel/database';
 
 const port = Number(process.env.PORT) || 8787;
 const db = openDatabase();

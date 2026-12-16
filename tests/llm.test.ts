@@ -1,20 +1,25 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   LlmError,
+  PROVIDER_PRESETS,
+  buildAnthropicUrl,
+  buildChatCompletionsUrl,
+  buildGeminiUrl,
   buildProviderRequest,
   errorFromResponse,
+  extractJson,
   generateJson,
   generateText,
   getEnvStatus,
+  getPreset,
+  parseAiAnalysis,
   parseProviderCompletion,
   providerErrorMessage,
   resolveProvider,
   testConnection,
   type ChatMessage,
   type ResolvedProvider,
-} from '~/server/services/ai';
-import { PROVIDER_PRESETS, buildAnthropicUrl, buildChatCompletionsUrl, buildGeminiUrl, getPreset } from '~/shared/llm/presets';
-import { extractJson, parseAiAnalysis } from '~/server/services/ai';
+} from '~/server/modules/ai';
 
 function resolved(id: string, overrides: Partial<ResolvedProvider> = {}): ResolvedProvider {
   const preset = getPreset(id);

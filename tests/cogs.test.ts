@@ -10,7 +10,7 @@ import {
   totalFixedCosts,
 } from '~/shared/cogs';
 import { CATEGORIES, DEFAULT_FIXED_COSTS } from '~/shared/data/categories';
-import { computeBaselinePricing } from '~/shared/analysis/local';
+import { computeBaselinePricing } from '~/server/modules/analysis';
 import type { CogsInput, Ingredient } from '~/shared/types';
 
 function ingredient(partial: Partial<Ingredient> = {}): Ingredient {

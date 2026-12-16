@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { analyzeIdea } from '~/server/services/analysis';
-import { openDatabase, type Db } from '~/server/db';
-import { InputError, matchDistrictName, normalizeBrief } from '~/shared/analysis/brief';
+import { createContainer } from '~/server/container';
+import { openDatabase, type Db } from '~/server/kernel/database';
+import { InputError, matchDistrictName, normalizeBrief, type AnalyzeInput } from '~/server/modules/analysis';
 import { marginScoreFromGrossMargin } from '~/shared/cogs';
 import type { LlmSettings } from '~/shared/types';
 
@@ -12,6 +12,10 @@ const BRIEF = {
   budget: 15_000_000,
   channels: ['dine-in', 'takeaway', 'delivery'],
 };
+
+function analyzeLocal(db: Db, input: AnalyzeInput) {
+  return createContainer({ db, env: {}, offline: true }).analysis.execute(input);
+}
 
 function assertFiniteDeep(value: unknown): void {
   if (typeof value === 'number') {
@@ -82,7 +86,7 @@ describe('analyzeIdea in local mode (offline research)', () => {
   afterAll(() => db.close());
 
   test('produces a complete internally consistent report without an API key', async () => {
-    const report = await analyzeIdea({ db, env: {}, offline: true }, { brief: BRIEF, settings: null });
+    const report = await analyzeLocal(db, { brief: BRIEF, settings: null });
 
     expect(report.engine).toBe('local');
     expect(report.ai.status).toBe('local');
@@ -154,12 +158,12 @@ describe('analyzeIdea in local mode (offline research)', () => {
   });
 
   test('honours a user target price and surfaces warnings for thin margins', async () => {
-    const report = await analyzeIdea({ db, env: {}, offline: true }, { brief: { ...BRIEF, targetPrice: 19_000 } });
+    const report = await analyzeLocal(db, { brief: { ...BRIEF, targetPrice: 19_000 } });
     expect(report.pricing.recommendedPrice).toBe(19_000);
     expect(report.cogs.result.sellingPrice).toBe(19_000);
     expect(report.cogs.result.grossMarginPct).toBeLessThan(35);
 
-    const tooCheap = await analyzeIdea({ db, env: {}, offline: true }, { brief: { ...BRIEF, targetPrice: 5_000 } });
+    const tooCheap = await analyzeLocal(db, { brief: { ...BRIEF, targetPrice: 5_000 } });
     expect(tooCheap.pricing.recommendedPrice).toBe(5_000);
     expect(tooCheap.cogs.result.isValid).toBe(true);
     expect(tooCheap.warnings.some((warning) => warning.includes('below direct COGS'))).toBe(true);
@@ -167,15 +171,12 @@ describe('analyzeIdea in local mode (offline research)', () => {
   });
 
   test('manual signals flow into research, source insights, and trend drivers', async () => {
-    const report = await analyzeIdea(
-      { db, env: {}, offline: true },
-      {
-        brief: {
-          ...BRIEF,
-          manualSignals: [{ text: 'Google Maps review: the sambal matah is great, expect a 15 minute queue at lunch.' }],
-        },
+    const report = await analyzeLocal(db, {
+      brief: {
+        ...BRIEF,
+        manualSignals: [{ text: 'Google Maps review: the sambal matah is great, expect a 15 minute queue at lunch.' }],
       },
-    );
+    });
     expect(report.research.signals).toHaveLength(1);
     expect(report.research.signals[0]!.id).toBe('s1');
     expect(report.sourceInsights[0]!.sourceId).toBe('s1');
@@ -185,15 +186,12 @@ describe('analyzeIdea in local mode (offline research)', () => {
 
   test('progress events fire in order for SSE clients', async () => {
     const events: string[] = [];
-    await analyzeIdea(
-      { db, env: {}, offline: true },
-      {
-        brief: BRIEF,
-        onProgress: (event) => {
-          events.push(`${event.stage}:${event.status}`);
-        },
+    await analyzeLocal(db, {
+      brief: BRIEF,
+      onProgress: (event) => {
+        events.push(`${event.stage}:${event.status}`);
       },
-    );
+    });
     expect(events[0]).toBe('signals:active');
     expect(events[events.length - 1]).toBe('finalize:done');
     for (const stage of ['signals', 'location', 'ai', 'calc', 'finalize']) {
@@ -367,13 +365,10 @@ describe('analyzeIdea with a mock AI provider', () => {
   const settings = (model = 'mock-model'): LlmSettings => ({ provider: 'custom', baseUrl, model, apiKey: '' });
 
   test('merges AI narrative, COGS draft, location picks, and citations into a deterministic report', async () => {
-    const report = await analyzeIdea(
-      { db, env: {}, offline: true },
-      {
-        brief: { ...BRIEF, manualSignals: [{ text: 'Manual note about smashed fried chicken with sambal matah.' }] },
-        settings: settings(),
-      },
-    );
+    const report = await analyzeLocal(db, {
+      brief: { ...BRIEF, manualSignals: [{ text: 'Manual note about smashed fried chicken with sambal matah.' }] },
+      settings: settings(),
+    });
 
     expect(report.ai.status).toBe('ai');
     expect(report.ai.providerId).toBe('custom');
@@ -447,7 +442,7 @@ describe('analyzeIdea with a mock AI provider', () => {
   });
 
   test('overrides an AI price below COGS and drops invalid-only location picks', async () => {
-    const report = await analyzeIdea({ db, env: {}, offline: true }, { brief: BRIEF, settings: settings('lowball-model') });
+    const report = await analyzeLocal(db, { brief: BRIEF, settings: settings('lowball-model') });
     expect(report.ai.status).toBe('ai');
     expect(report.pricing.recommendedPrice).toBe(24_000);
     expect(report.cogs.result.sellingPrice).toBe(24_000);
@@ -458,7 +453,7 @@ describe('analyzeIdea with a mock AI provider', () => {
   });
 
   test('falls back to the local engine with a helpful message when the provider fails', async () => {
-    const report = await analyzeIdea({ db, env: {}, offline: true }, { brief: BRIEF, settings: settings('error-model') });
+    const report = await analyzeLocal(db, { brief: BRIEF, settings: settings('error-model') });
     expect(report.ai.status).toBe('local-fallback');
     expect(report.engine).toBe('local');
     expect(report.ai.error).toContain('500');
@@ -471,7 +466,7 @@ describe('analyzeIdea with a mock AI provider', () => {
   });
 
   test('falls back when the model returns non-JSON prose', async () => {
-    const report = await analyzeIdea({ db, env: {}, offline: true }, { brief: BRIEF, settings: settings('garbage-model') });
+    const report = await analyzeLocal(db, { brief: BRIEF, settings: settings('garbage-model') });
     expect(report.ai.status).toBe('local-fallback');
     expect(report.ai.error).toMatch(/JSON/i);
     expect(report.engine).toBe('local');
@@ -479,7 +474,7 @@ describe('analyzeIdea with a mock AI provider', () => {
   });
 
   test('returns a helpful fallback when a required key is missing', async () => {
-    const report = await analyzeIdea({ db, env: {}, offline: true }, { brief: BRIEF, settings: { provider: 'openai' } });
+    const report = await analyzeLocal(db, { brief: BRIEF, settings: { provider: 'openai' } });
     expect(report.ai.status).toBe('local-fallback');
     expect(report.ai.error).toMatch(/No API key/i);
     expect(report.ai.error).toContain('OPENAI_API_KEY');

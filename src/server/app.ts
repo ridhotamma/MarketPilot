@@ -1,34 +1,21 @@
 import { Elysia } from 'elysia';
-import { InputError } from '~/shared/analysis/brief';
-import type { Db } from '~/server/db';
-import { corsHeaders, isLocalOrigin } from '~/server/http/origin';
-import { validationDetails } from '~/server/http/errors';
-import { createHealthRoutes } from '~/server/routes/health.route';
-import { createConfigRoutes } from '~/server/routes/config.route';
-import { createToolsRoutes } from '~/server/routes/tools.route';
-import { createReportsRoutes } from '~/server/routes/reports.route';
-import { createAnalyzeRoutes } from '~/server/routes/analyze.route';
+import type { AppDeps } from './context';
+import { createContainer } from './container';
+import { InputError, createAnalysisRoutes } from './modules/analysis';
+import { createAiRoutes } from './modules/ai';
+import { createPlatformRoutes } from './modules/platform';
+import { createReportsRoutes } from './modules/reports';
+import { createResearchRoutes } from './modules/research';
+import { corsHeaders, isLocalOrigin, validationDetails } from './kernel/http';
 
-export interface AppDeps {
-  db: Db;
-  env?: Record<string, string | undefined>;
-  fetchImpl?: typeof fetch;
-  offline?: boolean;
-}
-
-export interface ResolvedAppDeps extends AppDeps {
-  env: Record<string, string | undefined>;
-  offline: boolean;
-}
+export type { AppDeps } from './context';
 
 /**
- * Creates the Elysia API application (prefix /api). Exported as a factory so tests
- * can inject an in-memory SQLite database, environment, offline flag, and fetch mock.
+ * Composition root for the modular monolith. Each bounded context contributes
+ * its own route plugin; cross-cutting HTTP security and error translation live here.
  */
 export function createApp(deps: AppDeps) {
-  const env = deps.env ?? process.env;
-  const offline = deps.offline ?? env.PASARPILOT_OFFLINE === '1';
-  const resolved: ResolvedAppDeps = { ...deps, env, offline };
+  const container = createContainer(deps);
 
   return new Elysia({ prefix: '/api' })
     .onRequest(({ request, set }) => {
@@ -60,11 +47,11 @@ export function createApp(deps: AppDeps) {
         code: 'internal_error',
       };
     })
-    .use(createHealthRoutes())
-    .use(createConfigRoutes(resolved))
-    .use(createToolsRoutes(resolved))
-    .use(createReportsRoutes(deps.db))
-    .use(createAnalyzeRoutes(resolved));
+    .use(createPlatformRoutes(container))
+    .use(createAiRoutes(container))
+    .use(createResearchRoutes(container.research))
+    .use(createReportsRoutes(container.reports))
+    .use(createAnalysisRoutes({ analysis: container.analysis, reports: container.reports }));
 }
 
 export type PasarPilotApp = ReturnType<typeof createApp>;

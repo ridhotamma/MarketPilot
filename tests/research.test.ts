@@ -1,15 +1,19 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { openDatabase } from '~/server/db';
+import { openDatabase } from '~/server/kernel/database';
 import {
+  SOURCE_REGISTRY,
+  SqliteCacheRepository,
+  SqliteMetaRepository,
   assertSafeUrl,
   buildOverpassQuery,
   buildQueryProfile,
   cleanGoogleNewsTitle,
-  createTextFetcher,
+  createCachedTextFetcher,
   evaluateNewsRelevance,
   extractArticleFromHtml,
   googleNewsRssUrl,
   isAllowedByRobots,
+  mapSourceNameToId,
   parseFeed,
   parseOverpassResponse,
   parseTrendsRss,
@@ -20,8 +24,7 @@ import {
   tokenize,
   type FetchTextResult,
   type TextFetcher,
-} from '~/server/services/research';
-import { mapSourceNameToId, SOURCE_REGISTRY } from '~/shared/research/sources';
+} from '~/server/modules/research';
 import { getCategory } from '~/shared/data/categories';
 import type { IdeaBrief } from '~/shared/types';
 
@@ -371,7 +374,7 @@ describe('runResearch with an injected fetcher', () => {
     const bundle = await runResearch(
       BRIEF,
       getCategory('fried-chicken'),
-      { db, fetcher: fakeFetcher(calls) },
+      { fetcher: fakeFetcher(calls), overpassState: new SqliteMetaRepository(db) },
       { offline: false },
     );
 
@@ -412,7 +415,7 @@ describe('runResearch with an injected fetcher', () => {
     const bundle = await runResearch(
       { ...BRIEF, manualSignals: [{ text: 'Google Maps review: great sambal, 15 minute queue at lunch.' }] },
       getCategory('fried-chicken'),
-      { db, fetcher: fakeFetcher(calls) },
+      { fetcher: fakeFetcher(calls), overpassState: new SqliteMetaRepository(db) },
       { offline: true },
     );
     expect(calls).toHaveLength(0);
@@ -446,7 +449,8 @@ describe('SQLite-backed text fetcher', () => {
 
   test('caches successful responses, respects refresh, and serves stale cache on errors', async () => {
     const db = openDatabase(':memory:');
-    const fetcher = createTextFetcher(db, { offline: false });
+    const cache = new SqliteCacheRepository(db);
+    const fetcher = createCachedTextFetcher(cache, { offline: false });
     const url = `http://127.0.0.1:${server.port}/data`;
     calls = 0;
     shouldFail = false;
@@ -473,7 +477,7 @@ describe('SQLite-backed text fetcher', () => {
     expect(missing.ok).toBe(false);
     expect(missing.error).toContain('500');
 
-    const offlineFetcher = createTextFetcher(db, { offline: true });
+    const offlineFetcher = createCachedTextFetcher(cache, { offline: true });
     expect((await offlineFetcher(url)).error).toContain('Offline');
     db.close();
   });
