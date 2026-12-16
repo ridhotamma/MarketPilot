@@ -40,9 +40,9 @@ Bun server — modular monolith
 | Validation       | **Elysia TypeBox** schemas (`presentation/*.schema.ts`)   | Runtime validation with 422 details; unknown fields are stripped before handlers; domain sanitization follows.        |
 | Database         | **Drizzle ORM + `bun:sqlite`**                            | Typed schema in `kernel/database/schema.ts`, generated SQL migrations in `drizzle/` applied automatically on startup. |
 | Server state     | **TanStack React Query v5**                               | Query keys, caching, cache seeding after analysis, invalidation for reports/config.                                   |
-| Client state     | **Zustand**                                               | Only client/UI state: toast, AI settings/drawer, ephemeral analysis progress/session.                                 |
+| Client state     | **Zustand**                                               | Retained starter store for client/UI state.                                                                           |
 | URL state        | **nuqs** (`useQueryState` + `parseAsStringLiteral`)       | Report tab is deep-linkable (`?tab=pricing`).                                                                         |
-| UI               | **Material UI v9** + Emotion theme                        | All styling comes from the theme and `sx`; no custom CSS file; responsive 320–1920 px dashboard.                      |
+| UI               | **Material UI v9** + Emotion theme                        | Minimal boilerplate screen; all styling from theme and `sx`; no custom CSS file.                                      |
 | Import alias     | `~/*` → `./src/*`                                         | Configured in `tsconfig.json`, resolved by TypeScript, Bun runtime, bundler, and tests.                               |
 
 ## 3. Source map
@@ -61,7 +61,7 @@ Bun server — modular monolith
 | `src/server/modules/analysis/*`                                      | Brief normalization, generic local engine, report assembly/merge, AI step, `AnalysisService`, `/analyze` routes.                                                                               |
 | `src/server/modules/research/*`                                      | Source registry, query profile, relevance filters, cached fetcher, RSS/Trends/Overpass/geocoding adapters, scraper.                                                                            |
 | `src/server/modules/ai/*`                                            | Provider catalog/resolution, completion generator, prompts, JSON extraction/sanitization, protocol adapters.                                                                                   |
-| `src/web/**`                                                         | React Query/Zustand/nuqs dashboard, idea form, report tabs, history, sources, settings, shared UI components.                                                                                  |
+| `src/web/**`                                                         | Minimal boilerplate UI (`App.tsx`, `theme.ts`, `main.tsx`) plus retained transports (`api/http.ts`, `api/sse.ts`), query client, and Zustand store.                                            |
 | `tests/*.test.ts`                                                    | Economics, location, research, AI providers, analysis integration, persistence, API tests.                                                                                                     |
 
 ## 4. Analysis lifecycle
@@ -151,15 +151,20 @@ Migration baseline `0000_init.sql` contains the original schema and `0001_busine
 
 ## 10. Frontend
 
-- **React Query** owns config, reports list/detail, analyze/retry/delete/clear mutations, and AI connection testing.
-- **Zustand** owns toast notifications, AI settings persistence/drawer state, and ephemeral analysis session/progress.
-- **nuqs** owns the report tab URL param.
-- `ReportPage` keeps the live cost-model draft in local state; `computeEconomics` recomputes metrics on each edit and Reset restores the saved input. JSON export includes the live edited calculator when present.
-- Layout: warm paper canvas, Inter font, flat hairlines, and a quiet fixed desktop sidebar / mobile top bar + Drawer (`src/web/app/theme.ts`). Every control is a Material UI component (TextField/Autocomplete/select MenuItem/ToggleButton/List/Alert); there are no native HTML controls in JSX.
-- Loading/splash views show only a spinner and one line of text. Empty and error states use local Pixabay illustrations (`src/web/assets/illustrations/`, credits in `credits.json`) through `Art`, `EmptyState`, `ErrorState`, and `LoadingState`.
-- Report tabs: Overview, Trends, Buyers, Pricing & costs, Locations, Action plan, Sources.
-- Locations tab renders strategy, top-area cards, optional additional AI picks, ranking table (activity/transit counts and OSM/baseline data source), selected area detail with components/weights/observations, and methodology.
-- Sources page explains generic location research and lists grouped source cards with ground rules.
+The frontend UI has been **reset to a minimal Material UI boilerplate** (`src/web/app/App.tsx`, `theme.ts`). It renders only:
+
+- a simple top bar with the MarketPilot name,
+- a centered placeholder message ("UI boilerplate"),
+- a muted caption listing the wired stack.
+
+The foundation remains intact for building a new interface from scratch:
+
+- `main.tsx` loads Inter and wraps the app in `QueryClientProvider` (`createQueryClient`) and `NuqsAdapter` (`enableHistorySync`).
+- `src/web/api/{http,sse}.ts` retain the typed API/SSE transport.
+- `src/web/app/query-client.ts` retains React Query defaults.
+- `src/web/store/uiStore.ts` retains the Zustand starter store.
+- Material UI v9 with Emotion is the component/style system; no custom CSS file.
+- Backend modules and shared contracts are untouched, so a new frontend can use `/api/health`, `/api/config`, `/api/analyze`, `/api/reports`, `/api/sources`, `/api/ai/test`, and `/api/scrape` directly.
 
 ## 11. Extension guides
 

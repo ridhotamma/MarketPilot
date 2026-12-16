@@ -53,7 +53,7 @@ MarketPilot combines free public data, deterministic calculations, an optional A
 - **Research:** Google News RSS (region-aware), Google Trends RSS, OpenStreetMap/Nominatim geocoding + Overpass activity/transit counts per candidate area, Reddit public JSON (best effort), manual signals, World Bank reference.
 - **Deterministic engine:** unit economics (generic cost items, packaging, labor, utilities, overhead, wastage, fees, fixed costs), price ladder, break-even, three scenarios, location scoring (4 components), opportunity score, local narrative, experiments, 4-week plan, KPIs.
 - **AI layer (optional):** any OpenAI-compatible provider, Anthropic, Gemini, local runtimes, or custom endpoint; grounded prompt; lenient JSON sanitizer; automatic local fallback.
-- **UI:** minimal responsive MUI dashboard (warm paper canvas, Inter, flat panels), single-column idea form with an optional More options section, spinner-only loading screens, Pixabay illustrations for empty/error states, local settings drawer, editable cost calculator, candidate-area explorer, history with delete/clear, sources page, JSON export, print/PDF, URL-addressable report tabs. All controls are Material UI components (no native select/option/datalist elements).
+- **UI:** currently reset to a minimal Material UI boilerplate (`src/web/app/App.tsx`) while keeping React, TypeScript, TanStack Query, Zustand, nuqs, and the API/SSE transports wired. The full dashboard interface is to be rebuilt from scratch on top of the existing backend.
 - **Persistence:** local SQLite via Drizzle ORM with versioned migrations; HTTP cache and metadata tables.
 
 ### 4.2 Out of scope in v0.2
@@ -149,10 +149,9 @@ MarketPilot combines free public data, deterministic calculations, an optional A
 - **FR-54** `POST /api/ai/test` tests a provider connection; `POST /api/scrape` returns scrape result/error code with safe URL guard.
 - **FR-55** Origin guard allows no-origin requests and localhost origins only; sets CORS headers for allowed origins.
 - **FR-56** SQLite `reports` summary columns include `location`, `direct_cost_per_unit`, `top_area`, `top_area_score`; migrations `0000_init` + `0001_business_agnostic`.
-- **FR-57** UI includes minimal Home (idea form + optional recent reports), spinner-only Analysis Progress, Report (minimal header, summary strip, 7 tabs), History, Sources, and Settings drawer; report tab persisted in `?tab=`. Loading/splash screens show only a spinner and one text line; empty/error states use local Pixabay illustrations; alerts and privacy notes align icons and copy vertically centered.
-- **FR-58** Report tabs: Overview, Trends, Buyers, Pricing & costs, Locations, Action plan, Sources. All interactive inputs/selects/lists use Material UI components, not native HTML controls.
-- **FR-59** JSON export includes app/version/time/brief/report and live edited calculator when modified; filenames `marketpilot-<slug>-<date>.json`; print styles hide navigation/tabs/actions.
-- **FR-60** Responsive UI works at 320–1920 px with no page-level horizontal overflow; tables scroll inside containers; no custom CSS.
+- **FR-57** Frontend is reset to a minimal MUI boilerplate page; React Query, nuqs, Zustand, and API transports remain wired for the next interface implementation.
+- **FR-58** (Planned) Full report dashboard/tabs, settings drawer, history, sources, JSON export, and print views will be rebuilt on the existing backend API.
+- **FR-60** Boilerplate remains responsive from 320–1920 px with no custom CSS.
 
 ## 7. Data model (shared types)
 
