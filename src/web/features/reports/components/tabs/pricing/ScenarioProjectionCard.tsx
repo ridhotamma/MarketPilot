@@ -2,6 +2,7 @@ import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import { Box, Card, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { EconomicsResult } from '~/shared/types';
 import { formatAmount, formatNumber, formatPercent } from '~/shared/format';
+import { Strong } from '~/web/components/ui/Strong';
 
 export function ScenarioProjectionCard({ costModelResult }: { costModelResult: EconomicsResult }) {
   const baseScenario = costModelResult.scenarios.find((scenario) => scenario.key === 'base') ?? costModelResult.scenarios[1];
@@ -42,7 +43,10 @@ export function ScenarioProjectionCard({ costModelResult }: { costModelResult: E
             sub: 'per unit, before fixed costs',
           },
         ].map((item) => (
-          <Box key={item.label} sx={{ p: 1.5, borderRadius: 3, bgcolor: '#f6f9fa', border: '1px solid', borderColor: 'divider' }}>
+          <Box
+            key={item.label}
+            sx={{ p: 1.5, borderRadius: 2, bgcolor: 'background.default', border: '1px solid', borderColor: 'divider' }}
+          >
             <Typography
               variant="caption"
               color="text.secondary"
@@ -74,16 +78,13 @@ export function ScenarioProjectionCard({ costModelResult }: { costModelResult: E
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, width: 82, flex: 'none' }}>
               {scenario.label}
             </Typography>
-            <Box sx={{ flex: 1, height: 9, borderRadius: 99, bgcolor: '#ecf1f5', overflow: 'hidden' }}>
+            <Box sx={{ flex: 1, height: 9, borderRadius: 99, bgcolor: 'background.default', overflow: 'hidden' }}>
               <Box
                 sx={{
                   height: '100%',
                   borderRadius: 99,
                   width: `${Math.max(3, (Math.abs(scenario.profitMonthly) / maxAbsProfit) * 100)}%`,
-                  background:
-                    scenario.profitMonthly >= 0
-                      ? 'linear-gradient(90deg, #249edc, #249edc)'
-                      : 'linear-gradient(90deg, #b42318, #b42318)',
+                  background: scenario.profitMonthly >= 0 ? 'primary.main' : 'error.main',
                 }}
               />
             </Box>
@@ -118,7 +119,7 @@ export function ScenarioProjectionCard({ costModelResult }: { costModelResult: E
           </TableHead>
           <TableBody>
             {costModelResult.scenarios.map((scenario) => (
-              <TableRow key={scenario.key} sx={scenario.key === 'base' ? { bgcolor: '#eef7fc' } : undefined}>
+              <TableRow key={scenario.key} sx={scenario.key === 'base' ? { bgcolor: 'primary.light' } : undefined}>
                 <TableCell>
                   <Typography variant="body2" sx={{ fontWeight: 750 }}>
                     {scenario.label}
@@ -163,7 +164,7 @@ export function ScenarioProjectionCard({ costModelResult }: { costModelResult: E
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
         Break-even = monthly fixed costs {formatAmount(costModelResult.fixedCostsMonthlyTotal, { compact: true })} ÷ contribution
         margin {formatAmount(costModelResult.contributionMarginPerUnit)}/unit. Annual profit in the realistic scenario:{' '}
-        <strong>{baseScenario ? formatAmount(baseScenario.profitYearly, { compact: true }) : '—'}</strong>.
+        <Strong>{baseScenario ? formatAmount(baseScenario.profitYearly, { compact: true }) : '—'}</Strong>.
       </Typography>
     </Card>
   );

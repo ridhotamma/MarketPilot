@@ -1,16 +1,16 @@
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
-import { Alert, Box, Button, Card, Chip, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, Chip, Divider, Stack, Typography } from '@mui/material';
 import type { AnalysisReport, RiskSeverity } from '~/shared/types';
 import { formatNumber, truncate } from '~/shared/format';
+import { BulletList } from '~/web/components/ui/BulletList';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
-import { ScoreRing } from '~/web/components/ui/ScoreRing';
 import { SignalList } from '~/web/components/ui/SignalList';
+import { EmptyState } from '~/web/components/ui/StateViews';
 import type { ReportTab } from '~/web/features/reports/components/tabs-config';
+import { Strong } from '~/web/components/ui/Strong';
 
 const SEVERITY_COLOR: Record<RiskSeverity, 'error' | 'warning' | 'success'> = {
   high: 'error',
@@ -34,12 +34,11 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
           : 'default';
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <SectionHeading
-        eyebrow="Market trends & signals"
         title="What is happening"
         accent="in the market?"
-        subtitle={`Momentum is calculated from the number of relevant signals, how recent they are, source diversity, and matches with Google Trends (${research.regionCode}).`}
+        subtitle={`Momentum combines relevant signals, recency, source diversity, and Google Trends (${research.regionCode}) matches.`}
       />
 
       <Box
@@ -47,56 +46,47 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
       >
         <Card
           sx={{
-            p: 2.5,
+            p: 2.25,
             display: 'flex',
             alignItems: 'center',
-            gap: { xs: 2, sm: 2.5 },
+            gap: { xs: 2, sm: 3 },
             flexDirection: { xs: 'column', sm: 'row' },
           }}
         >
-          <Box sx={{ p: 1.25, borderRadius: '50%', bgcolor: '#11567f', flex: 'none', display: 'grid', placeItems: 'center' }}>
-            <ScoreRing value={trend.score} size={122} stroke={10} variant="dark" label="trend score" />
+          <Box sx={{ flexShrink: 0 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+              Trend score
+            </Typography>
+            <Typography sx={{ fontSize: '2.25rem', fontWeight: 650, lineHeight: 1.05, letterSpacing: '-0.04em' }}>
+              {trend.score}
+            </Typography>
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', mb: 1 }}>
               <Chip
                 size="small"
-                color={stageColor as any}
+                variant="outlined"
+                color={stageColor as 'success' | 'error' | 'warning' | 'default'}
                 icon={<TrendingUpRoundedIcon sx={{ fontSize: 14 }} />}
-                label={`Stage: ${trend.stage}`}
+                label={trend.stage}
               />
               <Chip size="small" variant="outlined" label={`Confidence: ${report.confidence}`} />
             </Stack>
-            <Typography
-              sx={{
-                fontFamily: "'Figtree Variable', Figtree, sans-serif",
-                fontSize: { xs: '1.15rem', sm: '1.3rem' },
-                lineHeight: 1.42,
-              }}
-            >
+            <Typography variant="body2" color="text.secondary">
               {trend.verdict || 'Trend analysis is not available.'}
             </Typography>
           </Box>
         </Card>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
           {[
-            { value: formatNumber(trend.momentum.signalCount), label: 'relevant signals' },
-            { value: formatNumber(trend.momentum.recent30dCount), label: 'published in last 30 days' },
-            { value: formatNumber(trend.momentum.sourceCount), label: 'distinct sources' },
-            { value: formatNumber(trend.momentum.matchedTrendCount), label: 'Google Trends matches' },
+            { value: formatNumber(trend.momentum.signalCount), label: 'signals' },
+            { value: formatNumber(trend.momentum.recent30dCount), label: 'last 30 days' },
+            { value: formatNumber(trend.momentum.sourceCount), label: 'sources' },
+            { value: formatNumber(trend.momentum.matchedTrendCount), label: 'trend matches' },
           ].map((stat) => (
             <Card key={stat.label} sx={{ p: 1.5 }}>
-              <Typography
-                sx={{
-                  fontFamily: "'Figtree Variable', Figtree, sans-serif",
-                  fontSize: '1.55rem',
-                  fontWeight: 800,
-                  lineHeight: 1.1,
-                }}
-              >
-                {stat.value}
-              </Typography>
+              <Typography sx={{ fontSize: '1.2rem', fontWeight: 600, lineHeight: 1.2 }}>{stat.value}</Typography>
               <Typography variant="caption" color="text.secondary">
                 {stat.label}
               </Typography>
@@ -107,18 +97,11 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
 
       {research.queryTerms.length > 0 ? (
         <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 750 }}>
-            Research queries:
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+            Queries:
           </Typography>
           {research.queryTerms.map((query) => (
-            <Chip
-              key={query}
-              size="small"
-              icon={<SearchRoundedIcon sx={{ fontSize: 13 }} />}
-              label={query}
-              variant="outlined"
-              sx={{ bgcolor: '#ffffff' }}
-            />
+            <Chip key={query} size="small" variant="outlined" label={query} />
           ))}
         </Stack>
       ) : null}
@@ -131,129 +114,88 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
           alignItems: 'start',
         }}
       >
-        <Card sx={{ p: 2.5 }}>
+        <Card sx={{ p: 2.25 }}>
           <Typography variant="h6">Trend drivers</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            Evidence behind the assessment — each item cites a signal or location observation.
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, mb: 1.25 }}>
+            Evidence behind the assessment — each item cites a signal or observation.
           </Typography>
           {trend.drivers.length === 0 ? (
             <Typography variant="body2" color="text.secondary">
               No trend drivers identified.
             </Typography>
           ) : (
-            <Stack spacing={1.5}>
+            <Stack divider={<Divider flexItem />} spacing={0}>
               {trend.drivers.map((driver, index) => (
-                <Stack
-                  key={index}
-                  direction="row"
-                  spacing={1.5}
-                  sx={{
-                    alignItems: 'flex-start',
-                    pb: index < trend.drivers.length - 1 ? 1.5 : 0,
-                    borderBottom: index < trend.drivers.length - 1 ? '1px dashed' : 'none',
-                    borderColor: 'divider',
-                  }}
-                >
-                  <Typography
-                    sx={{
-                      fontFamily: "'Figtree Variable', Figtree, sans-serif",
-                      fontSize: '1.2rem',
-                      fontWeight: 800,
-                      color: 'secondary.main',
-                      lineHeight: 1.1,
-                      width: 26,
-                      flex: 'none',
-                    }}
-                  >
-                    {String(index + 1).padStart(2, '0')}
+                <Box key={index} sx={{ py: 1.4 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.45 }}>
+                    {driver.title}
                   </Typography>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 750, lineHeight: 1.4 }}>
-                      {driver.title}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
-                      {driver.detail}
-                    </Typography>
-                    <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.75 }}>
-                      {driver.sourceIds.length > 0 ? (
-                        driver.sourceIds.map((id) => {
-                          const signal = signalById.get(id);
-                          if (!signal) return null;
-                          return (
-                            <Chip
-                              key={id}
-                              size="small"
-                              variant="outlined"
-                              color="primary"
-                              label={`${signal.sourceName} · ${signal.id}`}
-                              component="a"
-                              href={signal.url || undefined}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              clickable={Boolean(signal.url)}
-                              icon={<OpenInNewRoundedIcon sx={{ fontSize: 12 }} />}
-                              sx={{ height: 22, fontSize: '0.68rem' }}
-                            />
-                          );
-                        })
-                      ) : (
-                        <Typography variant="caption" color="text.secondary">
-                          Location observation / template benchmark
-                        </Typography>
-                      )}
-                    </Stack>
-                  </Box>
-                </Stack>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
+                    {driver.detail}
+                  </Typography>
+                  <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.75 }}>
+                    {driver.sourceIds.length > 0 ? (
+                      driver.sourceIds.map((id) => {
+                        const signal = signalById.get(id);
+                        if (!signal) return null;
+                        return (
+                          <Chip
+                            key={id}
+                            size="small"
+                            variant="outlined"
+                            component="a"
+                            href={signal.url || undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            clickable={Boolean(signal.url)}
+                            label={`${signal.sourceName} · ${signal.id}`}
+                            icon={<OpenInNewRoundedIcon sx={{ fontSize: 12 }} />}
+                          />
+                        );
+                      })
+                    ) : (
+                      <Typography variant="caption" color="text.secondary">
+                        Location observation / template benchmark
+                      </Typography>
+                    )}
+                  </Stack>
+                </Box>
               ))}
             </Stack>
           )}
         </Card>
 
         <Stack spacing={2}>
-          <Card sx={{ p: 2.5 }}>
-            <Typography variant="h6">Opportunities for you</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
-              Angles you can act on immediately.
-            </Typography>
-            <Stack spacing={1}>
-              {trend.opportunities.map((opportunity, index) => (
-                <Stack key={index} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                  <CheckCircleRoundedIcon sx={{ fontSize: 17, color: 'success.main', mt: 0.2 }} />
-                  <Typography variant="body2">{opportunity}</Typography>
-                </Stack>
-              ))}
-            </Stack>
+          <Card sx={{ p: 2.25 }}>
+            <Typography variant="h6">Opportunities</Typography>
+            <Box sx={{ mt: 1 }}>
+              <BulletList items={trend.opportunities} />
+            </Box>
           </Card>
-          <Card sx={{ p: 2.5 }}>
+          <Card sx={{ p: 2.25 }}>
             <Typography variant="h6">Risks to anticipate</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
-              Not to scare you — so your plan has a buffer.
-            </Typography>
-            <Stack spacing={1.25}>
+            <Stack spacing={1.25} sx={{ mt: 1 }}>
               {trend.risks.map((risk, index) => (
-                <Box
-                  key={index}
-                  sx={{ p: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: '#ffffff' }}
-                >
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 0.5 }}>
-                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                      <ShieldOutlinedIcon sx={{ fontSize: 17, color: 'secondary.dark' }} />
-                      <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                <Box key={index} sx={{ p: 1.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+                      <ShieldOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
                         {risk.title}
                       </Typography>
                     </Stack>
                     <Chip
                       size="small"
+                      variant="outlined"
                       color={SEVERITY_COLOR[risk.severity]}
                       label={SEVERITY_LABEL[risk.severity]}
-                      sx={{ height: 21, fontSize: '0.66rem' }}
                     />
                   </Stack>
                   <Typography variant="body2" color="text.secondary">
                     {risk.detail}
                   </Typography>
-                  <Typography variant="body2" sx={{ mt: 0.6, pt: 0.6, borderTop: '1px dashed', borderColor: 'divider' }}>
-                    <strong>Mitigation:</strong> {risk.mitigation}
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+                    <Strong>Mitigation:</Strong> {risk.mitigation}
                   </Typography>
                 </Box>
               ))}
@@ -262,62 +204,46 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
         </Stack>
       </Box>
 
-      <Card sx={{ p: 2.5 }}>
+      <Card sx={{ p: 2.25 }}>
         <Stack
           direction="row"
-          useFlexGap
-          sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}
+          sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 1.25 }}
         >
-          <Box>
-            <Typography variant="h6">Google Trends ({research.regionCode})</Typography>
-            <Typography variant="body2" color="text.secondary">
-              From the daily Google Trends RSS (geo={research.regionCode}). Topics matching this idea are marked green.
-            </Typography>
-          </Box>
+          <Typography variant="h6">Google Trends ({research.regionCode})</Typography>
           <Chip
             size="small"
             color={research.trendsStatus === 'ok' ? 'success' : 'warning'}
-            label={research.trendsStatus === 'ok' ? 'Google Trends OK' : 'Google Trends failed'}
+            label={research.trendsStatus === 'ok' ? 'Available' : 'Unavailable'}
             variant="outlined"
           />
         </Stack>
 
         {matchedTrends.length > 0 ? (
-          <Box sx={{ mb: 1.5 }}>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'block', mb: 0.75 }}
-            >
-              Matches with your idea
-            </Typography>
-            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
-              {matchedTrends.map((keyword) => (
-                <Chip
-                  key={keyword.keyword}
-                  size="small"
-                  color="primary"
-                  icon={<TrendingUpRoundedIcon sx={{ fontSize: 14 }} />}
-                  label={`${keyword.keyword}${keyword.approxTraffic ? ` · ${keyword.approxTraffic}` : ''}`}
-                />
-              ))}
-            </Stack>
-          </Box>
+          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', mb: 1.5 }}>
+            {matchedTrends.map((keyword) => (
+              <Chip
+                key={keyword.keyword}
+                size="small"
+                color="primary"
+                label={`${keyword.keyword}${keyword.approxTraffic ? ` · ${keyword.approxTraffic}` : ''}`}
+              />
+            ))}
+          </Stack>
         ) : (
-          <Alert severity="info" sx={{ mb: 1.5 }}>
-            No trending Google topic matched this idea today. That is normal for a local niche — news signals and location
-            observations remain the primary evidence.
-          </Alert>
+          <EmptyState
+            art="research-empty"
+            inline
+            compact
+            title="No matching trending topic today"
+            text="That is normal for a local niche. News signals and location observations remain the primary evidence."
+            sx={{ mb: 1.5 }}
+          />
         )}
 
         {generalTrends.length > 0 ? (
           <Box sx={{ mb: 1.5 }}>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'block', mb: 0.75 }}
-            >
-              General trends in {research.regionCode} right now (context)
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.6 }}>
+              General trends in {research.regionCode}
             </Typography>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
               {generalTrends.slice(0, 12).map((trendKeyword) => (
@@ -326,7 +252,6 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
                   size="small"
                   variant="outlined"
                   label={`${trendKeyword.keyword}${trendKeyword.approxTraffic ? ` · ${trendKeyword.approxTraffic}` : ''}`}
-                  sx={{ color: 'text.secondary' }}
                 />
               ))}
             </Stack>
@@ -335,12 +260,8 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
 
         {research.topKeywords.length > 0 ? (
           <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'block', mb: 0.75 }}
-            >
-              Keywords appearing most often in signals
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.6 }}>
+              Keywords in signals
             </Typography>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
               {research.topKeywords.map((keyword) => (
@@ -348,7 +269,7 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
                   key={keyword.word}
                   size="small"
                   label={`${keyword.word} ×${keyword.count}`}
-                  sx={{ bgcolor: '#ecf1f5', color: 'text.secondary' }}
+                  sx={{ bgcolor: 'background.default' }}
                 />
               ))}
             </Stack>
@@ -356,43 +277,53 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
         ) : null}
       </Card>
 
-      <Card sx={{ p: 2.5 }}>
-        <Stack
-          direction="row"
-          useFlexGap
-          sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}
-        >
+      <Card sx={{ p: 2.25 }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 1 }}>
           <Box>
             <Typography variant="h6">Top research signals</Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
               {research.signals.length > 0
-                ? `Showing ${Math.min(6, research.signals.length)} of ${research.signals.length} signals. Click a headline to open the original source.`
+                ? `Showing ${Math.min(6, research.signals.length)} of ${research.signals.length} signals.`
                 : 'No matching news signals were found during research.'}
             </Typography>
           </Box>
-          <Button size="small" variant="outlined" endIcon={<ArrowForwardRoundedIcon />} onClick={() => onNavigate('sources')}>
+          <Button
+            variant="text"
+            endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 15 }} />}
+            onClick={() => onNavigate('sources')}
+          >
             All signals & sources
           </Button>
         </Stack>
         {research.signals.length === 0 ? (
-          <Alert severity="warning">
-            News research found no sufficiently relevant articles. The trend analysis relies on location observations and
-            business-model benchmarks — treat the trend score as an early indication. You can add manual signals (links/text) and
-            analyze again. {research.notes[0] ?? ''}
-          </Alert>
+          <EmptyState
+            art="research-empty"
+            inline
+            compact
+            title="No news signals found"
+            text={
+              research.notes[0] ??
+              'The trend analysis relies on location observations and business-model benchmarks. Add manual signals and analyze again.'
+            }
+          />
         ) : (
           <>
             <SignalList signals={research.signals} limit={6} />
             {research.signals.length > 6 ? (
-              <Button size="small" onClick={() => onNavigate('sources')} endIcon={<ArrowForwardRoundedIcon />} sx={{ mt: 1 }}>
+              <Button
+                variant="text"
+                endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 15 }} />}
+                onClick={() => onNavigate('sources')}
+                sx={{ mt: 1 }}
+              >
                 View {research.signals.length - 6} more signals
               </Button>
             ) : null}
           </>
         )}
         {research.signals.length > 0 && research.signals[0]?.publishedAt ? (
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
-            Latest signal: {truncate(research.signals[0].title, 100)}
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            Latest: {truncate(research.signals[0].title, 100)}
           </Typography>
         ) : null}
       </Card>

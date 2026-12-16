@@ -44,10 +44,10 @@ export function PriceBandBar({ band, price, recommended }: { band?: PriceBand; p
   };
   return (
     <Box sx={{ position: 'relative', pt: 4, pb: 0.5, my: 0.5 }}>
-      <Box sx={{ position: 'relative', height: 36, borderRadius: 2.5, bgcolor: '#ecf1f5' }}>
-        {segment(band.budget, '#68bdf0', 'Budget')}
-        {segment(band.standard, '#249edc', 'Standard')}
-        {segment(band.premium, 'linear-gradient(90deg, #249edc, #11567f)', 'Premium')}
+      <Box sx={{ position: 'relative', height: 36, borderRadius: 2, bgcolor: 'background.default' }}>
+        {segment(band.budget, '#62aef0', 'Budget')}
+        {segment(band.standard, '#0075de', 'Standard')}
+        {segment(band.premium, '#005bab', 'Premium')}
         <Box
           sx={{
             position: 'absolute',
@@ -71,7 +71,6 @@ export function PriceBandBar({ band, price, recommended }: { band?: PriceBand; p
               fontSize: '0.64rem',
               fontWeight: 800,
               whiteSpace: 'nowrap',
-              boxShadow: '0 6px 12px -6px rgba(17,86,127,0.25)',
             }}
           >
             {formatAmount(price, { compact: true })}
@@ -82,7 +81,7 @@ export function PriceBandBar({ band, price, recommended }: { band?: PriceBand; p
               height: 0,
               borderLeft: '5px solid transparent',
               borderRight: '5px solid transparent',
-              borderTop: '6px solid #249edc',
+              borderTop: '6px solid #0075de',
             }}
           />
         </Box>

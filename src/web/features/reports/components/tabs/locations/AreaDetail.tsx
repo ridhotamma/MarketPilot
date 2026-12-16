@@ -27,7 +27,7 @@ export function AreaDetail({ selected, location }: AreaDetailProps) {
   ];
 
   return (
-    <Card sx={{ p: 2.5, borderColor: 'rgba(36,158,220,0.35)', background: 'linear-gradient(160deg, #ffffff, #f6f9fa)' }}>
+    <Card sx={{ p: 2.5 }}>
       <Stack
         direction="row"
         useFlexGap
@@ -74,7 +74,7 @@ export function AreaDetail({ selected, location }: AreaDetailProps) {
           <Typography variant="caption" color="text.secondary">
             total score
           </Typography>
-          <Chip size="small" color={tierColor(selected.tier)} label={selected.tier} />
+          <Chip size="small" variant="outlined" color={tierColor(selected.tier)} label={selected.tier} />
         </Stack>
       </Stack>
 
@@ -109,10 +109,10 @@ export function AreaDetail({ selected, location }: AreaDetailProps) {
                     sx={{
                       height: 7,
                       borderRadius: 99,
-                      bgcolor: 'rgba(36,158,220,0.12)',
+                      bgcolor: 'rgba(0,117,222,0.12)',
                       '& .MuiLinearProgress-bar': {
                         borderRadius: 99,
-                        bgcolor: value >= 65 ? 'primary.main' : value >= 50 ? 'warning.main' : 'secondary.main',
+                        bgcolor: value >= 50 ? 'primary.main' : 'grey.400',
                       },
                     }}
                   />
@@ -140,10 +140,7 @@ export function AreaDetail({ selected, location }: AreaDetailProps) {
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 0.9, mb: 2 }}>
             {facts.map((item) => (
-              <Box
-                key={item.label}
-                sx={{ p: 1.1, borderRadius: 2.5, border: '1px solid', borderColor: 'divider', bgcolor: '#ffffff' }}
-              >
+              <Box key={item.label} sx={{ p: 1.1, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                 <Typography
                   variant="caption"
                   color="text.secondary"

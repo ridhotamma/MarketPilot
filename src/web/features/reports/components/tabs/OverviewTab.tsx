@@ -1,14 +1,13 @@
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
-import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
-import { Alert, Box, Button, Card, Chip, LinearProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, Card, CardActionArea, LinearProgress, Stack, Typography } from '@mui/material';
 import type { AnalysisReport, EconomicsResult } from '~/shared/types';
 import { CHANNEL_LABELS } from '~/shared/types';
 import { formatAmount, formatNumber, formatPercent } from '~/shared/format';
+import { BulletList } from '~/web/components/ui/BulletList';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import type { ReportTab } from '~/web/features/reports/components/tabs-config';
+import { Strong } from '~/web/components/ui/Strong';
 
 interface OverviewTabProps {
   report: AnalysisReport;
@@ -20,21 +19,13 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
   const { result } = live;
   const baseScenario = result.scenarios.find((scenario) => scenario.key === 'base') ?? result.scenarios[1];
   const weekOne = report.validation.thirtyDayPlan.find((week) => week.week === 1) ?? report.validation.thirtyDayPlan[0];
-  const scoreRows: { label: string; value: number; weight: string; note: string; tone: string; tab: ReportTab }[] = [
-    {
-      label: 'Trend & signals',
-      value: report.scores.trend,
-      weight: '40%',
-      note: report.trend.stage,
-      tone: '#249edc',
-      tab: 'trends',
-    },
+  const scoreRows: { label: string; value: number; weight: string; note: string; tab: ReportTab }[] = [
+    { label: 'Trend & signals', value: report.scores.trend, weight: '40%', note: report.trend.stage, tab: 'trends' },
     {
       label: 'Location fit',
       value: report.scores.location,
       weight: '35%',
       note: report.location.top[0]?.name ?? '—',
-      tone: '#249edc',
       tab: 'locations',
     },
     {
@@ -42,7 +33,6 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
       value: report.scores.margin,
       weight: '25%',
       note: formatPercent(result.grossMarginPct),
-      tone: '#249edc',
       tab: 'pricing',
     },
   ];
@@ -53,11 +43,6 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
       label: 'Gross profit / unit',
       value: formatAmount(result.grossProfitPerUnit),
       sub: formatPercent(result.grossMarginPct),
-    },
-    {
-      label: 'Net profit / unit (after fees)',
-      value: formatAmount(result.netProfitPerUnit),
-      sub: formatPercent(result.netMarginPct),
     },
     {
       label: 'Break-even point',
@@ -76,15 +61,14 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
   ];
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <SectionHeading
-        eyebrow="Report overview"
         title="Opportunity"
         accent="at a glance."
-        subtitle="The opportunity score combines trend momentum (40%), the best location score (35%), and gross margin (25%). Every component is traceable in its tab."
+        subtitle="Trends 40% · Location 35% · Gross margin 25%. Each component is traceable in its tab."
         action={
           live.isEdited ? (
-            <Button size="small" startIcon={<RefreshRoundedIcon />} onClick={live.onReset}>
+            <Button variant="text" startIcon={<RefreshRoundedIcon sx={{ fontSize: 15 }} />} onClick={live.onReset}>
               Reset calculator
             </Button>
           ) : undefined
@@ -93,122 +77,63 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
 
       {report.warnings.length > 0 ? (
         <Alert severity="warning">
-          <Typography variant="body2" sx={{ fontWeight: 750 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.25 }}>
             Calculation notes
           </Typography>
-          <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25 }}>
-            {report.warnings.slice(0, 5).map((warning, index) => (
-              <li key={index}>
-                <Typography variant="body2">{warning}</Typography>
-              </li>
-            ))}
-          </Box>
+          <BulletList items={report.warnings.slice(0, 5)} />
         </Alert>
       ) : null}
 
       <Box
-        sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.12fr) minmax(0, 0.88fr)' }, gap: 2 }}
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.12fr) minmax(0, 0.88fr)' },
+          gap: 2,
+          alignItems: 'start',
+        }}
       >
-        <Card sx={{ p: 2.5 }}>
-          <Stack
-            direction="row"
-            useFlexGap
-            sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}
-          >
-            <Box>
-              <Typography variant="h6">Opportunity score breakdown</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Scores from 0–100 — higher means more attractive to test first.
-              </Typography>
-            </Box>
-            <Chip
-              size="small"
-              color={report.scores.overall >= 65 ? 'success' : report.scores.overall >= 55 ? 'warning' : 'default'}
-              label={`${report.scores.overall}/100 · ${report.scores.label}`}
-            />
-          </Stack>
-          <Stack spacing={0.75}>
+        <Card sx={{ p: 2.25 }}>
+          <Typography variant="h6">Score breakdown</Typography>
+          <Stack spacing={0.5} sx={{ mt: 1 }}>
             {scoreRows.map((row) => (
-              <Box
+              <ButtonBase
                 key={row.label}
-                component="button"
-                type="button"
                 onClick={() => onNavigate(row.tab)}
                 sx={{
                   width: '100%',
                   textAlign: 'left',
-                  p: 1.4,
-                  border: '1px solid transparent',
-                  borderRadius: 3,
-                  bgcolor: 'transparent',
-                  cursor: 'pointer',
-                  transition: 'all 140ms ease',
-                  '&:hover': { bgcolor: '#f6f9fa', borderColor: 'divider' },
+                  display: 'block',
+                  p: 1.25,
+                  borderRadius: 2,
+                  '&:hover': { bgcolor: 'background.default' },
                 }}
               >
                 <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.6 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
                     {row.label}{' '}
                     <Typography component="span" variant="caption" color="text.secondary">
-                      weight {row.weight}
+                      · weight {row.weight}
                     </Typography>
                   </Typography>
-                  <Typography
-                    sx={{
-                      fontFamily: "'Figtree Variable', Figtree, sans-serif",
-                      fontSize: '1.4rem',
-                      fontWeight: 800,
-                      color: 'primary.main',
-                    }}
-                  >
-                    {Math.round(row.value)}
-                  </Typography>
+                  <Typography sx={{ fontWeight: 600, fontSize: '1rem' }}>{Math.round(row.value)}</Typography>
                 </Stack>
-                <LinearProgress
-                  variant="determinate"
-                  value={Math.max(0, Math.min(100, row.value))}
-                  sx={{
-                    height: 7,
-                    borderRadius: 99,
-                    bgcolor: 'rgba(36,158,220,0.12)',
-                    '& .MuiLinearProgress-bar': { borderRadius: 99, bgcolor: row.tone },
-                  }}
-                />
-                <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 0.6 }}>
+                <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, row.value))} />
+                <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 0.5 }}>
                   <Typography variant="caption" color="text.secondary">
                     {row.note}
                   </Typography>
-                  <Typography variant="caption" color="secondary.dark" sx={{ fontWeight: 750 }}>
-                    Open →
+                  <Typography variant="caption" color="primary.main">
+                    Open
                   </Typography>
                 </Stack>
-              </Box>
+              </ButtonBase>
             ))}
           </Stack>
-          <Box sx={{ mt: 1.25, p: 1.25, borderRadius: 3, border: '1px dashed', borderColor: 'divider', bgcolor: '#f6f9fa' }}>
-            <Typography variant="caption" color="text.secondary">
-              <strong>Formula:</strong> 0.40 × trend ({report.scores.trend}) + 0.35 × location (
-              {report.scores.location.toFixed(1)}) + 0.25 × margin ({report.scores.margin}) ={' '}
-              <strong>{report.scores.overall}</strong>.
-            </Typography>
-          </Box>
         </Card>
 
-        <Card sx={{ p: 2.5, display: 'flex', flexDirection: 'column' }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 1 }}>
-            <Box>
-              <Typography variant="h6">Key numbers</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Update live when you edit the cost calculator.
-              </Typography>
-            </Box>
-            <Chip
-              size="small"
-              color={live.isEdited ? 'warning' : 'success'}
-              label={live.isEdited ? 'Edited' : 'Recommendation'}
-            />
-          </Stack>
-          <Stack sx={{ flex: 1, mb: 1.5 }}>
+        <Card sx={{ p: 2.25, display: 'flex', flexDirection: 'column' }}>
+          <Typography variant="h6">Key numbers</Typography>
+          <Stack sx={{ flex: 1, mt: 0.75, mb: 1 }}>
             {keyNumbers.map((item, index) => (
               <Stack
                 key={item.label}
@@ -217,8 +142,8 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
                   justifyContent: 'space-between',
                   alignItems: 'baseline',
                   gap: 2,
-                  py: 0.9,
-                  borderBottom: index < keyNumbers.length - 1 ? '1px dashed' : 'none',
+                  py: 0.85,
+                  borderBottom: index < keyNumbers.length - 1 ? '1px solid' : 'none',
                   borderColor: 'divider',
                 }}
               >
@@ -226,15 +151,7 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
                   {item.label}
                 </Typography>
                 <Box sx={{ textAlign: 'right' }}>
-                  <Typography
-                    sx={{
-                      fontFamily: "'Figtree Variable', Figtree, sans-serif",
-                      fontSize: '1.15rem',
-                      fontWeight: 800,
-                      color: item.negative ? 'error.main' : 'text.primary',
-                      lineHeight: 1.2,
-                    }}
-                  >
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: item.negative ? 'error.main' : 'text.primary' }}>
                     {item.value}
                   </Typography>
                   {item.sub ? (
@@ -246,8 +163,12 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
               </Stack>
             ))}
           </Stack>
-          <Button variant="outlined" startIcon={<LightbulbOutlinedIcon />} onClick={() => onNavigate('pricing')}>
-            Open cost & pricing calculator
+          <Button
+            variant="outlined"
+            endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 15 }} />}
+            onClick={() => onNavigate('pricing')}
+          >
+            Open cost & pricing
           </Button>
         </Card>
       </Box>
@@ -256,10 +177,10 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
         {[
           {
             tab: 'trends' as ReportTab,
-            kicker: `Trend · score ${report.trend.score}/100`,
+            kicker: `Trend score ${report.trend.score}/100`,
             title: report.trend.stage,
             text: report.trend.verdict,
-            action: 'Open trends & signals',
+            action: 'Open trends',
           },
           {
             tab: 'pricing' as ReportTab,
@@ -275,125 +196,72 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
             text: `Score ${report.location.top[0]?.score ?? 0}/100 · then ${report.location.top
               .slice(1)
               .map((row) => `${row.name} (${row.score})`)
-              .join(', ')}. Focus: ${report.location.focusLabel}.`,
+              .join(', ')}.`,
             action: 'Open locations',
           },
         ].map((card) => (
-          <Card
-            key={card.tab}
-            component="button"
-            type="button"
-            onClick={() => onNavigate(card.tab)}
-            sx={{
-              p: 2.25,
-              textAlign: 'left',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 0.75,
-              '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 20px 44px -30px rgba(4,33,48,0.16)' },
-              transition: 'all 160ms ease',
-            }}
-          >
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+          <Card key={card.tab} sx={{ minWidth: 0 }}>
+            <CardActionArea
+              onClick={() => onNavigate(card.tab)}
+              sx={{ p: 2.25, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
             >
-              {card.kicker}
-            </Typography>
-            <Typography variant="h4" sx={{ fontSize: '1.45rem' }}>
-              {card.title}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-              {card.text}
-            </Typography>
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'primary.main', mt: 0.5 }}>
-              <Typography variant="body2" sx={{ fontWeight: 750 }}>
+              <Typography variant="caption" color="text.secondary">
+                {card.kicker}
+              </Typography>
+              <Typography variant="h6" sx={{ mt: 0.4, fontSize: '1rem' }}>
+                {card.title}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, flex: 1 }}>
+                {card.text}
+              </Typography>
+              <Typography variant="body2" color="primary.main" sx={{ mt: 1.25, fontWeight: 500 }}>
                 {card.action}
               </Typography>
-              <ArrowForwardRoundedIcon sx={{ fontSize: 15 }} />
-            </Stack>
+            </CardActionArea>
           </Card>
         ))}
       </Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-        <Card sx={{ p: 2.5 }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 1.25 }}>
+        <Card sx={{ p: 2.25 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 1 }}>
             <Box>
               <Typography variant="h6">Start here — week one</Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                 {weekOne?.focus ?? 'Validate the offer, price, and demand.'}
               </Typography>
             </Box>
-            <Button size="small" endIcon={<ArrowForwardRoundedIcon />} onClick={() => onNavigate('action')}>
+            <Button variant="text" onClick={() => onNavigate('action')}>
               Full plan
             </Button>
           </Stack>
           {weekOne ? (
             <>
-              <Stack spacing={0.9}>
-                {weekOne.tasks.map((task, index) => (
-                  <Stack key={index} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                    <CheckCircleRoundedIcon sx={{ fontSize: 17, color: 'success.main', mt: 0.2 }} />
-                    <Typography variant="body2">{task}</Typography>
-                  </Stack>
-                ))}
-              </Stack>
-              <Box
-                sx={{
-                  mt: 1.5,
-                  p: 1.25,
-                  borderRadius: 3,
-                  bgcolor: '#eef7fc',
-                  border: '1px solid rgba(36,158,220,0.2)',
-                  display: 'flex',
-                  gap: 1,
-                  alignItems: 'flex-start',
-                }}
-              >
-                <FlagOutlinedIcon sx={{ fontSize: 16, color: 'primary.main', mt: 0.2 }} />
-                <Typography variant="body2" color="primary.dark">
-                  <strong>Week-one deliverable:</strong> {weekOne.deliverable}
-                </Typography>
-              </Box>
+              <BulletList items={weekOne.tasks} />
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
+                <Strong>Deliverable:</Strong> {weekOne.deliverable}
+              </Typography>
             </>
           ) : null}
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
             Channels: {report.brief.channels.map((channel) => CHANNEL_LABELS[channel]).join(' · ')}
           </Typography>
         </Card>
 
-        <Card sx={{ p: 2.5 }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 1.25 }}>
+        <Card sx={{ p: 2.25 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 1 }}>
             <Box>
               <Typography variant="h6">Data quality & limits</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Confidence: <strong>{report.confidence}</strong> · {report.research.signals.length} signals ·{' '}
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                Confidence: <Strong>{report.confidence}</Strong> · {report.research.signals.length} signals ·{' '}
                 {report.research.momentum.sourceCount} sources
               </Typography>
             </Box>
-            <Chip
-              size="small"
-              icon={report.ai.status === 'ai' ? undefined : <LightbulbOutlinedIcon sx={{ fontSize: 14 }} />}
-              label={report.ai.status === 'ai' ? 'AI + calculator' : 'Local engine'}
-              color={report.ai.status === 'ai' ? 'primary' : 'default'}
-              variant="outlined"
-            />
+            <Button variant="text" onClick={() => onNavigate('sources')}>
+              Sources
+            </Button>
           </Stack>
-          <Box component="ul" sx={{ m: 0, pl: 2.25, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-            {report.dataGaps.slice(0, 5).map((gap, index) => (
-              <li key={index}>
-                <Typography variant="body2" color="text.secondary">
-                  {gap}
-                </Typography>
-              </li>
-            ))}
-          </Box>
-          <Button size="small" endIcon={<ArrowForwardRoundedIcon />} onClick={() => onNavigate('sources')} sx={{ mt: 1.25 }}>
-            Sources & methodology
-          </Button>
+          <BulletList items={report.dataGaps.slice(0, 5)} />
         </Card>
       </Box>
     </Box>

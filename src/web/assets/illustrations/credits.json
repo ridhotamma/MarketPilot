@@ -1,0 +1,22 @@
+{
+  "empty": {
+    "id": 3947908,
+    "user": "manfredsteger",
+    "page": "https://pixabay.com/vectors/break-hammock-time-out-leisure-time-3947908/"
+  },
+  "research-empty": {
+    "id": 3702057,
+    "user": "manfredsteger",
+    "page": "https://pixabay.com/vectors/pixel-cells-pixel-coffee-3702057/"
+  },
+  "error": {
+    "id": 3974187,
+    "user": "manfredsteger",
+    "page": "https://pixabay.com/vectors/pixel-cells-problem-technology-3974187/"
+  },
+  "notfound": {
+    "id": 6230202,
+    "user": "manfredsteger",
+    "page": "https://pixabay.com/vectors/pixel-cells-emotion-sad-tear-6230202/"
+  }
+}

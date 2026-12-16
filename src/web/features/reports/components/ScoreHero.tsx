@@ -1,9 +1,7 @@
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
-import { Box, Card, Chip, Typography } from '@mui/material';
+import { Box, Button, Card, Typography } from '@mui/material';
 import type { AnalysisReport, EconomicsResult } from '~/shared/types';
 import { formatAmount, formatPercent } from '~/shared/format';
-import { displayFont } from '~/web/app/theme';
-import { ScoreRing } from '~/web/components/ui/ScoreRing';
 
 interface ScoreHeroProps {
   report: AnalysisReport;
@@ -12,97 +10,79 @@ interface ScoreHeroProps {
   onReset: () => void;
 }
 
-/** Compact dashboard summary card for the opportunity score and live unit economics. */
+/** Quiet summary strip: score, short narrative, and four key metrics. */
 export function ScoreHero({ report, result, isEdited, onReset }: ScoreHeroProps) {
-  const baseScenario = result.scenarios.find((scenario) => scenario.key === 'base') ?? result.scenarios[1];
   const topArea = report.location.top[0];
   const metrics = [
     { label: 'Selling price', value: formatAmount(result.sellingPrice) },
     { label: 'Direct cost / unit', value: formatAmount(result.directCostPerUnit) },
     { label: 'Gross margin', value: formatPercent(result.grossMarginPct) },
-    {
-      label: 'Net profit / month',
-      value: baseScenario ? formatAmount(baseScenario.profitMonthly, { compact: true }) : '—',
-      negative: (baseScenario?.profitMonthly ?? 0) < 0,
-    },
-    { label: 'Top area', value: topArea ? `${topArea.name} · ${topArea.score}` : '—' },
+    { label: 'Top area', value: topArea?.name ?? '—' },
   ];
 
   return (
-    <Card sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3 }}>
+    <Card sx={{ p: { xs: 2.25, sm: 2.75 } }}>
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'auto minmax(0, 1fr) minmax(230px, 290px)' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'auto minmax(0, 1fr) auto' },
           gap: { xs: 2, md: 3 },
           alignItems: 'center',
         }}
       >
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-          <ScoreRing value={report.scores.overall} size={104} stroke={10} variant="light" label="score" />
-          <Box sx={{ textAlign: { xs: 'left', md: 'center' }, minWidth: 0 }}>
-            <Typography
-              sx={{ fontFamily: displayFont, fontWeight: 800, fontSize: '0.82rem', color: 'primary.main', lineHeight: 1.25 }}
-            >
-              {report.scores.label}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+          <Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
               Opportunity score
+            </Typography>
+            <Typography sx={{ fontSize: '2.25rem', fontWeight: 650, lineHeight: 1.05, letterSpacing: '-0.04em' }}>
+              {report.scores.overall}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {report.scores.label}
             </Typography>
           </Box>
         </Box>
 
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.4, fontSize: '0.6rem' }}>
-            Summary
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.82rem', lineHeight: 1.55 }}>
-            {report.executiveSummary}
-          </Typography>
-          {isEdited ? (
-            <Chip
-              size="small"
-              icon={<RefreshRoundedIcon sx={{ fontSize: 13 }} />}
-              label="Edited · reset"
-              onClick={onReset}
-              sx={{ mt: 1 }}
-            />
-          ) : null}
-        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: '72ch' }}>
+          {report.executiveSummary}
+        </Typography>
 
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'minmax(0, 1fr)' },
-            gap: { xs: 1.25, md: 0.75 },
+            gridTemplateColumns: 'repeat(2, minmax(100px, auto))',
+            columnGap: 2.5,
+            rowGap: 1.25,
             pl: { md: 2.5 },
             borderLeft: { md: '1px solid' },
             borderColor: 'divider',
-            pt: { xs: 1.5, md: 0 },
-            borderTop: { xs: '1px solid', md: 'none' },
-            minWidth: 0,
           }}
         >
           {metrics.map((metric) => (
-            <Box key={metric.label} sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.62rem', lineHeight: 1.25 }}>
+            <Box key={metric.label} sx={{ minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 {metric.label}
               </Typography>
-              <Typography
-                sx={{
-                  fontFamily: displayFont,
-                  fontWeight: 700,
-                  fontSize: '0.8rem',
-                  color: metric.negative ? 'error.main' : 'text.primary',
-                  overflowWrap: 'anywhere',
-                }}
-              >
+              <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
                 {metric.value}
               </Typography>
             </Box>
           ))}
         </Box>
       </Box>
+
+      {isEdited ? (
+        <Button
+          variant="text"
+          size="small"
+          startIcon={<RefreshRoundedIcon sx={{ fontSize: 15 }} />}
+          onClick={onReset}
+          sx={{ mt: 1.25, ml: -0.75, color: 'text.secondary' }}
+        >
+          Edited · reset to report recommendation
+        </Button>
+      ) : null}
     </Card>
   );
 }

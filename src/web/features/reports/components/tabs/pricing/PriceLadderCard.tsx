@@ -1,6 +1,7 @@
 import { Button, Card, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { CostModelInput, EconomicsResult } from '~/shared/types';
 import { formatAmount } from '~/shared/format';
+import { Strong } from '~/web/components/ui/Strong';
 
 interface PriceLadderCardProps {
   costModelInput: CostModelInput;
@@ -31,9 +32,9 @@ export function PriceLadderCard({ costModelInput, costModelResult, onChange }: P
             {costModelResult.priceLadder.map((row) => {
               const active = activeLadder?.marginPct === row.marginPct;
               return (
-                <TableRow key={row.marginPct} sx={active ? { bgcolor: '#eef7fc' } : undefined}>
+                <TableRow key={row.marginPct} sx={active ? { bgcolor: 'primary.light' } : undefined}>
                   <TableCell>
-                    <strong>{row.marginPct}%</strong>{' '}
+                    <Strong>{row.marginPct}%</Strong>{' '}
                     {active ? (
                       <Chip size="small" color="success" label="Active" sx={{ ml: 0.5, height: 20, fontSize: '0.65rem' }} />
                     ) : null}

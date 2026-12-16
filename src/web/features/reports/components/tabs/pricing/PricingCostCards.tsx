@@ -65,7 +65,7 @@ export function PricingCostCards({ costModelInput, costModelResult, onChange }: 
             max={90}
           />
           <NumberInput
-            label="Channel & platform fees"
+            label="Channel fees"
             value={costModelInput.platformFeePct}
             onChange={(value) => update({ platformFeePct: value })}
             suffix="%"

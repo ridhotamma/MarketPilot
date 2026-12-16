@@ -1,6 +1,5 @@
 import { Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
-import { displayFont } from '~/web/app/theme';
 
 interface SectionHeadingProps {
   eyebrow?: string;
@@ -12,35 +11,30 @@ interface SectionHeadingProps {
   size?: 'md' | 'lg';
 }
 
-/** Compact dashboard section heading with an optional blue secondary phrase. */
-export function SectionHeading({ eyebrow, title, accent, subtitle, action, align = 'left' }: SectionHeadingProps) {
+/** Compact section title and optional supporting copy. */
+export function SectionHeading(props: SectionHeadingProps) {
+  const { title, accent, subtitle, action, align = 'left' } = props;
   const centered = align === 'center';
   return (
     <Box
       sx={{
         display: 'flex',
-        alignItems: { xs: 'flex-start', sm: centered ? 'center' : 'flex-end' },
+        alignItems: { xs: 'flex-start', sm: centered ? 'center' : 'center' },
         justifyContent: 'space-between',
         flexDirection: { xs: 'column', sm: centered ? 'column' : 'row' },
         textAlign: centered ? 'center' : 'left',
         gap: 1.5,
         flexWrap: 'wrap',
-        mb: 0.25,
+        mb: 0.5,
       }}
     >
-      <Box sx={{ maxWidth: centered ? 620 : 780, mx: centered ? 'auto' : 0, minWidth: 0 }}>
-        {eyebrow ? (
-          <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontSize: '0.65rem' }}>
-            {eyebrow}
-          </Typography>
-        ) : null}
+      <Box sx={{ maxWidth: centered ? 620 : 760, mx: centered ? 'auto' : 0, minWidth: 0 }}>
         <Typography
           component="h2"
           sx={{
-            fontFamily: displayFont,
-            fontWeight: 800,
-            fontSize: { xs: '1.2rem', md: '1.35rem' },
-            lineHeight: 1.25,
+            fontWeight: 600,
+            fontSize: { xs: '1.08rem', md: '1.18rem' },
+            lineHeight: 1.3,
             letterSpacing: '-0.015em',
             color: 'text.primary',
           }}
@@ -56,7 +50,7 @@ export function SectionHeading({ eyebrow, title, accent, subtitle, action, align
           ) : null}
         </Typography>
         {subtitle ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: '72ch', fontSize: '0.82rem' }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: '72ch' }}>
             {subtitle}
           </Typography>
         ) : null}

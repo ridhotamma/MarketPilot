@@ -18,11 +18,12 @@ import {
 } from '@mui/material';
 import type { AnalysisReport } from '~/shared/types';
 import { formatAmount } from '~/shared/format';
+import { BulletList } from '~/web/components/ui/BulletList';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
+import { Strong } from '~/web/components/ui/Strong';
 
 export function ActionTab({ report }: { report: AnalysisReport }) {
   const { validation, financialNotes, dataGaps } = report;
-  const weekColors = ['#249edc', '#249edc', '#666666', '#11567f'];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
@@ -50,7 +51,6 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
                 borderRadius: 3,
                 border: '1px solid',
                 borderColor: 'divider',
-                bgcolor: '#ffffff',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 0.9,
@@ -84,9 +84,17 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
               <Typography variant="h4" sx={{ fontSize: '1.25rem' }}>
                 {experiment.title}
               </Typography>
-              <Box sx={{ p: 1.25, borderRadius: 2.5, bgcolor: '#f6f9fa', borderLeft: '3px solid #249edc' }}>
+              <Box
+                sx={{
+                  p: 1.25,
+                  borderRadius: 2,
+                  bgcolor: 'background.default',
+                  borderLeft: '3px solid',
+                  borderColor: 'primary.main',
+                }}
+              >
                 <Typography variant="body2" color="text.primary">
-                  <strong>Hypothesis:</strong> {experiment.hypothesis}
+                  <Strong>Hypothesis:</Strong> {experiment.hypothesis}
                 </Typography>
               </Box>
               <Typography variant="body2" color="text.secondary">
@@ -99,7 +107,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
               >
                 <CheckCircleRoundedIcon sx={{ fontSize: 16, color: 'success.main', mt: 0.25 }} />
                 <Typography variant="body2" color="primary.dark">
-                  <strong>Success criteria:</strong> {experiment.successCriteria}
+                  <Strong>Success criteria:</Strong> {experiment.successCriteria}
                 </Typography>
               </Stack>
             </Box>
@@ -122,7 +130,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
             gap: 1.5,
           }}
         >
-          {validation.thirtyDayPlan.map((week, index) => (
+          {validation.thirtyDayPlan.map((week) => (
             <Box
               key={week.week}
               sx={{
@@ -130,25 +138,12 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
                 borderRadius: 3,
                 border: '1px solid',
                 borderColor: 'divider',
-                bgcolor: '#ffffff',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 1,
               }}
             >
-              <Chip
-                size="small"
-                label={`Week ${week.week}`}
-                sx={{
-                  bgcolor: weekColors[index % weekColors.length],
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  alignSelf: 'flex-start',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  fontSize: '0.66rem',
-                }}
-              />
+              <Chip size="small" label={`Week ${week.week}`} sx={{ alignSelf: 'flex-start', bgcolor: 'background.default' }} />
               <Typography variant="h4" sx={{ fontSize: '1.2rem', lineHeight: 1.25 }}>
                 {week.focus}
               </Typography>
@@ -161,8 +156,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
                         height: 13,
                         borderRadius: '4px',
                         border: '1.5px solid',
-                        borderColor: 'rgba(23,37,30,0.25)',
-                        bgcolor: '#ffffff',
+                        borderColor: 'divider',
                         mt: 0.35,
                         flex: 'none',
                       }}
@@ -180,7 +174,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
               >
                 <FlagOutlinedIcon sx={{ fontSize: 15, color: 'secondary.main', mt: 0.25 }} />
                 <Typography variant="caption" color="primary.dark">
-                  <strong>Deliverable:</strong> {week.deliverable}
+                  <Strong>Deliverable:</Strong> {week.deliverable}
                 </Typography>
               </Stack>
             </Box>
@@ -215,7 +209,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
                       size="small"
                       label={kpi.target}
                       sx={{
-                        bgcolor: '#eef7fc',
+                        bgcolor: 'primary.light',
                         color: 'primary.main',
                         height: 'auto',
                         py: 0.4,
@@ -236,50 +230,28 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
       </Card>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-        <Card sx={{ p: 2.5 }}>
+        <Card sx={{ p: 2.25 }}>
           <Typography variant="h6">Financial assumptions</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, mb: 1 }}>
             The basis behind the numbers in this report.
           </Typography>
-          <Box component="ul" sx={{ m: 0, pl: 2.25, display: 'flex', flexDirection: 'column', gap: 0.7 }}>
-            {financialNotes.assumptions.map((assumption, index) => (
-              <li key={index}>
-                <Typography variant="body2" color="text.secondary">
-                  {assumption}
-                </Typography>
-              </li>
-            ))}
-          </Box>
+          <BulletList items={financialNotes.assumptions} />
         </Card>
-        <Card sx={{ p: 2.5 }}>
+        <Card sx={{ p: 2.25 }}>
           <Typography variant="h6">Financial risks</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, mb: 1 }}>
             The most common ways early-stage businesses leak money.
           </Typography>
-          <Box component="ul" sx={{ m: 0, pl: 2.25, display: 'flex', flexDirection: 'column', gap: 0.7 }}>
-            {financialNotes.risks.map((risk, index) => (
-              <li key={index}>
-                <Typography variant="body2" color="text.secondary">
-                  {risk}
-                </Typography>
-              </li>
-            ))}
-          </Box>
+          <BulletList items={financialNotes.risks} />
         </Card>
       </Box>
 
       {dataGaps.length > 0 ? (
         <Alert severity="info">
-          <Typography variant="body2" sx={{ fontWeight: 750 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.25 }}>
             Data you still need to collect yourself
           </Typography>
-          <Box component="ul" sx={{ m: 0, mt: 0.4, pl: 2.25 }}>
-            {dataGaps.map((gap, index) => (
-              <li key={index}>
-                <Typography variant="body2">{gap}</Typography>
-              </li>
-            ))}
-          </Box>
+          <BulletList items={dataGaps} />
         </Alert>
       ) : null}
     </Box>

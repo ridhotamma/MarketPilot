@@ -3,6 +3,7 @@ import { Accordion, AccordionDetails, AccordionSummary, Box, LinearProgress, Sta
 import type { LocationResult } from '~/shared/types';
 import { clamp } from '~/shared/format';
 import { COMPONENT_LABELS } from '~/shared/location';
+import { BulletList } from '~/web/components/ui/BulletList';
 
 export function LocationMethodology({ location }: { location: LocationResult }) {
   return (
@@ -44,34 +45,20 @@ export function LocationMethodology({ location }: { location: LocationResult }) 
                   height: 6,
                   borderRadius: 99,
                   mt: 0.4,
-                  bgcolor: 'rgba(36,158,220,0.12)',
+                  bgcolor: 'rgba(0,117,222,0.12)',
                   '& .MuiLinearProgress-bar': { borderRadius: 99 },
                 }}
               />
             </Box>
           ))}
         </Box>
-        <Box component="ul" sx={{ m: 0, pl: 2.25, display: 'flex', flexDirection: 'column', gap: 0.6 }}>
-          {location.dataNotes.map((note, index) => (
-            <li key={index}>
-              <Typography variant="body2" color="text.secondary">
-                {note}
-              </Typography>
-            </li>
-          ))}
-          <li>
-            <Typography variant="body2" color="text.secondary">
-              Tiers use score thresholds: ≥70 Top pick, ≥60 Strong option, ≥50 Worth exploring, otherwise Backup. The top three
-              areas are highlighted in the cards above.
-            </Typography>
-          </li>
-          <li>
-            <Typography variant="body2" color="text.secondary">
-              This score is a decision aid, not a guarantee. Always validate foot traffic, rent, access, and local regulations on
-              site before signing a lease.
-            </Typography>
-          </li>
-        </Box>
+        <BulletList
+          items={[
+            ...location.dataNotes,
+            'Tiers use score thresholds: ≥70 Top pick, ≥60 Strong option, ≥50 Worth exploring, otherwise Backup. The top three areas are highlighted in the cards above.',
+            'This score is a decision aid, not a guarantee. Validate foot traffic, rent, access, and local regulations on site before signing a lease.',
+          ]}
+        />
       </AccordionDetails>
     </Accordion>
   );

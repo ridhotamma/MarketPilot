@@ -3,6 +3,7 @@ import type { AnalysisReport, CategoryOption, CostModelInput, EconomicsResult } 
 import { formatAmount } from '~/shared/format';
 import { NumberInput } from '~/web/components/ui/NumberInput';
 import { PriceBandBar } from '~/web/features/reports/components/tabs/pricing/PriceBandBar';
+import { Strong } from '~/web/components/ui/Strong';
 
 interface PriceRecommendationCardProps {
   pricing: AnalysisReport['pricing'];
@@ -21,7 +22,7 @@ export function PriceRecommendationCard({
 }: PriceRecommendationCardProps) {
   const update = (patch: Partial<CostModelInput>) => onChange({ ...costModelInput, ...patch });
   return (
-    <Card sx={{ p: 2.5, borderColor: 'rgba(36,158,220,0.4)', background: 'linear-gradient(170deg, #ffffff, #f6f9fa)' }}>
+    <Card sx={{ p: 2.5 }}>
       <Stack
         direction="row"
         useFlexGap
@@ -39,10 +40,10 @@ export function PriceRecommendationCard({
         <Typography
           sx={{
             fontFamily: "'Figtree Variable', Figtree, sans-serif",
-            fontSize: { xs: '2.3rem', md: '2.7rem' },
-            fontWeight: 800,
+            fontSize: { xs: '1.75rem', md: '2rem' },
+            fontWeight: 600,
             letterSpacing: '-0.025em',
-            color: '#11567f',
+            color: 'text.primary',
             lineHeight: 1,
           }}
         >
@@ -53,17 +54,15 @@ export function PriceRecommendationCard({
         </Typography>
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-        Standard market band: <strong>{formatAmount(pricing.priceMin)}</strong> –{' '}
-        <strong>{formatAmount(pricing.priceMax)}</strong>
+        Standard market band: <Strong>{formatAmount(pricing.priceMin)}</Strong> –{' '}
+        <Strong>{formatAmount(pricing.priceMax)}</Strong>
         {pricing.psychologicalPrice && pricing.psychologicalPrice !== pricing.recommendedPrice
           ? ` · psychological price ${formatAmount(pricing.psychologicalPrice)}`
           : ''}
       </Typography>
       <PriceBandBar band={categoryConfig?.priceBand} price={costModelInput.sellingPrice} recommended={pricing.recommendedPrice} />
 
-      <Box
-        sx={{ p: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: 'rgba(255,255,255,0.7)', mt: 1.25 }}
-      >
+      <Box sx={{ p: 1.5, borderRadius: 2, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', mt: 1.25 }}>
         <NumberInput
           label="Active selling price"
           value={costModelInput.sellingPrice}
@@ -119,7 +118,7 @@ export function PriceRecommendationCard({
                 size="small"
                 label={idea}
                 sx={{
-                  bgcolor: '#ecf1f5',
+                  bgcolor: 'background.default',
                   color: 'text.secondary',
                   height: 'auto',
                   py: 0.4,

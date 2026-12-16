@@ -1,11 +1,7 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import {
   Accordion,
   AccordionDetails,
@@ -14,7 +10,6 @@ import {
   Box,
   Button,
   Card,
-  Chip,
   FormControlLabel,
   IconButton,
   InputAdornment,
@@ -29,10 +24,8 @@ import { useMemo, useRef, useState } from 'react';
 import type { AppConfig } from '~/shared/types';
 import { CHANNEL_LABELS, CHANNELS, type Channel, type IdeaBrief, type ManualSignalInput } from '~/shared/types';
 import { detectTemplate } from '~/shared/data/templates';
-import { tokens } from '~/web/app/theme';
 import { NumberInput } from '~/web/components/ui/NumberInput';
 
-const BUDGET_PRESETS = [1_000, 5_000, 10_000, 25_000, 50_000];
 const DEFAULT_BUDGET = 10_000;
 
 interface IdeaFormProps {
@@ -65,22 +58,11 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
   const ideaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const detectedTemplate = useMemo(() => detectTemplate(idea || ''), [idea]);
-  const categoryLabel =
-    categoryId === 'auto'
-      ? detectedTemplate.label
-      : (config.categories.find((category) => category.id === categoryId)?.label ?? detectedTemplate.label);
 
   const toggleChannel = (channel: Channel) => {
     setChannels((previous) =>
       previous.includes(channel) ? previous.filter((item) => item !== channel) : [...previous, channel],
     );
-  };
-
-  const applyExample = (example: AppConfig['examples'][number]) => {
-    setIdea(example.idea);
-    setCategoryId(example.categoryId);
-    setError(null);
-    requestAnimationFrame(() => ideaRef.current?.focus());
   };
 
   const submit = (event: React.FormEvent) => {
@@ -132,41 +114,14 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
   };
 
   return (
-    <Card
-      component="form"
-      onSubmit={submit}
-      noValidate
-      sx={{ p: { xs: 2, sm: 2.75 }, borderRadius: 3, bgcolor: 'background.paper', minWidth: 0 }}
-    >
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: 2 }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography
-            component="h2"
-            sx={{ fontFamily: "'Figtree Variable', Figtree, sans-serif", fontWeight: 800, fontSize: '1.05rem', lineHeight: 1.25 }}
-          >
-            Analyze an idea
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem' }}>
-            Add a few details, then run research.
-          </Typography>
-        </Box>
-        <Chip
-          size="small"
-          icon={<AutoAwesomeRoundedIcon sx={{ fontSize: 13 }} />}
-          label={config.env.autoProviderId ? 'AI ready' : 'No key needed'}
-          variant="outlined"
-          color={config.env.autoProviderId ? 'primary' : 'default'}
-          sx={{ flex: 'none' }}
-        />
-      </Stack>
-
-      <Stack spacing={1.75}>
+    <Card component="form" onSubmit={submit} noValidate sx={{ p: { xs: 2.25, sm: 3 } }}>
+      <Stack spacing={2}>
         <TextField
           id="idea"
           label="Business idea"
           placeholder="e.g. Launch a subscription meal-prep service for busy professionals"
           multiline
-          minRows={2}
+          minRows={3}
           value={idea}
           inputRef={ideaRef}
           slotProps={{ htmlInput: { maxLength: 400 }, inputLabel: { shrink: true } }}
@@ -174,40 +129,13 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
             setIdea(event.target.value);
             if (error) setError(null);
           }}
-          helperText={
-            <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-              <span>Specific offers, prices, or buyers improve the result.</span>
-              <span>{idea.length}/400</span>
-            </Box>
-          }
+          helperText={`${idea.length}/400`}
         />
 
-        <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem', mr: 0.5 }}>
-            Examples
-          </Typography>
-          {config.examples.slice(0, 4).map((example) => (
-            <Chip
-              key={example.categoryId}
-              label={example.label}
-              size="small"
-              variant="outlined"
-              onClick={() => applyExample(example)}
-              sx={{ bgcolor: tokens.surfaceSoft, '&:hover': { bgcolor: 'primary.light', borderColor: 'primary.main' } }}
-            />
-          ))}
-        </Stack>
-
         <Box
-          sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 1.5 }}
+          sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 1.75 }}
         >
-          <TextField
-            select
-            label="Business model"
-            value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
-            helperText={`Detected: ${categoryLabel}`}
-          >
+          <TextField select label="Business model" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <MenuItem value="auto">Auto-detect</MenuItem>
             {config.categories.map((category) => (
               <MenuItem key={category.id} value={category.id}>
@@ -217,132 +145,100 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
           </TextField>
           <TextField
             label="Location"
-            placeholder="City, region, or market area"
+            placeholder="City, region, or market"
             value={location}
             onChange={(event) => {
               setLocation(event.target.value);
               if (error) setError(null);
             }}
-            helperText="Free text — works for any city or market."
             slotProps={{ htmlInput: { maxLength: 120 } }}
           />
+        </Box>
+
+        <Box>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
+            Sales channels
+          </Typography>
+          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            {CHANNELS.map((channel) => (
+              <ToggleButton
+                key={channel}
+                value={channel}
+                selected={channels.includes(channel)}
+                onClick={() => toggleChannel(channel)}
+              >
+                {CHANNEL_LABELS[channel]}
+              </ToggleButton>
+            ))}
+          </Stack>
         </Box>
 
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(120px, 0.35fr) minmax(0, 1fr)' },
-            gap: 1.5,
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' },
+            gap: 1.75,
+            maxWidth: { sm: 420 },
           }}
         >
-          <TextField
-            label="Region code"
-            value={regionCode}
-            onChange={(event) =>
-              setRegionCode(
-                event.target.value
-                  .toUpperCase()
-                  .replace(/[^A-Z]/g, '')
-                  .slice(0, 2),
-              )
-            }
-            helperText="ISO country code for news & trends"
-            slotProps={{ htmlInput: { maxLength: 2, spellCheck: false } }}
-          />
-          <TextField
-            label="Areas to compare (optional)"
-            placeholder="Downtown, North Side, Riverside"
-            value={areasText}
-            onChange={(event) => setAreasText(event.target.value)}
-            helperText="Comma-separated candidate areas; defaults to the location"
-          />
+          <NumberInput label="Starting budget" value={budget} onChange={setBudget} max={1_000_000_000} />
         </Box>
 
-        <Box>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75, fontWeight: 700 }}>
-            Sales channels
-          </Typography>
-          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            {CHANNELS.map((channel) => {
-              const selected = channels.includes(channel);
-              return (
-                <ToggleButton
-                  key={channel}
-                  value={channel}
-                  selected={selected}
-                  onClick={() => toggleChannel(channel)}
-                  size="small"
-                  sx={{ gap: 0.5 }}
-                >
-                  {selected ? <CheckRoundedIcon sx={{ fontSize: 13 }} /> : <AddRoundedIcon sx={{ fontSize: 13 }} />}
-                  {CHANNEL_LABELS[channel]}
-                </ToggleButton>
-              );
-            })}
-          </Stack>
-        </Box>
-
-        <Box
-          sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 1.5 }}
-        >
-          <Box>
-            <NumberInput label="Starting budget" value={budget} onChange={setBudget} max={1_000_000_000} />
-            <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.75, flexWrap: 'wrap' }}>
-              {BUDGET_PRESETS.map((preset) => (
-                <Chip
-                  key={preset}
-                  size="small"
-                  label={`${preset / 1_000}K`}
-                  variant={budget === preset ? 'filled' : 'outlined'}
-                  color={budget === preset ? 'primary' : 'default'}
-                  onClick={() => setBudget(preset)}
-                  sx={{ height: 22, fontSize: '0.62rem' }}
-                />
-              ))}
-            </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontSize: '0.66rem' }}>
-              All amounts are shown in your local currency context.
-            </Typography>
-          </Box>
-          <NumberInput
-            label="Target price (optional)"
-            value={targetPrice}
-            onChange={setTargetPrice}
-            max={1_000_000_000}
-            placeholder="0"
-            ariaLabel="Target selling price (optional)"
-          />
-        </Box>
-
-        <Accordion sx={{ boxShadow: 'none' }}>
-          <AccordionSummary
-            expandIcon={<ExpandMoreRoundedIcon />}
-            sx={{ minHeight: 40, px: 1.25, '& .MuiAccordionSummary-content': { my: 0.5 } }}
-          >
-            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem' }}>
-              Notes & manual signals (optional)
+        <Accordion>
+          <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              More options
             </Typography>
           </AccordionSummary>
-          <AccordionDetails sx={{ px: 1.25, pt: 0.25 }}>
-            <Stack spacing={1.5}>
+          <AccordionDetails sx={{ pt: 0 }}>
+            <Stack spacing={1.75}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' },
+                  gap: 1.75,
+                }}
+              >
+                <TextField
+                  label="Region code"
+                  value={regionCode}
+                  onChange={(event) =>
+                    setRegionCode(
+                      event.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z]/g, '')
+                        .slice(0, 2),
+                    )
+                  }
+                  slotProps={{ htmlInput: { maxLength: 2, spellCheck: false } }}
+                />
+                <NumberInput
+                  label="Target price (optional)"
+                  value={targetPrice}
+                  onChange={setTargetPrice}
+                  max={1_000_000_000}
+                  placeholder="0"
+                  ariaLabel="Target selling price (optional)"
+                />
+              </Box>
               <TextField
-                label="Notes"
-                placeholder="Existing leads, launch timeline, constraints…"
+                label="Areas to compare (optional)"
+                placeholder="Downtown, North Side, Riverside"
+                value={areasText}
+                onChange={(event) => setAreasText(event.target.value)}
+              />
+              <TextField
+                label="Notes (optional)"
+                placeholder="Existing leads, timeline, constraints…"
                 multiline
                 minRows={2}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                slotProps={{ htmlInput: { maxLength: 800 }, inputLabel: { shrink: true } }}
+                slotProps={{ htmlInput: { maxLength: 800 } }}
               />
               <Box>
-                <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem', mb: 0.25 }}>
-                  Manual signals{' '}
-                  <Typography component="span" variant="caption" color="text.secondary">
-                    (max. 3)
-                  </Typography>
-                </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontSize: '0.7rem' }}>
-                  Public article links or pasted summaries from reviews, social media, or customer interviews.
+                <Typography variant="body2" sx={{ fontWeight: 500, mb: 0.75 }}>
+                  Manual signals (optional)
                 </Typography>
                 <Stack spacing={1}>
                   {manual.map((row, index) => (
@@ -360,7 +256,7 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
                             input: {
                               startAdornment: (
                                 <InputAdornment position="start">
-                                  <LinkRoundedIcon sx={{ fontSize: 16 }} />
+                                  <LinkRoundedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                                 </InputAdornment>
                               ),
                             },
@@ -382,28 +278,28 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
                         size="small"
                         aria-label="Remove manual signal"
                         onClick={() => setManual((previous) => previous.filter((_, i) => i !== index))}
-                        sx={{ color: 'text.secondary', mt: 0.25, '&:hover': { color: 'error.main' } }}
+                        sx={{ color: 'text.secondary', mt: 0.25 }}
                       >
-                        <DeleteOutlineRoundedIcon sx={{ fontSize: 16 }} />
+                        <DeleteOutlineRoundedIcon sx={{ fontSize: 17 }} />
                       </IconButton>
                     </Stack>
                   ))}
                 </Stack>
                 {manual.length < 3 ? (
                   <Button
-                    size="small"
+                    variant="text"
                     startIcon={<AddRoundedIcon />}
                     onClick={() => setManual((previous) => [...previous, { url: '', text: '' }])}
-                    sx={{ mt: 0.5 }}
+                    sx={{ mt: 0.5, ml: -0.75 }}
                   >
-                    Add signal
+                    Add manual signal
                   </Button>
                 ) : null}
               </Box>
               <FormControlLabel
-                control={<Switch size="small" checked={refresh} onChange={(event) => setRefresh(event.target.checked)} />}
+                control={<Switch checked={refresh} onChange={(event) => setRefresh(event.target.checked)} />}
                 label={
-                  <Typography variant="body2" sx={{ fontSize: '0.78rem' }}>
+                  <Typography variant="body2" color="text.secondary">
                     Skip cache and fetch fresh data
                   </Typography>
                 }
@@ -418,22 +314,9 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
           </Alert>
         ) : null}
 
-        <Button
-          type="submit"
-          variant="contained"
-          color="primary"
-          fullWidth
-          endIcon={<ArrowForwardRoundedIcon />}
-          sx={{ py: 1.1 }}
-        >
+        <Button type="submit" variant="contained" color="primary" fullWidth sx={{ py: 1.15, mt: 0.5 }}>
           Analyze idea
         </Button>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', justifyContent: 'center' }}>
-          <LockOutlinedIcon sx={{ fontSize: 13, color: 'text.secondary' }} />
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
-            Local-first · keys are never stored on the server
-          </Typography>
-        </Stack>
       </Stack>
     </Card>
   );

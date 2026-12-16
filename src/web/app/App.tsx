@@ -1,5 +1,4 @@
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
-import { Alert, Box, Button, Card, CircularProgress, CssBaseline, Snackbar, ThemeProvider, Typography } from '@mui/material';
+import { Alert, Box, CssBaseline, Snackbar, ThemeProvider } from '@mui/material';
 import { useEffect } from 'react';
 import { theme } from '~/web/app/theme';
 import { AppShell } from '~/web/app/layout/AppShell';
@@ -12,6 +11,7 @@ import { ReportPage } from '~/web/features/reports/pages/ReportPage';
 import { HistoryPage } from '~/web/features/reports/pages/HistoryPage';
 import { SourcesPage } from '~/web/features/sources/pages/SourcesPage';
 import { SettingsDrawer } from '~/web/features/settings/components/SettingsDrawer';
+import { ErrorState, LoadingState } from '~/web/components/ui/StateViews';
 import { useUiStore } from '~/web/store/uiStore';
 
 const PAGE_TITLES: Record<Route['name'], string> = {
@@ -44,46 +44,18 @@ export default function App() {
       <CssBaseline />
 
       {!config ? (
-        <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3, bgcolor: 'background.default' }}>
-          <Card
-            sx={{
-              width: '100%',
-              maxWidth: 480,
-              p: { xs: 3.5, sm: 5 },
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 1.75,
-              borderRadius: 4,
-              boxShadow: 'rgba(0,0,0,0.12) 0 4px 16px',
-            }}
-          >
-            {isError ? (
-              <>
-                <ErrorOutlineRoundedIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-                <Typography variant="h4">Could not load MarketPilot</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {error instanceof Error ? error.message : 'The local server did not respond.'}
-                </Typography>
-                <Button variant="contained" onClick={() => void refetch()} sx={{ mt: 0.5 }}>
-                  Try again
-                </Button>
-                <Typography variant="caption" color="text.secondary">
-                  Make sure the server is running with <code>bun run dev</code>.
-                </Typography>
-              </>
-            ) : (
-              <>
-                <CircularProgress size={30} />
-                <Typography variant="h4">Loading MarketPilot…</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Preparing business templates, location tools, and research sources.
-                </Typography>
-              </>
-            )}
-          </Card>
-        </Box>
+        isError ? (
+          <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', px: 2 }}>
+            <ErrorState
+              error={error}
+              title="Could not load MarketPilot"
+              text={error instanceof Error ? error.message : 'Make sure the local server is running.'}
+              onRetry={() => void refetch()}
+            />
+          </Box>
+        ) : (
+          <LoadingState fullScreen label="Loading MarketPilot…" />
+        )
       ) : (
         <>
           <AppShell>{analyzing ? <AnalysisProgress /> : <RouteView route={route} />}</AppShell>
@@ -102,12 +74,7 @@ export default function App() {
                 onClose={dismissToast}
                 severity={toast.severity}
                 variant="filled"
-                sx={{
-                  maxWidth: 620,
-                  alignItems: 'center',
-                  boxShadow: 'rgba(0,0,0,0.16) 0 12px 30px',
-                  '& .MuiAlert-message': { fontSize: '0.85rem', fontWeight: 700 },
-                }}
+                sx={{ maxWidth: 620, boxShadow: '0 8px 28px rgba(0,0,0,0.12)', fontSize: '0.84rem' }}
               >
                 {toast.message}
               </Alert>

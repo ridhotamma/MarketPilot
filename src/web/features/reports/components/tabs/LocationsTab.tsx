@@ -1,4 +1,3 @@
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import { Box, Card, Chip, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
@@ -39,38 +38,16 @@ export function LocationsTab({ report }: { report: AnalysisReport }) {
         }
       />
 
-      <Card
-        sx={{ p: 3, display: 'flex', gap: 2, alignItems: 'flex-start', background: 'linear-gradient(145deg, #ffffff, #f6f9fa)' }}
-      >
-        <Box
-          sx={{
-            width: 42,
-            height: 42,
-            borderRadius: 1.5,
-            bgcolor: 'primary.main',
-            color: '#fff',
-            display: 'grid',
-            placeItems: 'center',
-            flex: 'none',
-          }}
-        >
-          <AutoAwesomeRoundedIcon sx={{ fontSize: 21 }} />
-        </Box>
-        <Box>
-          <Typography variant="h6">Location strategy</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {location.aiStrategyNote}
+      <Card sx={{ p: 2.5 }}>
+        <Typography variant="h6">Location strategy</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+          {location.aiStrategyNote}
+        </Typography>
+        {location.channelFit ? (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            {location.channelFit}
           </Typography>
-          {location.channelFit ? (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ mt: 1, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}
-            >
-              {location.channelFit}
-            </Typography>
-          ) : null}
-        </Box>
+        ) : null}
       </Card>
 
       <TopAreaCards location={location} />

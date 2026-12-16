@@ -20,12 +20,14 @@ export function AdditionalPicks({ location, picks }: AdditionalPicksProps) {
         {picks.map((pick) => {
           const row = location.rows.find((item) => item.id === pick.matchedAreaId);
           return (
-            <Box key={pick.name} sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider', bgcolor: '#ffffff' }}>
+            <Box key={pick.name} sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
               <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
                 <Typography variant="h5" component="h3" sx={{ fontSize: '1.15rem' }}>
                   {pick.name}
                 </Typography>
-                {row ? <Chip size="small" color={tierColor(row.tier)} label={`Score ${row.score} · #${row.rank}`} /> : null}
+                {row ? (
+                  <Chip size="small" variant="outlined" color={tierColor(row.tier)} label={`Score ${row.score} · #${row.rank}`} />
+                ) : null}
               </Stack>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
                 {pick.reason}

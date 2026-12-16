@@ -25,9 +25,7 @@ export function TopAreaCards({ location }: { location: LocationResult }) {
               display: 'flex',
               flexDirection: 'column',
               gap: 1.1,
-              borderColor: index === 0 ? 'rgba(36,158,220,0.45)' : 'divider',
-              background: index === 0 ? 'linear-gradient(170deg, #ffffff, #eef7fc)' : undefined,
-              boxShadow: index === 0 ? '0 20px 44px -30px rgba(4,33,48,0.16)' : undefined,
+              borderColor: index === 0 ? 'rgba(0,117,222,0.35)' : 'divider',
             }}
           >
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
@@ -37,7 +35,7 @@ export function TopAreaCards({ location }: { location: LocationResult }) {
                   #{row.rank}
                 </Typography>
               </Stack>
-              <Chip size="small" color={tierColor(row.tier)} label={row.tier} />
+              <Chip size="small" variant="outlined" color={tierColor(row.tier)} label={row.tier} />
             </Stack>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 1 }}>
               <Typography variant="h4" sx={{ fontSize: '1.55rem', lineHeight: 1.1 }}>
@@ -67,15 +65,15 @@ export function TopAreaCards({ location }: { location: LocationResult }) {
                 color={row.raw.source === 'osm' ? 'primary' : 'default'}
                 label={row.raw.source === 'osm' ? 'OSM observation' : 'Neutral baseline'}
                 sx={{
-                  bgcolor: row.raw.source === 'osm' ? undefined : '#ecf1f5',
-                  color: row.raw.source === 'osm' ? undefined : 'text.secondary',
+                  bgcolor: row.raw.source === 'osm' ? 'primary.light' : 'background.default',
+                  color: row.raw.source === 'osm' ? 'primary.dark' : 'text.secondary',
                 }}
               />
               {row.raw.source === 'osm' ? (
                 <Chip
                   size="small"
                   label={`${row.raw.activityCount ?? 0} activity · ${row.raw.transitCount ?? 0} transit`}
-                  sx={{ bgcolor: '#ecf1f5', color: 'text.secondary' }}
+                  sx={{ bgcolor: 'background.default', color: 'text.secondary' }}
                 />
               ) : null}
             </Stack>
@@ -83,7 +81,7 @@ export function TopAreaCards({ location }: { location: LocationResult }) {
               {row.rationale}
             </Typography>
             {pick?.reason && pick.reason !== row.rationale ? (
-              <Box sx={{ p: 1.25, borderRadius: 2.5, bgcolor: '#f6f9fa', border: '1px solid rgba(36,158,220,0.22)' }}>
+              <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: 'background.default', border: '1px solid', borderColor: 'divider' }}>
                 <Typography
                   variant="caption"
                   color="secondary.dark"

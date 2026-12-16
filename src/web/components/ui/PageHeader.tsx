@@ -1,6 +1,5 @@
 import { Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
-import { displayFont } from '~/web/app/theme';
 
 interface PageHeaderProps {
   title: string;
@@ -8,7 +7,7 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-/** Minimal dashboard page header: title, one-line context, right-aligned actions. */
+/** Minimal page header: page title, optional one-line context, and actions. */
 export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
   return (
     <Box
@@ -26,18 +25,17 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
         <Typography
           component="h1"
           sx={{
-            fontFamily: displayFont,
-            fontWeight: 800,
-            fontSize: { xs: '1.35rem', sm: '1.55rem' },
+            fontWeight: 650,
+            fontSize: { xs: '1.5rem', sm: '1.75rem' },
             lineHeight: 1.2,
-            letterSpacing: '-0.02em',
+            letterSpacing: '-0.025em',
             color: 'text.primary',
           }}
         >
           {title}
         </Typography>
         {subtitle ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontSize: '0.84rem' }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {subtitle}
           </Typography>
         ) : null}

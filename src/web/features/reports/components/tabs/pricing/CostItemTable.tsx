@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   IconButton,
+  MenuItem,
   Stack,
   Table,
   TableBody,
@@ -21,6 +22,7 @@ import {
 import type { CostItem, CostModelInput, EconomicsResult } from '~/shared/types';
 import { formatAmount, formatPercent } from '~/shared/format';
 import { NumberInput } from '~/web/components/ui/NumberInput';
+import { Strong } from '~/web/components/ui/Strong';
 
 const UNIT_OPTIONS = ['g', 'kg', 'oz', 'lb', 'ml', 'l', 'unit', 'pcs', 'serving', 'set', 'sheet', 'pack'];
 
@@ -70,18 +72,13 @@ export function CostItemTable({ costModelInput, costModelResult, onChange }: Cos
 
   return (
     <>
-      <datalist id="unit-options">
-        {UNIT_OPTIONS.map((unit) => (
-          <option key={unit} value={unit} />
-        ))}
-      </datalist>
       <Card sx={{ p: 2.5 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.4 }}>
           <Inventory2OutlinedIcon sx={{ color: 'primary.main', fontSize: 20 }} />
           <Typography variant="h6">Cost items per unit</Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          Enter the quantity used for <strong>one unit sold</strong> and the pack price/size when buying. Units convert
+          Enter the quantity used for <Strong>one unit sold</Strong> and the pack price/size when buying. Units convert
           automatically (g/kg/oz/lb, ml/l, and count units such as unit/piece/serving/sheet/pack).
         </Typography>
         <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
@@ -104,7 +101,7 @@ export function CostItemTable({ costModelInput, costModelResult, onChange }: Cos
               {costModelInput.costItems.map((item) => {
                 const breakdown = breakdownById.get(item.id);
                 return (
-                  <TableRow key={item.id} sx={breakdown?.warning ? { bgcolor: '#fbf3e5' } : undefined}>
+                  <TableRow key={item.id} sx={breakdown?.warning ? { bgcolor: 'warning.light' } : undefined}>
                     <TableCell>
                       <TextField
                         fullWidth
@@ -125,12 +122,19 @@ export function CostItemTable({ costModelInput, costModelResult, onChange }: Cos
                     </TableCell>
                     <TableCell>
                       <TextField
+                        select
                         fullWidth
                         sx={compactCellSx}
                         value={item.unit}
                         onChange={(event) => updateItem(item.id, { unit: event.target.value })}
-                        slotProps={{ htmlInput: { list: 'unit-options', 'aria-label': `${item.name} unit` } }}
-                      />
+                        slotProps={{ select: { MenuProps: { disableScrollLock: true } } }}
+                      >
+                        {[...new Set([item.unit, ...UNIT_OPTIONS].filter(Boolean))].map((unit) => (
+                          <MenuItem key={unit} value={unit}>
+                            {unit}
+                          </MenuItem>
+                        ))}
+                      </TextField>
                     </TableCell>
                     <TableCell>
                       <NumberInput
@@ -152,12 +156,19 @@ export function CostItemTable({ costModelInput, costModelResult, onChange }: Cos
                     </TableCell>
                     <TableCell>
                       <TextField
+                        select
                         fullWidth
                         sx={compactCellSx}
                         value={item.packUnit}
                         onChange={(event) => updateItem(item.id, { packUnit: event.target.value })}
-                        slotProps={{ htmlInput: { list: 'unit-options', 'aria-label': `${item.name} pack unit` } }}
-                      />
+                        slotProps={{ select: { MenuProps: { disableScrollLock: true } } }}
+                      >
+                        {[...new Set([item.packUnit, ...UNIT_OPTIONS].filter(Boolean))].map((unit) => (
+                          <MenuItem key={unit} value={unit}>
+                            {unit}
+                          </MenuItem>
+                        ))}
+                      </TextField>
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 750, minWidth: 110 }}>
                       {formatAmount(breakdown?.costPerUnit ?? 0)}
@@ -189,7 +200,7 @@ export function CostItemTable({ costModelInput, costModelResult, onChange }: Cos
               ) : null}
             </TableBody>
             <TableFooter>
-              <TableRow sx={{ '& td': { bgcolor: '#f6f9fa', borderBottom: 'none', fontWeight: 750 } }}>
+              <TableRow sx={{ '& td': { bgcolor: 'background.default', borderBottom: 'none', fontWeight: 600 } }}>
                 <TableCell colSpan={6}>
                   Total cost items / unit{' '}
                   <Typography component="span" variant="caption" color="text.secondary">

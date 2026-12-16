@@ -65,7 +65,7 @@ export function AreaRankingTable({ location, selectedId, onSelect }: AreaRanking
                   key={row.id}
                   hover
                   onClick={() => onSelect(row.id)}
-                  sx={{ cursor: 'pointer', bgcolor: active ? '#eef7fc !important' : undefined }}
+                  sx={{ cursor: 'pointer', bgcolor: active ? '#eef6fd !important' : undefined }}
                 >
                   <TableCell
                     sx={{
@@ -96,10 +96,10 @@ export function AreaRankingTable({ location, selectedId, onSelect }: AreaRanking
                           width: 62,
                           height: 6,
                           borderRadius: 99,
-                          bgcolor: 'rgba(36,158,220,0.12)',
+                          bgcolor: 'rgba(0,117,222,0.12)',
                           '& .MuiLinearProgress-bar': {
                             borderRadius: 99,
-                            bgcolor: row.tier === 'Top pick' ? 'primary.main' : 'warning.main',
+                            bgcolor: 'primary.main',
                           },
                         }}
                       />
@@ -109,7 +109,7 @@ export function AreaRankingTable({ location, selectedId, onSelect }: AreaRanking
                     </Stack>
                   </TableCell>
                   <TableCell>
-                    <Chip size="small" color={tierColor(row.tier)} label={row.tier} sx={{ fontSize: '0.68rem', height: 22 }} />
+                    <Chip size="small" variant="outlined" color={tierColor(row.tier)} label={row.tier} />
                   </TableCell>
                   <TableCell align="right">{row.raw.source === 'osm' ? (row.raw.activityCount ?? 0) : '—'}</TableCell>
                   <TableCell align="right">{row.raw.source === 'osm' ? (row.raw.transitCount ?? 0) : '—'}</TableCell>

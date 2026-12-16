@@ -1,12 +1,12 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
-import { Alert, Box, Button, Card, Chip, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, IconButton, Stack, Typography } from '@mui/material';
 import { formatAmount, formatDate, formatPercent } from '~/shared/format';
 import { navigate } from '~/web/app/router';
 import { PageContainer } from '~/web/components/ui/PageContainer';
 import { PageHeader } from '~/web/components/ui/PageHeader';
+import { EmptyState, ErrorState, LoadingState } from '~/web/components/ui/StateViews';
 import { useAnalysisSessionStore } from '~/web/features/analysis/sessionStore';
 import { useClearReportsMutation, useDeleteReportMutation } from '~/web/features/reports/mutations';
 import { useReportsQuery } from '~/web/features/reports/queries';
@@ -23,86 +23,50 @@ export function HistoryPage() {
   };
 
   return (
-    <PageContainer sx={{ py: { xs: 2.5, md: 3.5 }, pb: { xs: 4, md: 5 } }}>
+    <PageContainer sx={{ py: { xs: 3, md: 4.5 }, pb: { xs: 6, md: 8 } }}>
       <PageHeader
         title="History"
-        subtitle={`${reports.length} saved ${reports.length === 1 ? 'report' : 'reports'} · stored locally`}
+        subtitle={reports.length > 0 ? `${reports.length} saved ${reports.length === 1 ? 'report' : 'reports'}` : undefined}
         actions={
-          <>
-            <Button
-              size="small"
-              color="inherit"
-              startIcon={<DeleteOutlineRoundedIcon />}
-              disabled={reports.length === 0 || busy}
-              onClick={() => {
-                if (window.confirm('Delete all saved reports from the local database?')) clearMutation.mutate();
-              }}
-            >
-              Clear all
-            </Button>
-            <Button size="small" variant="contained" startIcon={<AddRoundedIcon />} onClick={startNew}>
-              New analysis
-            </Button>
-          </>
+          reports.length > 0 ? (
+            <>
+              <Button
+                color="inherit"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm('Delete all saved reports from the local database?')) clearMutation.mutate();
+                }}
+              >
+                Clear all
+              </Button>
+              <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={startNew}>
+                New analysis
+              </Button>
+            </>
+          ) : undefined
         }
       />
 
-      {isError ? (
-        <Alert
-          severity="error"
+      {isLoading ? (
+        <LoadingState label="Loading history…" />
+      ) : isError ? (
+        <ErrorState error={error} title="Could not load history" onRetry={() => void refetch()} />
+      ) : reports.length === 0 ? (
+        <EmptyState
+          art="empty"
+          title="No reports yet"
+          text="Run your first analysis and it will be saved here."
           action={
-            <Button color="inherit" size="small" onClick={() => void refetch()}>
-              Retry
+            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={startNew}>
+              New analysis
             </Button>
           }
-          sx={{ mb: 2 }}
-        >
-          {error instanceof Error ? error.message : 'Failed to load saved reports.'}
-        </Alert>
-      ) : null}
-
-      {isLoading ? (
-        <Box sx={{ py: 8, display: 'grid', placeItems: 'center' }}>
-          <CircularProgress size={26} />
-        </Box>
-      ) : reports.length === 0 ? (
-        <Card
-          sx={{
-            p: { xs: 3, sm: 5 },
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 1.25,
-            borderStyle: 'dashed',
-          }}
-        >
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 1.5,
-              bgcolor: 'primary.light',
-              color: 'primary.main',
-              display: 'grid',
-              placeItems: 'center',
-            }}
-          >
-            <HistoryRoundedIcon sx={{ fontSize: 20 }} />
-          </Box>
-          <Typography variant="h5">No reports yet</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 380, fontSize: '0.82rem' }}>
-            Run your first analysis and it will appear here automatically.
-          </Typography>
-          <Button size="small" variant="contained" startIcon={<AddRoundedIcon />} onClick={startNew} sx={{ mt: 0.5 }}>
-            Start analysis
-          </Button>
-        </Card>
+        />
       ) : (
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' },
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
             gap: 2,
           }}
         >
@@ -113,93 +77,68 @@ export function HistoryPage() {
                 p: 2.25,
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 1.25,
+                gap: 1.5,
                 minWidth: 0,
                 transition: 'border-color 140ms ease',
-                '&:hover': { borderColor: 'primary.main' },
+                '&:hover': { borderColor: 'rgba(0,117,222,0.45)' },
               }}
             >
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
-                  {formatDate(report.createdAt, { withTime: true })}
-                </Typography>
-                <Chip
-                  size="small"
-                  color={report.overallScore >= 65 ? 'primary' : 'default'}
-                  label={`${report.overallScore}/100 · ${report.overallLabel}`}
-                />
-              </Stack>
-
-              <Typography
-                component="h2"
-                sx={{
-                  fontFamily: "'Figtree Variable', Figtree, sans-serif",
-                  fontWeight: 800,
-                  fontSize: '0.98rem',
-                  lineHeight: 1.35,
-                }}
-              >
-                {report.idea}
-              </Typography>
-
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                {report.categoryLabel} · {report.location} · {formatAmount(report.budget, { compact: true })} budget ·{' '}
-                {report.aiStatus === 'ai'
-                  ? `AI · ${report.providerName ?? 'Provider'}`
-                  : report.aiStatus === 'local-fallback'
-                    ? 'Local fallback'
-                    : 'Local engine'}
-              </Typography>
-
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                  gap: 1.25,
-                  py: 1.25,
-                  borderTop: '1px solid',
-                  borderBottom: '1px solid',
-                  borderColor: 'divider',
-                }}
-              >
-                {[
-                  { label: 'Price', value: formatAmount(report.recommendedPrice) },
-                  { label: 'Margin', value: formatPercent(report.grossMarginPct) },
-                  { label: 'Top area', value: report.topArea },
-                ].map((item) => (
-                  <Box key={item.label} sx={{ minWidth: 0 }}>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ display: 'block', fontSize: '0.62rem', lineHeight: 1.25 }}
-                    >
-                      {item.label}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.76rem', overflowWrap: 'anywhere' }}>
-                      {item.value}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 'auto' }}>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  endIcon={<ArrowForwardRoundedIcon />}
-                  onClick={() => navigate(`/reports/${report.id}`)}
-                >
-                  Open report
-                </Button>
+              <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    component="h2"
+                    sx={{ fontSize: '0.95rem', fontWeight: 600, lineHeight: 1.4, color: 'text.primary' }}
+                  >
+                    {report.idea}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.35 }}>
+                    {report.categoryLabel} · {report.location} · {formatDate(report.createdAt)}
+                  </Typography>
+                </Box>
                 <IconButton
                   size="small"
                   aria-label="Delete report"
                   disabled={busy}
                   onClick={() => deleteMutation.mutate(report.id)}
-                  sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                  sx={{ color: 'text.disabled', mt: -0.5, mr: -0.75, '&:hover': { color: 'error.main' } }}
                 >
-                  <DeleteOutlineRoundedIcon sx={{ fontSize: 17 }} />
+                  <DeleteOutlineRoundedIcon sx={{ fontSize: 18 }} />
                 </IconButton>
+              </Stack>
+
+              <Stack direction="row" spacing={2.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                {[
+                  { label: 'Score', value: `${report.overallScore}/100` },
+                  { label: 'Price', value: formatAmount(report.recommendedPrice) },
+                  { label: 'Margin', value: formatPercent(report.grossMarginPct) },
+                  { label: 'Top area', value: report.topArea },
+                ].map((item) => (
+                  <Box key={item.label} sx={{ minWidth: 0 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      {item.label}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+                      {item.value}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+
+              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: 'auto' }}>
+                <Typography variant="caption" color="text.secondary">
+                  {report.aiStatus === 'ai'
+                    ? `AI · ${report.providerName ?? 'Provider'}`
+                    : report.aiStatus === 'local-fallback'
+                      ? 'Local fallback'
+                      : 'Local engine'}
+                </Typography>
+                <Button
+                  variant="outlined"
+                  endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 16 }} />}
+                  onClick={() => navigate(`/reports/${report.id}`)}
+                >
+                  Open report
+                </Button>
               </Stack>
             </Card>
           ))}

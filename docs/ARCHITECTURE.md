@@ -155,7 +155,9 @@ Migration baseline `0000_init.sql` contains the original schema and `0001_busine
 - **Zustand** owns toast notifications, AI settings persistence/drawer state, and ephemeral analysis session/progress.
 - **nuqs** owns the report tab URL param.
 - `ReportPage` keeps the live cost-model draft in local state; `computeEconomics` recomputes metrics on each edit and Reset restores the saved input. JSON export includes the live edited calculator when present.
-- Layout: fixed desktop sidebar and mobile Drawer; compact dashboard cards with MUI theme only (`src/web/app/theme.ts`). Report tabs: Overview, Trends & Signals, Buyers, Pricing & Costs, Locations, Action Plan, Sources.
+- Layout: warm paper canvas, Inter font, flat hairlines, and a quiet fixed desktop sidebar / mobile top bar + Drawer (`src/web/app/theme.ts`). Every control is a Material UI component (TextField/Autocomplete/select MenuItem/ToggleButton/List/Alert); there are no native HTML controls in JSX.
+- Loading/splash views show only a spinner and one line of text. Empty and error states use local Pixabay illustrations (`src/web/assets/illustrations/`, credits in `credits.json`) through `Art`, `EmptyState`, `ErrorState`, and `LoadingState`.
+- Report tabs: Overview, Trends, Buyers, Pricing & costs, Locations, Action plan, Sources.
 - Locations tab renders strategy, top-area cards, optional additional AI picks, ranking table (activity/transit counts and OSM/baseline data source), selected area detail with components/weights/observations, and methodology.
 - Sources page explains generic location research and lists grouped source cards with ground rules.
 

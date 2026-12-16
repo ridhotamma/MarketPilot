@@ -4,6 +4,7 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { Alert, Box, Button, Chip, Typography } from '@mui/material';
 import type { AnalysisReport, CategoryOption, CostModelInput, EconomicsResult } from '~/shared/types';
 import { formatAmount, formatNumber, formatPercent } from '~/shared/format';
+import { BulletList } from '~/web/components/ui/BulletList';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import { StatCard } from '~/web/components/ui/StatCard';
 import { CostItemTable } from '~/web/features/reports/components/tabs/pricing/CostItemTable';
@@ -123,13 +124,7 @@ export function PricingTab({
           <Typography variant="body2" sx={{ fontWeight: 700 }}>
             Cost structure notes
           </Typography>
-          <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25 }}>
-            {costModelResult.warnings.slice(0, 6).map((warning, index) => (
-              <li key={index}>
-                <Typography variant="body2">{warning}</Typography>
-              </li>
-            ))}
-          </Box>
+          <BulletList items={costModelResult.warnings.slice(0, 6)} sx={{ mt: 0.25 }} />
         </Alert>
       ) : (
         <Alert severity="success" icon={<CheckCircleRoundedIcon />}>
