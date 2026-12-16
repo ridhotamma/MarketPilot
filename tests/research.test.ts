@@ -20,6 +20,8 @@ import {
   parseFeed,
   parseOverpassCounts,
   parseTrendsRss,
+  NOMINATIM_USER_AGENT,
+  OVERPASS_USER_AGENT,
   relevanceScore,
   runResearch,
   scrapeArticle,
@@ -187,8 +189,10 @@ describe('OpenStreetMap geocoding and Overpass helpers', () => {
   test('geocodes areas and builds a live observation from counts', async () => {
     const db = openDatabase(':memory:');
     const state = new DrizzleMetaRepository(db);
+    let nominatimUserAgent: string | undefined;
     const fetcher: TextFetcher = async (url, options = {}) => {
       if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+        nominatimUserAgent = options.headers?.['user-agent'];
         return {
           ok: true,
           fromCache: false,
@@ -211,6 +215,7 @@ describe('OpenStreetMap geocoding and Overpass helpers', () => {
     };
     const geocode = await geocodeArea('Downtown Austin', fetcher);
     expect(geocode).toMatchObject({ ok: true, latitude: 30.2672, longitude: -97.7431, displayName: 'Downtown Austin, Texas' });
+    expect(nominatimUserAgent).toBe(NOMINATIM_USER_AGENT);
 
     const counts = await fetchOverpassCounts(30.2672, -97.7431, fetcher, state);
     expect(counts).toMatchObject({ ok: true, counts: { activityCount: 64, transitCount: 12 } });
@@ -234,6 +239,61 @@ describe('OpenStreetMap geocoding and Overpass helpers', () => {
     const observation = await observeArea('Unknown Place', 'Somewhere', fetcher, state);
     expect(observation.source).toBe('baseline');
     expect(observation.note).toContain('Geocoding unavailable');
+    closeDatabase(db);
+  });
+
+  test('retries Overpass mirrors and strips generic area suffixes for geocoding', async () => {
+    const db = openDatabase(':memory:');
+    const state = new DrizzleMetaRepository(db);
+    let overpassCalls = 0;
+    let overpassUserAgent: string | undefined;
+    let geocodeQueries: string[] = [];
+    const fetcher: TextFetcher = async (url, options = {}) => {
+      if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+        const query = new URL(url).searchParams.get('q') ?? '';
+        geocodeQueries.push(query);
+        if (query.includes('District')) return { ok: true, fromCache: false, text: '[]' };
+        return {
+          ok: true,
+          fromCache: false,
+          text: JSON.stringify([{ lat: '45.5590', lon: '-122.6445', display_name: 'Alberta, Portland, Oregon' }]),
+        };
+      }
+      overpassCalls++;
+      overpassUserAgent = options.headers?.['user-agent'];
+      if (overpassCalls <= 4) return { ok: false, fromCache: false, error: 'HTTP 504' };
+      return {
+        ok: true,
+        fromCache: false,
+        text: JSON.stringify({
+          elements: [
+            { type: 'count', tags: { total: '18' } },
+            { type: 'count', tags: { total: '20' } },
+          ],
+        }),
+      };
+    };
+    const observation = await observeArea('Alberta Arts District', 'Portland, Oregon', fetcher, state, {});
+    expect(observation).toMatchObject({ source: 'osm', activityCount: 18, transitCount: 20 });
+    expect(geocodeQueries).toContain('Alberta Arts District, Portland, Oregon');
+    expect(geocodeQueries).toContain('Alberta Arts, Portland, Oregon');
+    expect(overpassCalls).toBeGreaterThan(4);
+    expect(overpassUserAgent).toBe(OVERPASS_USER_AGENT);
+    closeDatabase(db);
+  });
+
+  test('reports all Overpass mirrors failing only after retrying within the timeout budget', async () => {
+    const db = openDatabase(':memory:');
+    const state = new DrizzleMetaRepository(db);
+    let calls = 0;
+    const fetcher: TextFetcher = async () => {
+      calls++;
+      return { ok: false, fromCache: false, error: 'HTTP 502' };
+    };
+    const result = await fetchOverpassCounts(1, 2, fetcher, state, { timeoutMs: 1_500 });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('All Overpass mirrors failed');
+    expect(calls).toBe(12);
     closeDatabase(db);
   });
 });

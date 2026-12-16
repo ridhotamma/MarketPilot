@@ -12,6 +12,9 @@ import type { MetaRepository, TextFetcher } from '~/server/modules/research/appl
 
 export const DEFAULT_RADIUS_METERS = 2_500;
 export const NOMINATIM_TTL_MS = 30 * 24 * 60 * 60_000;
+/** Nominatim's usage policy requires an identifying app User-Agent (browser-like strings are rejected). */
+export const NOMINATIM_USER_AGENT = 'MarketPilot/0.2 (+https://github.com/ridhotamma/MarketPilot)';
+export const OVERPASS_USER_AGENT = 'MarketPilot/0.2 (+https://github.com/ridhotamma/MarketPilot)';
 
 const OVERPASS_MIRRORS = [
   'https://overpass-api.de/api/interpreter',
@@ -47,7 +50,7 @@ export async function geocodeArea(
     ttlMs: NOMINATIM_TTL_MS,
     timeoutMs: 8_000,
     refresh: options.refresh,
-    headers: { accept: 'application/json' },
+    headers: { accept: 'application/json', 'user-agent': NOMINATIM_USER_AGENT },
     cacheIf: (text) => {
       try {
         return Array.isArray(JSON.parse(text));
@@ -128,39 +131,59 @@ export async function fetchOverpassCounts(
 
   const query = buildOverpassQuery(latitude, longitude, options.radiusMeters);
   const body = new URLSearchParams({ data: query }).toString();
-  const timeoutMs = options.timeoutMs ?? 8_000;
+  const timeoutMs = options.timeoutMs ?? 40_000;
+  const deadline = Date.now() + timeoutMs;
 
-  const attempt = async (mirror: string): Promise<{ counts: OverpassCounts; source: string }> => {
+  const attempt = async (mirror: string, requestTimeoutMs: number): Promise<OverpassCounts> => {
     const result = await fetcher(mirror, {
       ttlMs: 24 * 60 * 60_000,
-      timeoutMs,
+      timeoutMs: requestTimeoutMs,
       refresh: options.refresh,
       method: 'POST',
       body,
-      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        accept: 'application/json',
+        'user-agent': OVERPASS_USER_AGENT,
+      },
       cacheIf: (text) => parseOverpassCounts(text) !== null,
     });
     if (!result.ok || !result.text) throw new Error(result.error ?? 'Overpass error');
     const counts = parseOverpassCounts(result.text);
     if (!counts) throw new Error('Overpass returned empty or incomplete data');
-    return { counts, source: mirror };
+    return counts;
   };
 
-  try {
-    const winner = await Promise.any(OVERPASS_MIRRORS.map((mirror) => attempt(mirror)));
-    if (overpassState.get(UNAVAILABLE_KEY)) overpassState.delete(UNAVAILABLE_KEY);
-    return { ok: true, counts: winner.counts };
-  } catch (error) {
-    overpassState.set(UNAVAILABLE_KEY, String(Date.now() + FAILURE_TTL_MS));
-    const reasons =
-      error instanceof AggregateError
-        ? error.errors.map((entry) => (entry instanceof Error ? entry.message : String(entry)))
-        : [];
-    return {
-      ok: false,
-      error: reasons.length ? `All Overpass mirrors failed: ${reasons.slice(0, 2).join('; ')}` : 'Overpass could not be reached',
-    };
+  // Public Overpass mirrors are often busy and fail fast; retry the race a few times within the budget.
+  let reasons: string[] = [];
+  for (let attemptIndex = 0; attemptIndex < 3 && Date.now() < deadline; attemptIndex++) {
+    if (attemptIndex > 0) await new Promise((resolve) => setTimeout(resolve, 400));
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const requestTimeoutMs = Math.min(20_000, remaining);
+    try {
+      const winner = await Promise.any(OVERPASS_MIRRORS.map((mirror) => attempt(mirror, requestTimeoutMs)));
+      if (overpassState.get(UNAVAILABLE_KEY)) overpassState.delete(UNAVAILABLE_KEY);
+      return { ok: true, counts: winner };
+    } catch (error) {
+      reasons =
+        error instanceof AggregateError
+          ? error.errors.map((entry) => (entry instanceof Error ? entry.message : String(entry)))
+          : [error instanceof Error ? error.message : String(error)];
+    }
   }
+
+  overpassState.set(UNAVAILABLE_KEY, String(Date.now() + FAILURE_TTL_MS));
+  return {
+    ok: false,
+    error: reasons.length ? `All Overpass mirrors failed: ${reasons.slice(0, 2).join('; ')}` : 'Overpass could not be reached',
+  };
+}
+
+function geocodeQuery(areaName: string, location: string): string {
+  const areaKey = areaName.trim().toLowerCase();
+  const locationKey = location.trim().toLowerCase();
+  return !locationKey || areaKey === locationKey || areaKey.includes(locationKey) ? areaName : `${areaName}, ${location}`;
 }
 
 /** Geocode an area and collect activity/transit POI counts; fall back to a baseline observation on failure. */
@@ -171,10 +194,19 @@ export async function observeArea(
   overpassState: MetaRepository,
   options: { refresh?: boolean; radiusMeters?: number } = {},
 ): Promise<LocationObservation> {
-  const areaKey = areaName.trim().toLowerCase();
-  const locationKey = location.trim().toLowerCase();
-  const query = !locationKey || areaKey === locationKey || areaKey.includes(locationKey) ? areaName : `${areaName}, ${location}`;
-  const geocode = await geocodeArea(query, fetcher, { refresh: options.refresh });
+  const queries = [geocodeQuery(areaName, location)];
+  // Neighborhoods are sometimes indexed without a generic suffix (e.g. "Alberta Arts District").
+  const stripped = areaName.replace(/\s+(district|neighborhood|neighbourhood|area|quarter)$/i, '').trim();
+  if (stripped && stripped !== areaName) {
+    const fallbackQuery = geocodeQuery(stripped, location);
+    if (!queries.includes(fallbackQuery)) queries.push(fallbackQuery);
+  }
+
+  let geocode: GeocodeResult = { ok: false, error: 'Geocoding failed' };
+  for (const query of queries) {
+    geocode = await geocodeArea(query, fetcher, { refresh: options.refresh });
+    if (geocode.ok || geocode.error !== 'Location not found') break;
+  }
   if (!geocode.ok || geocode.latitude === undefined || geocode.longitude === undefined) {
     return {
       source: 'baseline',
