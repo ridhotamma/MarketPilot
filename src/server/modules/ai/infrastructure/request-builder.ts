@@ -58,7 +58,7 @@ export function buildProviderRequest(
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
   if (preset.id === 'openrouter') {
     headers['HTTP-Referer'] = 'http://localhost:8787';
-    headers['X-Title'] = 'PasarPilot';
+    headers['X-Title'] = 'MarketPilot';
   }
   const body: Record<string, unknown> = {
     model,

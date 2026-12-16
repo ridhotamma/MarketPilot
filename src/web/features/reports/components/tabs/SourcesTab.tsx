@@ -260,7 +260,7 @@ export function SourcesTab({ report }: { report: AnalysisReport }) {
         </Box>
         <Box sx={{ mt: 2, p: 1.5, borderRadius: 3, bgcolor: '#f6f9fa', border: '1px dashed', borderColor: 'divider' }}>
           <Typography variant="caption" color="text.secondary">
-            PasarPilot is a research and planning tool. This report is not financial, legal, or licensing advice. For business
+            MarketPilot is a research and planning tool. This report is not financial, legal, or licensing advice. For business
             permits, halal certification, and tax obligations, consult the relevant authorities or a qualified advisor.
           </Typography>
         </Box>

@@ -56,7 +56,7 @@ describe('Elysia API', () => {
   test('health and config endpoints describe the app', async () => {
     const health = await call('GET', '/api/health');
     expect(health.response.status).toBe(200);
-    expect(health.json).toMatchObject({ ok: true, name: 'PasarPilot', version: '0.2.0' });
+    expect(health.json).toMatchObject({ ok: true, name: 'MarketPilot', version: '0.2.0' });
 
     const config = await call('GET', '/api/config');
     expect(config.response.status).toBe(200);

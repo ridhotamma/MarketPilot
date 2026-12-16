@@ -33,7 +33,7 @@ export async function scrapeArticle(inputUrl: string, fetcher: TextFetcher, opti
   if (!options.ignoreRobots) {
     try {
       const robots = await getRobots(url.origin, fetcher, options.refresh);
-      robotsAllowed = isAllowedByRobots(robots, url.pathname + url.search, 'PasarPilot');
+      robotsAllowed = isAllowedByRobots(robots, url.pathname + url.search, 'MarketPilot');
     } catch {
       robotsAllowed = true;
     }

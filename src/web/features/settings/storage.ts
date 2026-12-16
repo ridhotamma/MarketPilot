@@ -8,8 +8,8 @@ export interface StoredSettings {
   rememberKey: boolean;
 }
 
-const KEY = 'pasarpilot.settings.v1';
-const SESSION_KEY = 'pasarpilot.session-key.v1';
+const KEY = 'marketpilot.settings.v1';
+const SESSION_KEY = 'marketpilot.session-key.v1';
 
 export const DEFAULT_SETTINGS: StoredSettings = {
   provider: 'auto',

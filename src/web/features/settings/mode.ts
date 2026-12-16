@@ -12,7 +12,7 @@ export function computeAiModeInfo(config: AppConfig, settings: StoredSettings): 
     pill: {
       label: 'Local engine',
       mode: 'local',
-      title: 'No active API key. PasarPilot uses the built-in local analysis engine. Click to configure a provider.',
+      title: 'No active API key. MarketPilot uses the built-in local analysis engine. Click to configure a provider.',
     },
     expectedMode: 'Local engine (no API key)',
   };

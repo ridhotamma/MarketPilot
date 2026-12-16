@@ -54,4 +54,4 @@ export function createApp(deps: AppDeps) {
     .use(createAnalysisRoutes({ analysis: container.analysis, reports: container.reports }));
 }
 
-export type PasarPilotApp = ReturnType<typeof createApp>;
+export type MarketPilotApp = ReturnType<typeof createApp>;

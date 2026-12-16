@@ -23,4 +23,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`[PasarPilot] Dev server ready at http://localhost:${server.port}`);
+console.log(`[MarketPilot] Dev server ready at http://localhost:${server.port}`);

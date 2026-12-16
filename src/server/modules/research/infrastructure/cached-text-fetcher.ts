@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { HttpCacheRepository, TextFetcher } from '~/server/modules/research/application/ports';
 
 export const BROWSER_USER_AGENT =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 PasarPilot/0.2';
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 MarketPilot/0.2';
 
 export function cacheKeyFor(url: string, method = 'GET', body?: string): string {
   return createHash('sha256')

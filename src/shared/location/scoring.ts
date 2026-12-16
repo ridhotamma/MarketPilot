@@ -143,7 +143,7 @@ export function calculateLocationScores(
 
   const dataNotes = [
     `Population and growth: ${BANDUNG_CITY.populationSource}.`,
-    'Buyer segment fit, commercial traffic, rent, culinary density, access, and delivery indices are PasarPilot editorial estimates (0–100 scale), not official statistics.',
+    'Buyer segment fit, commercial traffic, rent, culinary density, access, and delivery indices are MarketPilot editorial estimates (0–100 scale), not official statistics.',
     osmMatched
       ? `Culinary density was augmented by OpenStreetMap food & drink POI counts (Overpass API): ${formatNumber(Object.values(options.osmCounts ?? {}).reduce((a, b) => a + b, 0))} mapped POIs (© OpenStreetMap contributors, ODbL).`
       : 'OpenStreetMap POI data (Overpass) was unavailable for this run; culinary density uses the editorial baseline. Try refresh later to enrich it.',

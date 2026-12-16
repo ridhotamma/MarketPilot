@@ -1,6 +1,6 @@
 # Data Sources & Research Methodology
 
-PasarPilot uses **only free, public data sources** — no paid APIs, no subscriptions, no scraped login walls. This document lists every source, how it is accessed, its limits, and the official dataset behind the location engine.
+MarketPilot uses **only free, public data sources** — no paid APIs, no subscriptions, no scraped login walls. This document lists every source, how it is accessed, its limits, and the official dataset behind the location engine.
 
 ## 1. Principles
 
@@ -92,7 +92,7 @@ Notes:
 
 - BPS projections differ slightly from civil registry (Dukcapil) totals because of methodology. The app uses the BPS 2024 projection consistently.
 - District centroids (latitude/longitude) were resolved once at build time using OpenStreetMap Nominatim (ODbL) and are used to assign POIs and compute distances.
-- **Editorial indices (0–100):** buyer segments (`students`, `youngProfessionals`, `families`, `tourists`), `commercialIndex`, `rentIndex`, `foodDensity`, `accessIndex`, `deliveryIndex`, plus hotspots and character notes. They are planning estimates compiled for PasarPilot, not official statistics, and can be replaced by live data in future versions.
+- **Editorial indices (0–100):** buyer segments (`students`, `youngProfessionals`, `families`, `tourists`), `commercialIndex`, `rentIndex`, `foodDensity`, `accessIndex`, `deliveryIndex`, plus hotspots and character notes. They are planning estimates compiled for MarketPilot, not official statistics, and can be replaced by live data in future versions.
 
 ## 4. Category benchmarks and COGS assumptions
 

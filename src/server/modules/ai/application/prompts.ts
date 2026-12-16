@@ -97,7 +97,7 @@ function compactSignals(signals: ResearchSignal[], max = 28): unknown[] {
 export function buildAnalysisMessages(input: AnalysisPromptInput): ChatMessage[] {
   const { brief, category, research, location, baseCogs, baseIngredientCost } = input;
 
-  const system = `You are PasarPilot, a pragmatic and honest food & beverage business analyst for small businesses in Indonesia, focused on Bandung City, West Java.
+  const system = `You are MarketPilot, a pragmatic and honest food & beverage business analyst for small businesses in Indonesia, focused on Bandung City, West Java.
 
 MANDATORY RULES:
 1. Reply with ONE valid JSON object matching the schema. No markdown, no preamble, no closing text.

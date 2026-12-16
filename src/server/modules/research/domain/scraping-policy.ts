@@ -96,7 +96,7 @@ function ruleMatches(rulePath: string, path: string): boolean {
 }
 
 /** Evaluate robots.txt for a path using the longest-match rule (RFC 9309 style). */
-export function isAllowedByRobots(robotsTxt: string, pathWithQuery: string, agent = 'PasarPilot'): boolean {
+export function isAllowedByRobots(robotsTxt: string, pathWithQuery: string, agent = 'MarketPilot'): boolean {
   if (!robotsTxt || !robotsTxt.trim()) return true;
   const rules = parseRobotsGroups(robotsTxt, agent);
   let best: { allow: boolean; length: number } | null = null;

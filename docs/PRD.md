@@ -1,4 +1,4 @@
-# PRD — PasarPilot
+# PRD — MarketPilot
 
 **Local-first, AI-agnostic business research copilot for food & beverage founders in Bandung, West Java.** One idea in → target buyers, pricing, COGS and margin, strategic districts across Bandung City, and a 30-day action plan — built from free data sources.
 
@@ -7,7 +7,7 @@
 | Document version | 1.2                                                                                                                                                               |
 | Date             | 2026-12-16                                                                                                                                                        |
 | Status           | MVP v0.2 implemented and tested (modular structure + minimal dashboard MUI redesign + React Query)                                                                |
-| Product name     | PasarPilot                                                                                                                                                        |
+| Product name     | MarketPilot                                                                                                                                                       |
 | Target market    | Aspiring food & beverage founders and small businesses in Bandung City, West Java, Indonesia                                                                      |
 | Language         | UI, reports, API, code, tests, and docs: English (local proper nouns retained)                                                                                    |
 | Runtime          | Bun ≥ 1.4 — single process for API and frontend                                                                                                                   |
@@ -17,13 +17,13 @@
 | Data             | Free sources only: RSS, Google News RSS, Google Trends, OpenStreetMap/Overpass, BPS Bandung City, manual signals                                                  |
 | AI               | Optional, provider-agnostic: OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, custom OpenAI-compatible |
 | Persistence      | SQLite (`reports`, `http_cache`, `app_meta`) + browser storage for AI settings                                                                                    |
-| Repository       | `~/Desktop/kerjaan/pasarpilot`                                                                                                                                    |
+| Repository       | `~/Desktop/kerjaan/marketpilot`                                                                                                                                   |
 
 ---
 
 ## 1. Summary
 
-PasarPilot is a research copilot for local business founders. A user writes one business idea (for example “Sell smashed fried chicken with garlic chili oil and jumbo portions”), chooses sales channels, a starting budget, and an optional target price. In seconds to two minutes, PasarPilot returns a structured, editable report answering five questions before money is committed:
+MarketPilot is a research copilot for local business founders. A user writes one business idea (for example “Sell smashed fried chicken with garlic chili oil and jumbo portions”), chooses sales channels, a starting budget, and an optional target price. In seconds to two minutes, MarketPilot returns a structured, editable report answering five questions before money is committed:
 
 1. **Is there market momentum?** — news signals, Google Trends, and other evidence relevant to the idea.
 2. **Who will buy?** — buyer personas, needs, buying triggers, price sensitivity, sales channels, and market-size context.
@@ -34,7 +34,7 @@ PasarPilot is a research copilot for local business founders. A user writes one 
 Two principles anchor the product:
 
 - **Grounded, not fortune-telling.** AI does not invent numbers or sources. It receives research signals and deterministic engine results, then writes analysis around them. COGS, pricing, break-even, and location scores are always computed by auditable code the user can edit.
-- **Provider-agnostic and local-first.** Users can bring any LLM (including free local models) or no LLM at all. Without an API key, PasarPilot still produces the full report using its built-in local engine. API keys are never stored on the server.
+- **Provider-agnostic and local-first.** Users can bring any LLM (including free local models) or no LLM at all. Without an API key, MarketPilot still produces the full report using its built-in local engine. API keys are never stored on the server.
 
 ---
 
@@ -235,7 +235,7 @@ Priority: **M** must, **S** should, **C** could. All M/S requirements below are 
 | FR-16 | Manual signals: URLs are scraped for title/description/paragraphs with robots.txt respected; failures keep the link as a manual signal with an explanation.                                                                                                   | Text-only manual signals always become signals with relevance ≥ 0.55; local/private URLs rejected.                             | S   |
 | FR-17 | Deduplicate by normalized title; drop items older than 900 days when ≥ 12 fresher signals exist; sort by relevance × 10 + recency; cap at 40 signals; assign IDs `s1..sN`.                                                                                    | No duplicate titles; AI citations use these IDs.                                                                               | M   |
 | FR-18 | Research momentum 0–100 = 25 + min(25, recent30d×2.2) + min(20, sources×2.2) + min(18, matchedTrends×6) + min(12, highRelevance×2).                                                                                                                           | Shown in Trends and Sources tabs; offline test yields 25.                                                                      | S   |
-| FR-19 | All source statuses (ok/empty/error/skipped + note) reported in UI; offline mode (`PASARPILOT_OFFLINE=1`) skips all network calls.                                                                                                                            | `sourcesUsed` contains 29 sources with status; offline tests make zero fetches.                                                | M   |
+| FR-19 | All source statuses (ok/empty/error/skipped + note) reported in UI; offline mode (`MARKETPILOT_OFFLINE=1`) skips all network calls.                                                                                                                           | `sourcesUsed` contains 29 sources with status; offline tests make zero fetches.                                                | M   |
 
 ### 8.3 AI analysis layer
 
@@ -298,7 +298,7 @@ Priority: **M** must, **S** should, **C** could. All M/S requirements below are 
 | FR-71 | Progress view shows 5 stages with SSE status/detail, expected mode, progress bar, and Cancel.                                                                                                             | Browser test: submit → progress → report; Cancel returns to prefilled form.           | M   |
 | FR-72 | Report page: actions (export JSON, print), local/fallback banners, score hero + live metrics, 7 sticky tabs.                                                                                              | Desktop & mobile: all tabs open without errors; no horizontal overflow at 390 px.     | M   |
 | FR-73 | Report history stored in SQLite via API; list, open, delete one, clear all; empty/loading/error states.                                                                                                   | Browser test: history card appears, reopening loads the report; API tests cover CRUD. | M   |
-| FR-74 | Export JSON includes version, exported time, brief, report, and liveCalculator when edited. Print styles hide navigation/tabs/actions.                                                                    | Download filename `pasarpilot-<slug>-<date>.json`; print styles verified in CSS.      | S   |
+| FR-74 | Export JSON includes version, exported time, brief, report, and liveCalculator when edited. Print styles hide navigation/tabs/actions.                                                                    | Download filename `marketpilot-<slug>-<date>.json`; print styles verified in CSS.     | S   |
 | FR-75 | Sources page (`/sources`): registry of 29 sources grouped by category with credibility badges, access method, notes; 30-district table; ground rules. Sources tab shows per-run statuses and all signals. | Browser test: source cards rendered; report Sources tab lists statuses.               | M   |
 | FR-76 | Toast notifications for success/info/warning/error, auto-dismiss, manual close.                                                                                                                           | Shown for settings saved, deletes, errors.                                            | S   |
 | FR-77 | English routes with deep links: `/`, `/reports/:id?tab=…`, `/history`, `/sources`; report tab persisted in URL via nuqs and survives refresh/back-forward.                                                | Browser test: clicking tabs updates `?tab=`; opening deep link loads the correct tab. | M   |
@@ -491,7 +491,7 @@ The typed schema lives in `src/server/kernel/database/schema.ts`, generated migr
 | `ReportSummary` / `ReportRecord` | Summary columns for history cards + internal `ReportRecord` (summary + brief + full report) used by the repository. The HTTP detail endpoint returns `{ report: AnalysisReport }` directly.                                                                                                                                                                                                                                                                                                                       |
 | `ProviderPreset` / `LlmSettings` | Provider id, name, protocol, base URL, default model, suggestions, env keys, requires key/local flags, description, key link / `provider`, `apiKey?`, `model?`, `baseUrl?`                                                                                                                                                                                                                                                                                                                                        |
 
-Browser storage: `pasarpilot.settings.v1` (provider, model, base URL, optional remembered key, remember flag) and `pasarpilot.session-key.v1` (session-only key). Reports and research cache live in SQLite, not browser storage.
+Browser storage: `marketpilot.settings.v1` (provider, model, base URL, optional remembered key, remember flag) and `marketpilot.session-key.v1` (session-only key). Reports and research cache live in SQLite, not browser storage.
 
 ---
 
@@ -642,7 +642,7 @@ All endpoints are served by Elysia under `/api`. Requests with a non-local `Orig
 | Q3  | How to handle AI output with price below COGS? | Override with benchmark price + warning (no user target); honor user target price + warning.                                                                                              |
 | Q4  | Can AI override trend score?                   | Yes for narrative/trend score if valid (clamped 0–100); location and margin scores always deterministic.                                                                                  |
 | Q5  | Default language?                              | English for UI, prompts, reports, API, code, tests, and docs.                                                                                                                             |
-| Q6  | Where are reports and cache stored?            | SQLite (`data/pasarpilot.sqlite`); browser storage only for AI settings.                                                                                                                  |
+| Q6  | Where are reports and cache stored?            | SQLite (`data/marketpilot.sqlite`); browser storage only for AI settings.                                                                                                                 |
 | Q7  | Frontend stack?                                | React + TypeScript + Material UI v9 + TanStack React Query (server state) + Zustand (client/UI only) + nuqs on Bun's native bundler (no Vite/Node).                                       |
 | Q8  | API validation?                                | Elysia TypeBox schemas + domain sanitizers; unknown fields stripped, invalid values 422.                                                                                                  |
 | Q9  | Import alias?                                  | `~/*` → `./src/*` across server, web, tests, and scripts.                                                                                                                                 |

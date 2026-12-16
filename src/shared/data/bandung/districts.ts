@@ -9,7 +9,7 @@ import type { DistrictProfile } from '~/shared/types';
  *
  * Every other field (segments, commercialIndex, rentIndex, foodDensity, accessIndex,
  * deliveryIndex, hotspots, character, notes) is an editorial planning estimate compiled
- * for PasarPilot and labelled as such in the UI. Live OpenStreetMap POI counts can
+ * for MarketPilot and labelled as such in the UI. Live OpenStreetMap POI counts can
  * augment the density index when Overpass is reachable.
  */
 

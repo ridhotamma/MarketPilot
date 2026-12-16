@@ -302,7 +302,7 @@ export function SourcesPage() {
       </Card>
 
       <Alert severity="warning" variant="outlined" sx={{ fontSize: '0.78rem' }}>
-        PasarPilot is a research tool. Reports are not financial, legal, or licensing advice. Validate costs, demand, and permits
+        MarketPilot is a research tool. Reports are not financial, legal, or licensing advice. Validate costs, demand, and permits
         in the field.
       </Alert>
     </PageContainer>

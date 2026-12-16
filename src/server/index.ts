@@ -24,7 +24,7 @@ const server = Bun.serve({
     const staticResponse = await serveStatic(url.pathname);
     if (staticResponse) return staticResponse;
     if (url.pathname === '/') {
-      return new Response('PasarPilot API is running. Build the frontend with `bun run build` and reload.', {
+      return new Response('MarketPilot API is running. Build the frontend with `bun run build` and reload.', {
         status: 200,
         headers: { 'content-type': 'text/plain; charset=utf-8' },
       });
@@ -33,4 +33,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`[PasarPilot] Production server ready at http://localhost:${server.port}`);
+console.log(`[MarketPilot] Production server ready at http://localhost:${server.port}`);

@@ -21,7 +21,7 @@ export async function postEventStream(
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new ApiError('Could not reach the PasarPilot server. Check that the server is still running.', { code: 'network' });
+    throw new ApiError('Could not reach the MarketPilot server. Check that the server is still running.', { code: 'network' });
   }
   if (!response.ok) throw await parseApiError(response);
   if (!response.body) throw new ApiError('This browser does not support streaming responses.', { code: 'stream_unsupported' });

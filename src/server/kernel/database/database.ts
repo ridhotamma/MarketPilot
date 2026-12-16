@@ -8,7 +8,7 @@ import * as schema from '~/server/kernel/database/schema';
 /** Drizzle ORM client bound to the local SQLite database. */
 export type Db = BunSQLiteDatabase<typeof schema> & { $client: Database };
 
-const DEFAULT_DATABASE_PATH = 'data/pasarpilot.sqlite';
+const DEFAULT_DATABASE_PATH = 'data/marketpilot.sqlite';
 const MIGRATIONS_FOLDER = path.resolve(import.meta.dir, '../../../../drizzle');
 
 /** Open SQLite, configure pragmas, and apply pending Drizzle migrations. */

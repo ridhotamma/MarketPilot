@@ -186,19 +186,19 @@ Allow: /private/public-article
 Disallow: /search
 Crawl-delay: 5
 
-User-agent: PasarPilot
+User-agent: MarketPilot
 Disallow: /admin/
 `;
     // A specific user-agent group replaces the wildcard group (RFC 9309).
-    expect(isAllowedByRobots(robots, '/news/ayam-geprek', 'PasarPilot')).toBe(true);
-    expect(isAllowedByRobots(robots, '/admin/dashboard', 'PasarPilot')).toBe(false);
-    expect(isAllowedByRobots(robots, '/private/secret', 'PasarPilot')).toBe(true);
+    expect(isAllowedByRobots(robots, '/news/ayam-geprek', 'MarketPilot')).toBe(true);
+    expect(isAllowedByRobots(robots, '/admin/dashboard', 'MarketPilot')).toBe(false);
+    expect(isAllowedByRobots(robots, '/private/secret', 'MarketPilot')).toBe(true);
     expect(isAllowedByRobots(robots, '/private/public-article', 'OtherBot')).toBe(true);
     expect(isAllowedByRobots(robots, '/private/secret', 'OtherBot')).toBe(false);
     expect(isAllowedByRobots(robots, '/search?q=1', 'OtherBot')).toBe(false);
     const wildcardOnly = 'User-agent: *\nDisallow: /private/\nAllow: /private/public-article\n';
-    expect(isAllowedByRobots(wildcardOnly, '/private/secret', 'PasarPilot')).toBe(false);
-    expect(isAllowedByRobots(wildcardOnly, '/private/public-article', 'PasarPilot')).toBe(true);
+    expect(isAllowedByRobots(wildcardOnly, '/private/secret', 'MarketPilot')).toBe(false);
+    expect(isAllowedByRobots(wildcardOnly, '/private/public-article', 'MarketPilot')).toBe(true);
     expect(isAllowedByRobots('', '/anything')).toBe(true);
   });
 

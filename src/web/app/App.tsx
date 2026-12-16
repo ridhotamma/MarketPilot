@@ -15,10 +15,10 @@ import { SettingsDrawer } from '~/web/features/settings/components/SettingsDrawe
 import { useUiStore } from '~/web/store/uiStore';
 
 const PAGE_TITLES: Record<Route['name'], string> = {
-  home: 'PasarPilot — Business Idea & Location Research for Bandung',
-  history: 'Saved reports · PasarPilot',
-  sources: 'Data sources & methodology · PasarPilot',
-  report: 'Research report · PasarPilot',
+  home: 'MarketPilot — Business Idea & Location Research for Bandung',
+  history: 'Saved reports · MarketPilot',
+  sources: 'Data sources & methodology · MarketPilot',
+  report: 'Research report · MarketPilot',
 };
 
 function RouteView({ route }: { route: Route }) {
@@ -62,7 +62,7 @@ export default function App() {
             {isError ? (
               <>
                 <ErrorOutlineRoundedIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-                <Typography variant="h4">Could not load PasarPilot</Typography>
+                <Typography variant="h4">Could not load MarketPilot</Typography>
                 <Typography variant="body2" color="text.secondary">
                   {error instanceof Error ? error.message : 'The local server did not respond.'}
                 </Typography>
@@ -76,7 +76,7 @@ export default function App() {
             ) : (
               <>
                 <CircularProgress size={30} />
-                <Typography variant="h4">Loading PasarPilot…</Typography>
+                <Typography variant="h4">Loading MarketPilot…</Typography>
                 <Typography variant="body2" color="text.secondary">
                   Preparing 30 Bandung districts and research sources.
                 </Typography>

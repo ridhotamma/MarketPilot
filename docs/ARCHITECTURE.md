@@ -1,6 +1,6 @@
-# Architecture — PasarPilot v0.2
+# Architecture — MarketPilot v0.2
 
-PasarPilot is a single-process **Bun fullstack** application with a **modular monolith, DDD-style backend** (`src/server/modules/*` with domain/application/infrastructure/presentation layers per bounded context). One Bun runtime serves the **Elysia API** and the **React + Material UI** frontend, persists data in **SQLite** via **Drizzle ORM** with versioned migrations (`drizzle/`), validates requests with **Elysia TypeBox** schemas, and uses **TanStack React Query** for server state, **Zustand** for client/UI state, **nuqs** for URL state, and a **minimal dashboard Material UI theme** with no custom CSS. All internal imports use the **`~/`** alias mapped to `src/` — no relative `./` or `../` imports.
+MarketPilot is a single-process **Bun fullstack** application with a **modular monolith, DDD-style backend** (`src/server/modules/*` with domain/application/infrastructure/presentation layers per bounded context). One Bun runtime serves the **Elysia API** and the **React + Material UI** frontend, persists data in **SQLite** via **Drizzle ORM** with versioned migrations (`drizzle/`), validates requests with **Elysia TypeBox** schemas, and uses **TanStack React Query** for server state, **Zustand** for client/UI state, **nuqs** for URL state, and a **minimal dashboard Material UI theme** with no custom CSS. All internal imports use the **`~/`** alias mapped to `src/` — no relative `./` or `../` imports.
 
 ## 1. System overview
 
@@ -37,7 +37,7 @@ PasarPilot is a single-process **Bun fullstack** application with a **modular mo
 │  modules/reports/application saves completed reports                         │
 │                                                                              │
 │  kernel/database (Drizzle client + migrations) · kernel/http (origin, SSE)   │
-│  tables: reports · http_cache · app_meta — data/pasarpilot.sqlite           │
+│  tables: reports · http_cache · app_meta — data/marketpilot.sqlite           │
 └──────────────────────────────────────────────────────────────────────────────┘
                           │ HTTPS (free public sources only)
         ┌─────────────────┼──────────────────────────────┐
@@ -153,7 +153,7 @@ POST /api/analyze/stream { brief, settings?, refresh? }
 
 ## 5. Database
 
-SQLite file at `DATABASE_PATH` (default `data/pasarpilot.sqlite`; `:memory:` supported in tests). `openDatabase` (`src/server/kernel/database/database.ts`) creates parent directories, enables foreign keys and a 5s busy timeout, sets WAL mode for file databases, constructs a Drizzle `BunSQLiteDatabase` from `schema.ts`, and applies pending migrations with `drizzle-orm/bun-sqlite/migrator` from `drizzle/` (tracked in `__drizzle_migrations`). Module-owned adapters implement ports with Drizzle query builder: `DrizzleReportRepository` (`modules/reports/infrastructure/`), `DrizzleCacheRepository` and `DrizzleMetaRepository` (`modules/research/infrastructure/`).
+SQLite file at `DATABASE_PATH` (default `data/marketpilot.sqlite`; `:memory:` supported in tests). `openDatabase` (`src/server/kernel/database/database.ts`) creates parent directories, enables foreign keys and a 5s busy timeout, sets WAL mode for file databases, constructs a Drizzle `BunSQLiteDatabase` from `schema.ts`, and applies pending migrations with `drizzle-orm/bun-sqlite/migrator` from `drizzle/` (tracked in `__drizzle_migrations`). Module-owned adapters implement ports with Drizzle query builder: `DrizzleReportRepository` (`modules/reports/infrastructure/`), `DrizzleCacheRepository` and `DrizzleMetaRepository` (`modules/research/infrastructure/`).
 
 ```sql
 CREATE TABLE reports (
@@ -189,7 +189,7 @@ Persistence is exposed through typed ports/classes: `ReportRepository`/`DrizzleR
 - **`createCachedTextFetcher(cache, defaults)` (`src/server/modules/research/infrastructure/cached-text-fetcher.ts`)** implements the `TextFetcher` port over `HttpCacheRepository`: checks `http_cache`; returns fresh entries; fetches with `AbortController` timeout; caches 2xx bodies only when `cacheIf` passes; falls back to stale cached bodies on HTTP/network failures; returns structured errors when nothing is cached.
 - **TTLs:** RSS and Google News 15 min; Google Trends 30 min; articles 60 min; robots.txt 6 h; Overpass 24 h. Overpass responses are cached only when they parse to ≥ 30 POIs.
 - **Overpass failure marker:** stored in `app_meta` key `overpass_unavailable_until` for 45 minutes after all mirrors fail, so repeat analyses do not wait; cleared on the next success.
-- **Offline mode:** `PASARPILOT_OFFLINE=1` (or `createApp({ offline: true })` in tests) skips network research; manual text signals still flow through and location scoring uses the editorial baseline.
+- **Offline mode:** `MARKETPILOT_OFFLINE=1` (or `createApp({ offline: true })` in tests) skips network research; manual text signals still flow through and location scoring uses the editorial baseline.
 - **Relevance:** title-first scoring using idea tokens (weight 3), category keywords (1.8, phrases 2.4), synonyms (0.9–1.1); snippet contributes 30%; noise regex drops crime, accident, fire, and clickbait stories (Indonesian and English keywords).
 - **Dependency injection:** the research application depends on ports (`TextFetcher`, `MetaRepository`) and injectable fetchers, so tests exercise the live pipeline with fixtures and no network.
 - **Module layers:** domain (`query-profile.ts`, `relevance.ts`, `source-registry.ts`, `source-outlets.ts`, `scraping-policy.ts`), application (`ports.ts`, `research-runner.ts`, `research.service.ts`, `scrape-article.ts`), infrastructure (`cached-text-fetcher.ts`, `drizzle-*-repository.ts`, `rss.ts`, `trends.ts`, `overpass.ts`, `article-extractor.ts`), presentation (`research.routes.ts`, `research.schema.ts`).

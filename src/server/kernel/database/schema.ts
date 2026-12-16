@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-/** Drizzle schema for PasarPilot's local SQLite database. */
+/** Drizzle schema for MarketPilot's local SQLite database. */
 
 export const reports = sqliteTable(
   'reports',

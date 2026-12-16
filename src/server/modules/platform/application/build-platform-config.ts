@@ -22,7 +22,7 @@ const EXAMPLES: ExampleIdea[] = [
 export function buildPlatformConfig(env: Record<string, string | undefined>, offline: boolean): AppConfig {
   return {
     app: {
-      name: 'PasarPilot',
+      name: 'MarketPilot',
       version: REPORT_VERSION,
       tagline: 'Business idea, pricing, COGS, and location research for Bandung — powered by free data and any AI provider.',
     },

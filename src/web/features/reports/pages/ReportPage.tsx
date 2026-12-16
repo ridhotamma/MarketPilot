@@ -90,7 +90,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
   const exportJson = () => {
     if (!report || !effectiveInput || !cogsResult) return;
     const payload = {
-      app: 'PasarPilot',
+      app: 'MarketPilot',
       version: report.meta.version,
       exportedAt: new Date().toISOString(),
       brief: report.brief,
@@ -103,7 +103,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `pasarpilot-${slugify(report.brief.idea).slice(0, 42) || 'report'}-${report.createdAt.slice(0, 10)}.json`;
+    link.download = `marketpilot-${slugify(report.brief.idea).slice(0, 42) || 'report'}-${report.createdAt.slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -357,7 +357,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         sx={{ mt: 4, pt: 2, borderTop: '1px solid', borderColor: 'divider', display: 'flex', flexDirection: 'column', gap: 0.35 }}
       >
         <Typography variant="caption" color="text.secondary">
-          <strong>PasarPilot v{activeReport.meta.version}</strong> — generated{' '}
+          <strong>MarketPilot v{activeReport.meta.version}</strong> — generated{' '}
           {formatDate(activeReport.createdAt, { withTime: true })} · {activeReport.research.signals.length} signals from{' '}
           {activeReport.research.momentum.sourceCount} sources · engine:{' '}
           {activeReport.engine === 'hybrid' ? 'AI + deterministic calculator' : 'deterministic local engine'}.

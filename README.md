@@ -1,10 +1,10 @@
-# PasarPilot
+# MarketPilot
 
 **Local-first, AI-agnostic business research copilot for food & beverage founders in Bandung, West Java.** Type one idea — for example “sell smashed fried chicken with sambal matah” — and get a structured report covering **who will buy, what to charge, what it costs, where to sell, and what to do in the next 30 days.**
 
-PasarPilot runs on a **single Bun process** (API + frontend), stores reports and HTTP cache in **SQLite**, validates every request with **Elysia + TypeBox**, persists through **Drizzle ORM with versioned SQL migrations**, and ships a clean **React + Material UI** interface with server state in **TanStack React Query**, UI state in **Zustand**, URL state in **nuqs**, and **zero custom CSS**. AI is optional: without an API key, a built-in deterministic engine still produces the full report.
+MarketPilot runs on a **single Bun process** (API + frontend), stores reports and HTTP cache in **SQLite**, validates every request with **Elysia + TypeBox**, persists through **Drizzle ORM with versioned SQL migrations**, and ships a clean **React + Material UI** interface with server state in **TanStack React Query**, UI state in **Zustand**, URL state in **nuqs**, and **zero custom CSS**. AI is optional: without an API key, a built-in deterministic engine still produces the full report.
 
-![PasarPilot home page](docs/screenshots/home.png)
+![MarketPilot home page](docs/screenshots/home.png)
 
 ## Highlights
 
@@ -12,7 +12,7 @@ PasarPilot runs on a **single Bun process** (API + frontend), stores reports and
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **One Bun runtime**             | Bun serves both the Elysia API and the React frontend via Bun's native HTML bundler in development, and static files in production. No Vite, no Node server.                                                                                                                           |
 | **Elysia + TypeBox**            | Typed routes with schema validation (422 with structured details) and sanitized domain input; unknown fields never reach the domain layer.                                                                                                                                             |
-| **SQLite persistence**          | Reports history, HTTP research cache, and app metadata live in `data/pasarpilot.sqlite` using `bun:sqlite` (WAL mode).                                                                                                                                                                 |
+| **SQLite persistence**          | Reports history, HTTP research cache, and app metadata live in `data/marketpilot.sqlite` using `bun:sqlite` (WAL mode).                                                                                                                                                                |
 | **Automated research**          | Direct RSS feeds, Google News RSS queries, Google Trends Indonesia, OpenStreetMap/Overpass POIs, Reddit (best effort), and manual signals (link or text). All free, cached politely.                                                                                                   |
 | **Provider-agnostic AI**        | OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cerebras, Ollama, LM Studio, or any OpenAI-compatible endpoint. One adapter layer, three protocols.                                                                                       |
 | **Interactive COGS calculator** | Ingredient unit conversion (gram/kg, ml/liter, pcs/portion/sheet), packaging, labor, utilities, wastage, platform fees, fixed costs, break-even, price ladder, and three profit scenarios — recalculated live in the browser.                                                          |
@@ -30,7 +30,7 @@ PasarPilot runs on a **single Bun process** (API + frontend), stores reports and
 Requirements: [Bun](https://bun.sh) **≥ 1.4** (project tested with Bun 1.4.4).
 
 ```bash
-cd ~/Desktop/kerjaan/pasarpilot
+cd ~/Desktop/kerjaan/marketpilot
 bun install
 
 # Optional: configure AI providers via server environment
@@ -50,15 +50,15 @@ bun run start   # one Bun server at http://localhost:8787 (Elysia API + static f
 
 Useful environment variables (all optional):
 
-| Variable                                                                                                                                                                                    | Default                  | Purpose                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `PORT`                                                                                                                                                                                      | `8787`                   | HTTP port for API + frontend.                                                              |
-| `DATABASE_PATH`                                                                                                                                                                             | `data/pasarpilot.sqlite` | SQLite file (use `:memory:` for ephemeral runs).                                           |
-| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY`, `CEREBRAS_API_KEY` | —                        | Optional provider keys. Auto mode picks the first configured in that order.                |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL`, `CUSTOM_BASE_URL`, `CUSTOM_API_KEY`, `CUSTOM_MODEL`                                                               | —                        | Local / custom OpenAI-compatible endpoints.                                                |
-| `PASARPILOT_OFFLINE`                                                                                                                                                                        | `0`                      | Set to `1` to skip live network research (manual signals and the local engine still work). |
+| Variable                                                                                                                                                                                    | Default                   | Purpose                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
+| `PORT`                                                                                                                                                                                      | `8787`                    | HTTP port for API + frontend.                                                              |
+| `DATABASE_PATH`                                                                                                                                                                             | `data/marketpilot.sqlite` | SQLite file (use `:memory:` for ephemeral runs).                                           |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY`, `CEREBRAS_API_KEY` | —                         | Optional provider keys. Auto mode picks the first configured in that order.                |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL`, `CUSTOM_BASE_URL`, `CUSTOM_API_KEY`, `CUSTOM_MODEL`                                                               | —                         | Local / custom OpenAI-compatible endpoints.                                                |
+| `MARKETPILOT_OFFLINE`                                                                                                                                                                       | `0`                       | Set to `1` to skip live network research (manual signals and the local engine still work). |
 
-> No key? PasarPilot uses its **built-in local analysis engine**. All calculators, scores, personas, and the action plan are still generated from research data, category playbooks, and deterministic logic.
+> No key? MarketPilot uses its **built-in local analysis engine**. All calculators, scores, personas, and the action plan are still generated from research data, category playbooks, and deterministic logic.
 
 ## How to use it
 
@@ -156,7 +156,7 @@ Full formulas, weights, and design details are in [`docs/PRD.md`](docs/PRD.md) a
 ## Project structure
 
 ```text
-pasarpilot/
+marketpilot/
 ├── docs/
 │   ├── PRD.md                  # Product requirements, formulas, API, requirements
 │   ├── ARCHITECTURE.md         # System design, data flow, extension guides

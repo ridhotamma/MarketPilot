@@ -9,7 +9,7 @@ export function createPlatformRoutes(context: Pick<AppContext, 'env' | 'offline'
   return new Elysia({ name: 'platform' })
     .get('/health', () => ({
       ok: true,
-      name: 'PasarPilot',
+      name: 'MarketPilot',
       version: REPORT_VERSION,
       time: new Date().toISOString(),
     }))

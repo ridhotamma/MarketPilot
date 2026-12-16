@@ -154,7 +154,7 @@ describe('request builders', () => {
       {},
     );
     expect(openRouter.headers['HTTP-Referer']).toBe('http://localhost:8787');
-    expect(openRouter.headers['X-Title']).toBe('PasarPilot');
+    expect(openRouter.headers['X-Title']).toBe('MarketPilot');
     const ollama = buildProviderRequest(resolved('ollama', { apiKey: '', baseUrl: 'http://localhost:11434/v1' }), MESSAGES, {});
     expect(ollama.headers.Authorization).toBeUndefined();
     expect(ollama.url).toBe('http://localhost:11434/v1/chat/completions');

@@ -1,4 +1,4 @@
-/** Typed fetch transport for the PasarPilot API. */
+/** Typed fetch transport for the MarketPilot API. */
 
 export class ApiError extends Error {
   readonly code?: string;
@@ -38,7 +38,7 @@ export async function apiRequest<T>(input: string, init?: RequestInit): Promise<
     response = await fetch(input, init);
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new ApiError('Could not reach the PasarPilot server. Make sure the app is running, then reload.', { code: 'network' });
+    throw new ApiError('Could not reach the MarketPilot server. Make sure the app is running, then reload.', { code: 'network' });
   }
   if (!response.ok) throw await parseApiError(response);
   return (await response.json()) as T;

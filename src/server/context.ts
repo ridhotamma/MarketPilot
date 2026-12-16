@@ -23,6 +23,6 @@ export function resolveAppContext(deps: AppDeps): AppContext {
     db: deps.db,
     env,
     fetchImpl: deps.fetchImpl ?? fetch,
-    offline: deps.offline ?? env.PASARPILOT_OFFLINE === '1',
+    offline: deps.offline ?? env.MARKETPILOT_OFFLINE === '1',
   };
 }

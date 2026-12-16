@@ -4,7 +4,7 @@
  */
 import { closeDatabase, openDatabase } from '~/server/kernel/database';
 
-const target = process.env.DATABASE_PATH || 'data/pasarpilot.sqlite';
+const target = process.env.DATABASE_PATH || 'data/marketpilot.sqlite';
 const db = openDatabase(target);
 closeDatabase(db);
-console.log(`[PasarPilot] Migrations applied to ${target}`);
+console.log(`[MarketPilot] Migrations applied to ${target}`);

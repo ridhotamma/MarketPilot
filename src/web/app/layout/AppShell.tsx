@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           component="span"
           sx={{ fontFamily: displayFont, fontWeight: 800, fontSize: 18, letterSpacing: '-0.02em', color: 'text.primary' }}
         >
-          Pasar
+          Market
           <Box component="span" sx={{ color: 'primary.main' }}>
             Pilot
           </Box>
@@ -262,7 +262,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Typography
                   sx={{ fontFamily: displayFont, fontWeight: 800, fontSize: 16, letterSpacing: '-0.02em', color: 'text.primary' }}
                 >
-                  Pasar
+                  Market
                   <Box component="span" sx={{ color: 'primary.main' }}>
                     Pilot
                   </Box>
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }}
         >
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
-            PasarPilot · Estimates are planning assumptions that need field validation — not financial advice.
+            MarketPilot · Estimates are planning assumptions that need field validation — not financial advice.
           </Typography>
         </Box>
       </Box>
