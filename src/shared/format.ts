@@ -5,7 +5,7 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Coerce messy numeric input ("IDR 21,000", "21.000", "3,5") to a finite number. */
+/** Coerce messy numeric input ("1,299", "1299.5", "1.299,5") to a finite number. */
 export function toNumber(value: unknown, fallback = 0): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string') {
@@ -40,10 +40,15 @@ export function roundTo(value: number, step: number): number {
   return Math.round(value / step) * step;
 }
 
-/** Round a price up to a friendly price point (IDR 500 below 50k, IDR 1,000 above). */
+/** Round a price up to a friendly price point, without assuming a currency. */
 export function roundToNicePrice(value: number): number {
   if (!Number.isFinite(value) || value <= 0) return 0;
-  const step = value >= 50_000 ? 1_000 : 500;
+  let step: number;
+  if (value >= 100_000) step = 1_000;
+  else if (value >= 10_000) step = 100;
+  else if (value >= 1_000) step = 50;
+  else if (value >= 100) step = 10;
+  else step = 1;
   return Math.ceil(value / step) * step;
 }
 
@@ -51,19 +56,23 @@ function formatDecimal(value: number, maxDecimals: number): string {
   return value.toLocaleString('en-US', { maximumFractionDigits: maxDecimals });
 }
 
-export function formatCurrency(value: number, options: { compact?: boolean; decimals?: boolean } = {}): string {
-  if (!Number.isFinite(value)) return 'IDR 0';
+/** Format a plain amount using the user's local currency context (no hardcoded symbol). */
+export function formatAmount(value: number, options: { compact?: boolean; decimals?: boolean } = {}): string {
+  if (!Number.isFinite(value)) return '0';
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
   if (options.compact) {
-    if (abs >= 1_000_000_000) return `${sign}IDR ${formatDecimal(abs / 1_000_000_000, 2)}B`;
-    if (abs >= 1_000_000) return `${sign}IDR ${formatDecimal(abs / 1_000_000, 2)}M`;
-    if (abs >= 1_000) return `${sign}IDR ${formatDecimal(abs / 1_000, 1)}K`;
-    return `${sign}IDR ${formatDecimal(abs, 0)}`;
+    if (abs >= 1_000_000_000) return `${sign}${formatDecimal(abs / 1_000_000_000, 2)}B`;
+    if (abs >= 1_000_000) return `${sign}${formatDecimal(abs / 1_000_000, 2)}M`;
+    if (abs >= 1_000) return `${sign}${formatDecimal(abs / 1_000, 1)}K`;
+    return `${sign}${formatDecimal(abs, options.decimals ? 2 : 0)}`;
   }
   const fractionDigits = options.decimals ? 2 : 0;
-  const rounded = fractionDigits === 0 ? Math.round(abs) : Math.round(abs * 100) / 100;
-  return `${sign}IDR ${rounded.toLocaleString('en-US', { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits })}`;
+  if (fractionDigits === 0) {
+    return `${sign}${Math.round(abs).toLocaleString('en-US')}`;
+  }
+  const rounded = Math.round(abs * 100) / 100;
+  return `${sign}${rounded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatNumber(value: number, decimals = 0): string {

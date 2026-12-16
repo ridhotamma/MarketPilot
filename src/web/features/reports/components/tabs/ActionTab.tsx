@@ -17,7 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 import type { AnalysisReport } from '~/shared/types';
-import { formatCurrency } from '~/shared/format';
+import { formatAmount } from '~/shared/format';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 
 export function ActionTab({ report }: { report: AnalysisReport }) {
@@ -39,7 +39,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
           <Typography variant="h6">Validation experiments</Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.75 }}>
-          Run them in order or in parallel. Record the results, then update the COGS calculator and volume assumptions.
+          Run them in order or in parallel. Record the results, then update the cost calculator and volume assumptions.
         </Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1.75 }}>
           {validation.experiments.map((experiment, index) => (
@@ -74,7 +74,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
                     variant="outlined"
                     label={
                       typeof experiment.cost === 'number'
-                        ? formatCurrency(experiment.cost, { compact: true })
+                        ? formatAmount(experiment.cost, { compact: true })
                         : String(experiment.cost)
                     }
                   />
@@ -254,7 +254,7 @@ export function ActionTab({ report }: { report: AnalysisReport }) {
         <Card sx={{ p: 2.5 }}>
           <Typography variant="h6">Financial risks</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
-            The most common ways early-stage food businesses leak money.
+            The most common ways early-stage businesses leak money.
           </Typography>
           <Box component="ul" sx={{ m: 0, pl: 2.25, display: 'flex', flexDirection: 'column', gap: 0.7 }}>
             {financialNotes.risks.map((risk, index) => (

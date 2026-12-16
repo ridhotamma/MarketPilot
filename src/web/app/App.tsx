@@ -15,7 +15,7 @@ import { SettingsDrawer } from '~/web/features/settings/components/SettingsDrawe
 import { useUiStore } from '~/web/store/uiStore';
 
 const PAGE_TITLES: Record<Route['name'], string> = {
-  home: 'MarketPilot — Business Idea & Location Research for Bandung',
+  home: 'MarketPilot — Business & Location Research Copilot',
   history: 'Saved reports · MarketPilot',
   sources: 'Data sources & methodology · MarketPilot',
   report: 'Research report · MarketPilot',
@@ -78,7 +78,7 @@ export default function App() {
                 <CircularProgress size={30} />
                 <Typography variant="h4">Loading MarketPilot…</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Preparing 30 Bandung districts and research sources.
+                  Preparing business templates, location tools, and research sources.
                 </Typography>
               </>
             )}

@@ -1,69 +1,67 @@
 import type { AiAnalysis, PlanWeek, ValidationExperiment } from '~/shared/types';
-import { formatCurrency } from '~/shared/format';
+import { formatAmount } from '~/shared/format';
 import type { BaselinePricing, LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 export function localValidation(ctx: LocalContext, pricing: BaselinePricing): NonNullable<AiAnalysis['validation']> {
   const top = ctx.location.top[0];
-  const hotspots = top?.hotspots.slice(0, 2).join(' / ') ?? 'the priority location';
-  const [hook1, hook2] = ctx.category.validationHooks;
+  const areaLabel = top?.raw.displayName ?? top?.name ?? ctx.brief.location;
+  const [hook1, hook2] = ctx.template.validationHooks;
   const price = pricing.recommendedPrice;
   const experiments: ValidationExperiment[] = [
     {
-      title: 'Taste, portion & price test',
-      hypothesis: `Target buyers in ${top?.name ?? 'Bandung'} find the taste and portion worth ${formatCurrency(price)}.`,
-      method: `${hook1 ?? 'Serve 15–20 samples to target buyers.'} Collect ratings for taste (1–5), portion adequacy, and willingness to buy at ${formatCurrency(price)}.`,
-      cost: 350_000,
+      title: 'Offer, quality & price test',
+      hypothesis: `Target buyers in ${top?.name ?? ctx.brief.location} see enough value in the offer to pay ${formatAmount(price)}.`,
+      method: `${hook1 ?? 'Show or sample the offer to 15–20 target buyers.'} Collect ratings for quality/fit (1–5), perceived value, and willingness to buy at ${formatAmount(price)}.`,
+      cost: 50,
       durationDays: 3,
-      successCriteria: '≥ 70% rate taste ≥ 4/5 and ≥ 40% say they would buy at the recommended price.',
+      successCriteria: '≥ 70% rate quality/fit ≥ 4/5 and ≥ 40% say they would buy at the recommended price.',
     },
     {
-      title: 'Pre-order or pop-up at the priority location',
-      hypothesis: `There is enough paid demand around ${top?.hotspots[0] ?? top?.name ?? 'the priority location'}.`,
-      method: `${hook2 ?? 'Open pre-orders for 30 portions over three days.'} Test points: ${hotspots}. Track orders, peak hours, and reasons people decline.`,
-      cost: 600_000,
+      title: 'Pre-order or pilot at the leading area',
+      hypothesis: `There is enough paid demand around ${areaLabel}.`,
+      method: `${hook2 ?? 'Open pre-orders or a small paid pilot for three days.'} Test around ${areaLabel}. Track orders, peak times, and reasons people decline.`,
+      cost: 120,
       durationDays: 5,
-      successCriteria: `≥ ${Math.max(15, Math.round(ctx.category.demand.conservative))} portions sold and ≥ 8 regular-customer leads.`,
+      successCriteria: `≥ ${Math.max(5, Math.round(ctx.template.demand.conservative))} paid orders and ≥ 5 regular-customer leads.`,
     },
     {
-      title: 'Delivery channel test',
-      hypothesis: 'Delivery orders remain profitable after platform commissions.',
-      method:
-        'List 3 hero items on 1–2 delivery platforms for 7 days with clear photos and leak-proof packaging. Calculate actual net margin per order.',
-      cost: 300_000,
+      title: 'Priority channel test',
+      hypothesis: 'At least one selected channel produces repeatable orders at a healthy margin.',
+      method: `Run a small paid pilot through ${ctx.brief.channels.join(', ')} for 7 days. Track conversion, acquisition cost, and net margin per order after fees.`,
+      cost: 80,
       durationDays: 7,
-      successCriteria: '≥ 10 orders/week, rating ≥ 4.7, and positive net profit per portion after commission.',
+      successCriteria: '≥ 10 paid orders/week, positive contribution margin per order, and at least 3 repeat or referral leads.',
     },
     {
-      title: 'Competitor audit within 1–2 km',
-      hypothesis: 'There is a gap in price, taste, or opening hours to exploit.',
-      method: `Visit or check 8–10 similar competitors around ${top?.name ?? 'the priority location'} and ${top?.hotspots[1] ?? 'the main road'}. Record price, portion, peak hours, reviews, and common complaints.`,
-      cost: 150_000,
+      title: 'Comparable provider audit',
+      hypothesis: 'There is a gap in price, quality, or availability to exploit.',
+      method: `Review 8–10 comparable providers around ${areaLabel}. Record price, offer, availability, reviews, and common complaints.`,
+      cost: 30,
       durationDays: 4,
-      successCriteria: 'A list of 3 competitor gaps to test and a final pricing and positioning decision.',
+      successCriteria: 'A list of 3 gaps to test and a final pricing and positioning decision.',
     },
   ];
 
-  const topHotspot = top?.hotspots[0] ?? top?.name ?? 'the priority location';
   const thirtyDayPlan: PlanWeek[] = [
     {
       week: 1,
-      focus: 'Validate recipe, COGS, and price',
+      focus: 'Validate offer, unit costs, and price',
       tasks: [
-        'Finalize the recipe and weigh ingredients per portion.',
-        `Update the COGS calculator with prices from 2–3 suppliers or markets (reference price: ${formatCurrency(price)}).`,
-        'Run the taste and price test with 15–20 target buyers.',
-        'Choose the name, a simple logo, and initial packaging.',
+        'Finalize the core offer and the exact scope of one unit sold.',
+        `Update the cost calculator with quotes from 2–3 suppliers or providers (reference price: ${formatAmount(price)}).`,
+        'Run the offer and price test with 15–20 target buyers.',
+        'Choose the name, simple visual identity, and initial packaging or handoff.',
       ],
-      deliverable: 'Actual COGS per portion, final price, and 10+ warm leads to contact.',
+      deliverable: 'Verified unit cost, final price, and 10+ warm leads to contact.',
     },
     {
       week: 2,
-      focus: 'First sales (pre-order or pop-up)',
+      focus: 'First sales (pre-order or pilot)',
       tasks: [
-        `Open pre-orders or a pop-up near ${topHotspot}.`,
-        'Stock ingredients for 2–3 sales days and set up a simple ordering flow (WhatsApp/form).',
-        'List the menu on one delivery platform with clear photos and descriptions.',
-        'Record every transaction: portions, channel, hour, and feedback.',
+        `Open pre-orders or a small pilot around ${areaLabel}.`,
+        'Prepare capacity for 2–3 sales days and set up a simple ordering flow (form, messaging, or checkout).',
+        `List the offer on your priority channel (${ctx.brief.channels.join(', ')}).`,
+        'Record every transaction: units, channel, time, and feedback.',
       ],
       deliverable: 'First real sales and daily transaction data.',
     },
@@ -71,21 +69,21 @@ export function localValidation(ctx: LocalContext, pricing: BaselinePricing): No
       week: 3,
       focus: 'Compare actuals with assumptions',
       tasks: [
-        'Compare actual ingredient costs, wastage, and portions sold against the calculator.',
+        'Compare actual costs, wastage, and units sold against the calculator.',
         'Calculate actual break-even and net profit per channel.',
-        'Fix the 1–2 most common complaints (taste, portion, speed, packaging).',
-        'Ask the first 10 buyers for honest reviews and add them to Google Maps.',
+        'Fix the 1–2 most common complaints (quality, speed, packaging, or communication).',
+        'Ask the first 10 buyers for honest reviews and testimonials.',
       ],
-      deliverable: 'Weekly review report and an improved menu or packaging version.',
+      deliverable: 'Weekly review report and an improved offer or handoff version.',
     },
     {
       week: 4,
       focus: 'Scale what works, stop what does not',
       tasks: [
         'Focus effort on the 1–2 channels with the best net margin.',
-        'Negotiate wholesale pricing with key suppliers or buy together with a local community.',
-        'Launch a simple loyalty program (stamp card or fifth-order discount).',
-        'Decide: continue with fixed hours, add a second location, or adjust the concept.',
+        'Negotiate better pricing with key suppliers or partners.',
+        'Launch a simple referral or loyalty offer (stamp card, code, or fifth-order discount).',
+        'Decide: continue with fixed hours, add a second location or channel, or adjust the concept.',
       ],
       deliverable: 'A 60-day plan with sales targets and a clear budget.',
     },

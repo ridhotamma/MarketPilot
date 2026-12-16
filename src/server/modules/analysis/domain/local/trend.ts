@@ -1,6 +1,6 @@
 import type { AiAnalysis, ResearchSignal, TrendDriver, RiskItem } from '~/shared/types';
-import type { CategoryTemplate } from '~/shared/data/categories';
-import { clamp, formatCurrency, formatDate, formatNumber, formatPercent } from '~/shared/format';
+import type { BusinessTemplate } from '~/shared/data/templates';
+import { clamp, formatAmount, formatDate } from '~/shared/format';
 import type { LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 function detectSignalTone(signals: ResearchSignal[]): { positive: number; negative: number; negativeTitles: string[] } {
@@ -41,6 +41,7 @@ function detectSignalTone(signals: ResearchSignal[]): { positive: number; negati
     'closure',
     'slump',
     'layoff',
+    'downturn',
   ];
   let positive = 0;
   let negative = 0;
@@ -57,7 +58,7 @@ function detectSignalTone(signals: ResearchSignal[]): { positive: number; negati
 }
 
 export function localTrend(ctx: LocalContext): NonNullable<AiAnalysis['trend']> {
-  const { category, research, location, brief } = ctx;
+  const { template, research, location, brief } = ctx;
   const { positive, negative, negativeTitles } = detectSignalTone(research.signals);
   const momentum = research.momentum;
   const signalCount = research.signals.length;
@@ -73,19 +74,11 @@ export function localTrend(ctx: LocalContext): NonNullable<AiAnalysis['trend']> 
   score = clamp(Math.round(score), 15, 90);
 
   const stage =
-    negative >= 3 && score < 50
-      ? 'Declining'
-      : positive >= 2 && score >= 58
-        ? 'Growing'
-        : score >= 66
-          ? 'Growing'
-          : signalCount === 0
-            ? 'Mature'
-            : 'Mature';
+    negative >= 3 && score < 50 ? 'Declining' : positive >= 2 && score >= 58 ? 'Growing' : score >= 66 ? 'Growing' : 'Mature';
 
   const verdict =
     signalCount === 0
-      ? `No matching news signals were found for this idea; the trend score of ${score}/100 is tentative and category-based. Validate local demand before producing at scale.`
+      ? `No matching news signals were found for this idea; the trend score of ${score}/100 is tentative and template-based. Validate local demand before producing or scaling.`
       : negative > positive && negative >= 2
         ? `Mixed market signals with negative pressure (${negative} signals). Trend score ${score}/100 — focus on differentiation and cost validation before expanding.`
         : score >= 68
@@ -103,8 +96,8 @@ export function localTrend(ctx: LocalContext): NonNullable<AiAnalysis['trend']> 
   const top = location.top[0];
   if (top) {
     drivers.push({
-      title: `Buyer concentration in ${top.name}`,
-      detail: `${top.character}. Population ${formatNumber(top.population2024)} (growing ${formatPercent(top.growthPct, 2)}/year); location score ${top.score}/100 for ${location.focusLabel.toLowerCase()} focus.`,
+      title: `Location signal for ${top.name}`,
+      detail: `${top.rationale} Source: ${top.raw.source === 'osm' ? 'OpenStreetMap observation' : 'neutral baseline'}.`,
       sourceIds: [],
     });
   }
@@ -119,34 +112,32 @@ export function localTrend(ctx: LocalContext): NonNullable<AiAnalysis['trend']> 
     });
   } else {
     drivers.push({
-      title: `Category character: ${category.shortLabel.toLowerCase()}`,
-      detail: category.description,
+      title: `Business model: ${template.shortLabel.toLowerCase()}`,
+      detail: template.description,
       sourceIds: [],
     });
   }
 
-  const avgCompetition = top ? top.components.competition : 50;
+  const competitionScore = top ? top.components.competition : 50;
   const risks: RiskItem[] = [
     {
-      title: 'Competition at the priority location',
-      severity: avgCompetition < 35 ? 'high' : avgCompetition < 55 ? 'medium' : 'low',
-      detail: `${top?.name ?? 'The top location'} scores ${Math.round(avgCompetition)}/100 for competitive room (culinary density index ${top?.raw.foodDensity ?? '-'}/100). Lower scores mean denser competition.`,
+      title: 'Competition in the leading area',
+      severity: competitionScore < 40 ? 'high' : competitionScore < 55 ? 'medium' : 'low',
+      detail: `${top?.name ?? 'The leading candidate area'} scores ${Math.round(competitionScore)}/100 for competitive room${top?.raw.activityCount !== undefined ? ` (${top.raw.activityCount} mapped activity POIs inside the sampled radius)` : ''}. Lower scores mean a more crowded set.`,
       mitigation:
-        'Choose a clearly visible differentiator (taste, portion, packaging, or opening hours), then benchmark prices against 5–10 competitors within 1–2 km.',
+        'Choose a clearly visible differentiator (quality, speed, packaging, or availability), then benchmark 5–10 comparable providers before setting your offer.',
     },
     {
-      title: 'Ingredient price volatility',
+      title: 'Input and supplier cost volatility',
       severity: 'medium',
-      detail:
-        'Chicken, eggs, cooking oil, milk, and fresh produce move seasonally and can erode margin unless prices are adjusted.',
-      mitigation: 'Compare 2–3 suppliers or markets, record weekly prices, and keep a 5–10% buffer in ingredient costs.',
+      detail: 'Supplier, input, and platform costs can move seasonally and erode margin unless prices are reviewed regularly.',
+      mitigation: 'Compare 2–3 supplier quotes, record weekly costs, and keep a 5–10% buffer in your cost assumptions.',
     },
     {
       title: 'Fixed costs and rent burden',
-      severity: brief.budget < 15_000_000 ? 'high' : 'medium',
-      detail: `Starting budget ${formatCurrency(brief.budget, { compact: true })} against estimated fixed costs of ${formatCurrency(totalFixedFromDraft(category), { compact: true })}/month. Rent is the biggest risk if early sales miss target.`,
-      mitigation:
-        'Start from home, pop-ups, or pre-orders, or share space under a revenue-share deal. Do not sign a long lease before proving break-even.',
+      severity: brief.budget < 2_000 ? 'high' : 'medium',
+      detail: `Starting budget ${formatAmount(brief.budget, { compact: true })} against estimated fixed costs of ${formatAmount(totalFixedFromDraft(template), { compact: true })}/month. Rent is the biggest risk if early sales miss target.`,
+      mitigation: 'Start from home, pop-ups, pre-orders, or shared space. Do not sign a long lease before proving break-even.',
     },
   ];
   if (brief.channels.includes('delivery')) {
@@ -154,9 +145,9 @@ export function localTrend(ctx: LocalContext): NonNullable<AiAnalysis['trend']> 
       title: 'Delivery platform commissions',
       severity: 'medium',
       detail:
-        'Marketplace commissions of 15–25% can cut margin. The calculator uses a blended estimate; check actual commission tiers in the merchant dashboard.',
+        'Marketplace and payment commissions can cut margin. The calculator uses a blended estimate; check actual commission tiers in your channel dashboard.',
       mitigation:
-        'Set a delivery-specific price or minimum order, push direct orders through WhatsApp/Instagram, and review net margin per channel weekly.',
+        'Set a delivery-specific price or minimum order, encourage direct reorders, and review net margin per channel weekly.',
     });
   }
   if (negativeTitles.length > 0) {
@@ -165,16 +156,18 @@ export function localTrend(ctx: LocalContext): NonNullable<AiAnalysis['trend']> 
       severity: negative >= 3 ? 'high' : 'medium',
       detail: `Found ${negative} negative-toned signals, e.g. "${negativeTitles[0]!.slice(0, 90)}". This may indicate saturation or cost pressure in the segment.`,
       mitigation:
-        'Read the original source, check whether the trend is local or national, and consider a more cost-efficient positioning.',
+        'Read the original source, check whether the trend is local or regional, and consider a more cost-efficient positioning.',
     });
   }
 
-  const bundleIdea = category.menuIdeas.find((item) => /bundl|paket|combo|platter|pack/i.test(`${item.role ?? ''} ${item.name}`));
+  const bundleIdea = template.offerIdeas.find((item) =>
+    /bundl|combo|pack|subscription|plan|package|add-on|set/i.test(`${item.role ?? ''} ${item.name}`),
+  );
   const opportunities: string[] = [
-    ...category.differentiators.slice(0, 3).map((item) => `Differentiator: ${item}`),
+    ...template.differentiators.slice(0, 3).map((item) => `Differentiator: ${item}`),
     bundleIdea
-      ? `Bundle idea: ${bundleIdea.name} to lift average order value.`
-      : 'Bundle a main item with a drink to lift average order value.',
+      ? `Offer idea: ${bundleIdea.name} to lift average order value.`
+      : 'Bundle a core offer with a complementary add-on to lift average order value.',
   ];
 
   return {
@@ -187,8 +180,8 @@ export function localTrend(ctx: LocalContext): NonNullable<AiAnalysis['trend']> 
   };
 }
 
-function totalFixedFromDraft(category: CategoryTemplate): number {
-  const fixed = category.cogsDraft.fixedCostsMonthly ?? {};
+function totalFixedFromDraft(template: BusinessTemplate): number {
+  const fixed = template.costModelDraft.fixedCostsMonthly ?? {};
   return (
     (fixed.rent ?? 0) +
     (fixed.salaries ?? 0) +

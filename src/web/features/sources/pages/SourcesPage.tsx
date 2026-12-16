@@ -1,29 +1,9 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Alert,
-  Box,
-  Button,
-  Card,
-  Chip,
-  Link,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Card, Chip, Link, Stack, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import type { SourceCategory } from '~/shared/types';
-import { formatNumber, formatPercent } from '~/shared/format';
 import { navigate } from '~/web/app/router';
 import { tokens } from '~/web/app/theme';
 import { PageContainer } from '~/web/components/ui/PageContainer';
@@ -32,15 +12,7 @@ import { StatCard } from '~/web/components/ui/StatCard';
 import { useAnalysisSessionStore } from '~/web/features/analysis/sessionStore';
 import { useConfigQuery } from '~/web/features/config/queries';
 
-const GROUP_ORDER: SourceCategory[] = [
-  'food-review',
-  'business-media',
-  'official-data',
-  'trends',
-  'maps',
-  'aggregator',
-  'community',
-];
+const GROUP_ORDER: SourceCategory[] = ['news', 'trends', 'maps', 'official-data', 'community'];
 const CRED_LABEL: Record<string, string> = {
   official: 'Official',
   'credible-media': 'Media',
@@ -48,14 +20,11 @@ const CRED_LABEL: Record<string, string> = {
   platform: 'Platform',
 };
 const ENGINE_LABEL: Record<string, string> = {
-  'direct-rss': 'Direct RSS',
-  'google-news': 'Google News RSS',
-  'google-news-rss': 'Google News queries',
+  'google-news-rss': 'Google News RSS',
   'trends-rss': 'Google Trends RSS',
-  overpass: 'Overpass (OSM)',
+  overpass: 'OpenStreetMap (Overpass)',
   'reddit-json': 'Reddit JSON',
-  embedded: 'Embedded dataset',
-  reference: 'Reference',
+  reference: 'Reference / manual',
 };
 
 export function SourcesPage() {
@@ -75,16 +44,12 @@ export function SourcesPage() {
       })).filter((group) => group.items.length > 0),
     [config.sourceCategoryLabels, config.sources],
   );
-  const districts = useMemo(
-    () => [...config.city.districts].sort((a, b) => b.population2024 - a.population2024),
-    [config.city.districts],
-  );
 
   return (
     <PageContainer sx={{ py: { xs: 2.5, md: 3.5 }, pb: { xs: 4, md: 5 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <PageHeader
         title="Sources"
-        subtitle={`${config.sources.length} free public sources · ${config.city.districtCount} districts · BPS 2024 baseline`}
+        subtitle={`${config.sources.length} free public sources · works for any business model and location`}
         actions={
           <Button size="small" variant="contained" startIcon={<AddRoundedIcon />} onClick={startNew}>
             New analysis
@@ -100,84 +65,45 @@ export function SourcesPage() {
         }}
       >
         <StatCard label="Sources" value={config.sources.length} sub="Registered free sources" />
-        <StatCard label="Districts" value={config.city.districtCount} sub={`${config.city.areaKm2} km²`} />
-        <StatCard
-          label="Population (2024)"
-          value={formatNumber(config.city.population2024)}
-          sub={`+${formatPercent(config.city.growthPct, 2)} / year`}
-        />
-        <StatCard label="Data cost" value="IDR 0" sub="No paid APIs" accent />
+        <StatCard label="Business models" value={config.categories.length} sub="Generic starting templates" />
+        <StatCard label="Location" value="Any" sub="Free-text city, region, or market" />
+        <StatCard label="Data cost" value="Free" sub="No paid APIs" accent />
       </Box>
 
       <Card sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
         <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="h5" component="h2">
-              Official Bandung dataset
+              How location research works
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: '80ch', fontSize: '0.8rem' }}>
-              Population and growth by district from Statistics Indonesia (BPS) Bandung City. Other indices are editable planning
-              estimates explained in each report.
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: '82ch', fontSize: '0.8rem' }}>
+              Enter any location and, optionally, a few candidate areas to compare. MarketPilot geocodes each area with
+              OpenStreetMap’s free Nominatim service and counts local activity and transit POIs with Overpass inside a sampled
+              radius. When that data is unavailable, the scoring engine falls back to an explicit neutral 50/100 baseline.
             </Typography>
           </Box>
-          <Chip size="small" color="primary" label="BPS 2024" />
+          <Chip size="small" color="primary" label="OpenStreetMap · ODbL" />
         </Stack>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, fontSize: '0.7rem' }}>
-          {config.city.populationSource}.{' '}
-          <Link href={config.city.populationSourceUrl} target="_blank" rel="noopener noreferrer" sx={{ fontSize: '0.7rem' }}>
-            Open BPS <OpenInNewRoundedIcon sx={{ fontSize: 11, verticalAlign: '-1px' }} />
-          </Link>
-        </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontSize: '0.68rem' }}>
-          {config.city.populationNote}
-        </Typography>
-        <Accordion sx={{ mt: 1.75 }}>
-          <AccordionSummary
-            expandIcon={<ExpandMoreRoundedIcon />}
-            sx={{ minHeight: 38, px: 1.25, '& .MuiAccordionSummary-content': { my: 0.5 } }}
-          >
-            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem' }}>
-              View all 30 districts (2024 population & hotspots)
-            </Typography>
-          </AccordionSummary>
-          <AccordionDetails sx={{ px: 0, pt: 0 }}>
-            <TableContainer>
-              <Table size="small" sx={{ minWidth: 620 }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Code</TableCell>
-                    <TableCell>District</TableCell>
-                    <TableCell align="right">Population</TableCell>
-                    <TableCell align="right">Growth</TableCell>
-                    <TableCell>Character & hotspots</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {districts.map((district) => (
-                    <TableRow key={district.id}>
-                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.7rem' }}>{district.code}</TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem' }}>
-                          {district.name}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right">{formatNumber(district.population2024)}</TableCell>
-                      <TableCell align="right">{formatPercent(district.growthPct, 2)}</TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontSize: '0.76rem' }}>
-                          {district.character}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.66rem' }}>
-                          {district.hotspots.slice(0, 3).join(' · ')}
-                        </Typography>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </AccordionDetails>
-        </Accordion>
+        <Box
+          component="ul"
+          sx={{
+            m: 0,
+            mt: 1.5,
+            pl: 2.25,
+            display: 'grid',
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
+            gap: 0.6,
+            '& li': { fontSize: '0.78rem', color: 'text.secondary', lineHeight: 1.5 },
+          }}
+        >
+          <li>Candidate areas default to the main location when you do not list specific areas.</li>
+          <li>
+            Activity counts cover shops, amenities, offices, leisure, and tourism POIs; transit counts cover public transport, bus
+            stops, and rail stations.
+          </li>
+          <li>No city-specific dataset is embedded — the same method works worldwide.</li>
+          <li>Location scores are relative to your candidate set and must be validated in person.</li>
+        </Box>
       </Card>
 
       {groups.map((group) => (
@@ -280,7 +206,7 @@ export function SourcesPage() {
             }}
           >
             <li>Public pages only; robots.txt respected. No logins, paywalls, or CAPTCHA bypass.</li>
-            <li>RSS, Google News, Google Trends, and OpenStreetMap/Overpass — all free.</li>
+            <li>Google News RSS, Google Trends RSS, OpenStreetMap/Nominatim/Overpass, and Reddit public JSON — all free.</li>
             <li>TikTok, Instagram, X, and Google Maps are never scraped; add them as manual signals.</li>
           </Box>
           <Box
@@ -294,16 +220,16 @@ export function SourcesPage() {
               '& li': { fontSize: '0.76rem', color: 'text.secondary', lineHeight: 1.45 },
             }}
           >
-            <li>Location indices and ingredient prices are planning estimates, not official statistics.</li>
-            <li>Google News RSS is for personal reading; use an official API for commercial scale.</li>
+            <li>Cost inputs and location scores are planning estimates, not official statistics.</li>
+            <li>Google News RSS is for personal reading; use an official API at commercial scale.</li>
             <li>AI output is grounded in supplied data but can be wrong — verify numbers and links.</li>
           </Box>
         </Box>
       </Card>
 
       <Alert severity="warning" variant="outlined" sx={{ fontSize: '0.78rem' }}>
-        MarketPilot is a research tool. Reports are not financial, legal, or licensing advice. Validate costs, demand, and permits
-        in the field.
+        MarketPilot is a research and planning tool. Reports are not financial, legal, licensing, or permit advice. Validate
+        costs, demand, and local regulations in the field.
       </Alert>
     </PageContainer>
   );

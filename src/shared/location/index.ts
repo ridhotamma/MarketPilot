@@ -1,3 +1,14 @@
-export { COMPONENT_LABELS, COMPONENT_ORDER, CHANNEL_FOCUS_LABEL, getChannelWeights } from '~/shared/location/weights';
-export { haversineKm, assignPoisToDistricts, osmDensityScores, type OsmPoiPoint } from '~/shared/location/poi';
-export { calculateLocationScores, type LocationScoreOptions } from '~/shared/location/scoring';
+export {
+  COMPONENT_LABELS,
+  COMPONENT_ORDER,
+  CHANNEL_FOCUS_LABEL,
+  DEFAULT_CHANNELS,
+  getChannelWeights,
+} from '~/shared/location/weights';
+export {
+  normalizeAreaKey,
+  getCandidateAreas,
+  findAreaObservation,
+  calculateLocationScores,
+  type LocationScoreOptions,
+} from '~/shared/location/scoring';

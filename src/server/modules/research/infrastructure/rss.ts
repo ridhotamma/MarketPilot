@@ -110,8 +110,17 @@ export function cleanGoogleNewsTitle(title: string, sourceName?: string): string
   return trimmed;
 }
 
-export function googleNewsRssUrl(query: string): string {
-  const params = new URLSearchParams({ q: query, hl: 'id', gl: 'ID', ceid: 'ID:id' });
+export function normalizeRegionCode(regionCode?: string): string {
+  const code = String(regionCode ?? 'US')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
+  return code.length === 2 ? code : 'US';
+}
+
+export function googleNewsRssUrl(query: string, regionCode = 'US'): string {
+  const region = normalizeRegionCode(regionCode);
+  const params = new URLSearchParams({ q: query, hl: `en-${region}`, gl: region, ceid: `${region}:en` });
   return `https://news.google.com/rss/search?${params.toString()}`;
 }
 
@@ -124,20 +133,14 @@ export interface FeedFetchResult {
 export async function fetchGoogleNews(
   query: string,
   fetcher: TextFetcher,
-  options: { refresh?: boolean } = {},
+  options: { refresh?: boolean; regionCode?: string } = {},
 ): Promise<FeedFetchResult> {
-  const result = await fetcher(googleNewsRssUrl(query), { ttlMs: 15 * 60_000, timeoutMs: 12_000, refresh: options.refresh });
+  const result = await fetcher(googleNewsRssUrl(query, options.regionCode), {
+    ttlMs: 15 * 60_000,
+    timeoutMs: 12_000,
+    refresh: options.refresh,
+  });
   if (!result.ok || !result.text) return { ok: false, items: [], error: result.error ?? 'Failed to fetch Google News RSS' };
   const items = parseFeed(result.text).map((item) => ({ ...item, title: cleanGoogleNewsTitle(item.title, item.sourceName) }));
   return { ok: true, items };
-}
-
-export async function fetchDirectFeed(
-  url: string,
-  fetcher: TextFetcher,
-  options: { refresh?: boolean } = {},
-): Promise<FeedFetchResult> {
-  const result = await fetcher(url, { ttlMs: 15 * 60_000, timeoutMs: 10_000, refresh: options.refresh });
-  if (!result.ok || !result.text) return { ok: false, items: [], error: result.error ?? 'Failed to fetch feed' };
-  return { ok: true, items: parseFeed(result.text) };
 }

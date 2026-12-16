@@ -1,14 +1,15 @@
-import type { CogsDraft, FixedCosts, Ingredient, Persona, UnitsPerDay } from '~/shared/types';
+import type { CostItem, CostModelDraft, Persona, UnitsPerDay } from '~/shared/types';
+import { DEFAULT_FIXED_COSTS } from '~/shared/economics/inputs';
 
-/** Shared builders used by every category playbook. */
+/** Shared builders used by every business-model template. */
 
-type IngredientRow = [name: string, qtyPerPortion: number, unit: string, packPrice: number, packSize: number, packUnit: string];
+type CostItemRow = [name: string, qtyPerUnit: number, unit: string, packPrice: number, packSize: number, packUnit: string];
 
-export function ingredients(rows: IngredientRow[]): Ingredient[] {
+export function costItems(rows: CostItemRow[]): CostItem[] {
   return rows.map((row, index) => ({
-    id: `ingredient-${index + 1}`,
+    id: `cost-item-${index + 1}`,
     name: row[0],
-    qtyPerPortion: row[1],
+    qtyPerUnit: row[1],
     unit: row[2],
     packPrice: row[3],
     packSize: row[4],
@@ -30,17 +31,8 @@ export function persona(
   return { name, segment, ageRange, description, needs, buyingTriggers, priceSensitivity, whereToFind, estimatedSharePct };
 }
 
-export const DEFAULT_FIXED_COSTS: FixedCosts = {
-  rent: 1_500_000,
-  salaries: 1_500_000,
-  utilities: 700_000,
-  equipmentDepreciation: 350_000,
-  marketing: 300_000,
-  other: 250_000,
-};
-
 interface DraftOptions {
-  ingredients: Ingredient[];
+  costItems: CostItem[];
   packaging: number;
   labor: number;
   utility: number;
@@ -54,13 +46,13 @@ interface DraftOptions {
   assumptions: string[];
 }
 
-export function makeDraft(options: DraftOptions): CogsDraft {
+export function makeDraft(options: DraftOptions): CostModelDraft {
   return {
-    ingredients: options.ingredients,
-    packagingCostPerPortion: options.packaging,
-    laborCostPerPortion: options.labor,
-    utilityCostPerPortion: options.utility,
-    overheadCostPerPortion: options.overhead,
+    costItems: options.costItems,
+    packagingCostPerUnit: options.packaging,
+    laborCostPerUnit: options.labor,
+    utilityCostPerUnit: options.utility,
+    overheadCostPerUnit: options.overhead,
     wastagePct: options.wastagePct,
     platformFeePct: options.platformFeePct,
     otherVariablePct: options.otherVariablePct,
@@ -71,4 +63,3 @@ export function makeDraft(options: DraftOptions): CogsDraft {
     assumptions: options.assumptions,
   };
 }
-

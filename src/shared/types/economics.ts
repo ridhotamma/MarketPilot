@@ -1,9 +1,9 @@
-/** COGS, pricing, break-even, and scenario types. */
+/** Cost model, pricing, break-even, and scenario types. */
 
-export interface Ingredient {
+export interface CostItem {
   id: string;
   name: string;
-  qtyPerPortion: number;
+  qtyPerUnit: number;
   unit: string;
   packPrice: number;
   packSize: number;
@@ -25,12 +25,12 @@ export interface UnitsPerDay {
   optimistic: number;
 }
 
-export interface CogsInput {
-  ingredients: Ingredient[];
-  packagingCostPerPortion: number;
-  laborCostPerPortion: number;
-  utilityCostPerPortion: number;
-  overheadCostPerPortion: number;
+export interface CostModelInput {
+  costItems: CostItem[];
+  packagingCostPerUnit: number;
+  laborCostPerUnit: number;
+  utilityCostPerUnit: number;
+  overheadCostPerUnit: number;
   wastagePct: number;
   platformFeePct: number;
   otherVariablePct: number;
@@ -41,14 +41,14 @@ export interface CogsInput {
   operatingDaysPerMonth: number;
 }
 
-/** Editable cost draft: produced by the category template or refined by AI. */
-export interface CogsDraft {
+/** Editable cost draft: produced by a business template or refined by AI. */
+export interface CostModelDraft {
   categoryLabel?: string;
-  ingredients: Ingredient[];
-  packagingCostPerPortion: number;
-  laborCostPerPortion: number;
-  utilityCostPerPortion: number;
-  overheadCostPerPortion: number;
+  costItems: CostItem[];
+  packagingCostPerUnit: number;
+  laborCostPerUnit: number;
+  utilityCostPerUnit: number;
+  overheadCostPerUnit: number;
   wastagePct: number;
   platformFeePct: number;
   otherVariablePct: number;
@@ -59,8 +59,8 @@ export interface CogsDraft {
   assumptions?: string[];
 }
 
-export interface IngredientBreakdown extends Ingredient {
-  costPerPortion: number;
+export interface CostBreakdownItem extends CostItem {
+  costPerUnit: number;
   sharePct: number;
   warning?: string;
 }
@@ -69,7 +69,7 @@ export interface PriceLadderRow {
   label: string;
   marginPct: number;
   price: number;
-  profitPerPortion: number;
+  profitPerUnit: number;
 }
 
 export type ScenarioKey = 'conservative' | 'base' | 'optimistic';
@@ -80,7 +80,7 @@ export interface ScenarioResult {
   unitsPerDay: number;
   unitsPerMonth: number;
   revenueMonthly: number;
-  cogsMonthly: number;
+  directCostsMonthly: number;
   feesMonthly: number;
   fixedMonthly: number;
   profitMonthly: number;
@@ -88,31 +88,29 @@ export interface ScenarioResult {
   netMarginPct: number;
 }
 
-export interface CogsResult {
-  ingredientCostPerPortion: number;
-  wastageCostPerPortion: number;
-  directCostPerPortion: number;
-  feesPerPortion: number;
-  totalCostPerPortion: number;
+export interface EconomicsResult {
+  variableCostPerUnit: number;
+  wastageCostPerUnit: number;
+  directCostPerUnit: number;
+  feesPerUnit: number;
+  totalCostPerUnit: number;
   sellingPrice: number;
-  grossProfitPerPortion: number;
+  grossProfitPerUnit: number;
   grossMarginPct: number;
-  netProfitPerPortion: number;
+  netProfitPerUnit: number;
   netMarginPct: number;
-  foodCostPct: number;
+  variableCostPct: number;
   targetMarginPrice: number;
   recommendedPriceRounded: number;
   minimumHealthyPrice: number;
-  contributionMarginPerPortion: number;
+  contributionMarginPerUnit: number;
   breakEvenUnitsPerMonth: number | null;
   breakEvenRevenueMonthly: number | null;
   breakEvenUnitsPerDay: number | null;
   fixedCostsMonthlyTotal: number;
-  ingredientBreakdown: IngredientBreakdown[];
+  costBreakdown: CostBreakdownItem[];
   priceLadder: PriceLadderRow[];
   scenarios: ScenarioResult[];
   warnings: string[];
   isValid: boolean;
 }
-
-/* -------------------------------------------------------------------------- */

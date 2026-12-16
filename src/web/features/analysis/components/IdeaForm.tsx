@@ -28,11 +28,12 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import type { AppConfig } from '~/shared/types';
 import { CHANNEL_LABELS, CHANNELS, type Channel, type IdeaBrief, type ManualSignalInput } from '~/shared/types';
-import { detectCategory } from '~/shared/data/categories';
+import { detectTemplate } from '~/shared/data/templates';
 import { tokens } from '~/web/app/theme';
 import { NumberInput } from '~/web/components/ui/NumberInput';
 
-const BUDGET_PRESETS = [5_000_000, 10_000_000, 15_000_000, 30_000_000, 50_000_000];
+const BUDGET_PRESETS = [1_000, 5_000, 10_000, 25_000, 50_000];
+const DEFAULT_BUDGET = 10_000;
 
 interface IdeaFormProps {
   config: AppConfig;
@@ -47,10 +48,13 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
       ? initialBrief.categoryId
       : 'auto',
   );
+  const [location, setLocation] = useState(initialBrief?.location ?? '');
+  const [regionCode, setRegionCode] = useState(initialBrief?.regionCode ?? 'US');
+  const [areasText, setAreasText] = useState(initialBrief?.areas?.join(', ') ?? '');
   const [channels, setChannels] = useState<Channel[]>(
-    initialBrief?.channels && initialBrief.channels.length > 0 ? initialBrief.channels : ['takeaway', 'delivery', 'dine-in'],
+    initialBrief?.channels && initialBrief.channels.length > 0 ? initialBrief.channels : ['online', 'in-person', 'delivery'],
   );
-  const [budget, setBudget] = useState(initialBrief?.budget ?? 15_000_000);
+  const [budget, setBudget] = useState(initialBrief?.budget ?? DEFAULT_BUDGET);
   const [targetPrice, setTargetPrice] = useState(initialBrief?.targetPrice ?? 0);
   const [notes, setNotes] = useState(initialBrief?.notes ?? '');
   const [manual, setManual] = useState<{ url: string; text: string }[]>(
@@ -60,11 +64,11 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
   const [error, setError] = useState<string | null>(null);
   const ideaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const detectedCategory = useMemo(() => detectCategory(idea || ''), [idea]);
+  const detectedTemplate = useMemo(() => detectTemplate(idea || ''), [idea]);
   const categoryLabel =
     categoryId === 'auto'
-      ? detectedCategory.label
-      : (config.categories.find((category) => category.id === categoryId)?.label ?? detectedCategory.label);
+      ? detectedTemplate.label
+      : (config.categories.find((category) => category.id === categoryId)?.label ?? detectedTemplate.label);
 
   const toggleChannel = (channel: Channel) => {
     setChannels((previous) =>
@@ -87,10 +91,24 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
       ideaRef.current?.focus();
       return;
     }
+    const trimmedLocation = location.replace(/\s+/g, ' ').trim();
+    if (!trimmedLocation) {
+      setError('Enter a location (city, region, or market area).');
+      return;
+    }
+    const normalizedRegion = regionCode.trim().toUpperCase() || 'US';
+    if (!/^[A-Z]{2}$/.test(normalizedRegion)) {
+      setError('Region code must be a 2-letter ISO country code, e.g. US.');
+      return;
+    }
     if (channels.length === 0) {
       setError('Choose at least one sales channel.');
       return;
     }
+    const areas = areasText
+      .split(/[,\n;]+/)
+      .map((value) => value.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
     const manualSignals: ManualSignalInput[] = manual
       .map((row) => ({ url: row.url.trim(), text: row.text.trim() }))
       .filter((row) => row.url || row.text)
@@ -99,13 +117,15 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
     onSubmit(
       {
         idea: trimmed,
-        categoryId: categoryId === 'auto' ? detectedCategory.id : categoryId,
-        city: 'Bandung City',
+        categoryId: categoryId === 'auto' ? detectedTemplate.id : categoryId,
+        location: trimmedLocation,
+        regionCode: normalizedRegion,
         budget,
         ...(targetPrice > 0 ? { targetPrice } : {}),
         channels,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(manualSignals.length > 0 ? { manualSignals } : {}),
+        ...(areas.length > 0 ? { areas } : {}),
       },
       refresh,
     );
@@ -144,7 +164,7 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
         <TextField
           id="idea"
           label="Business idea"
-          placeholder="e.g. Sell smashed fried chicken with garlic chili oil in Bandung"
+          placeholder="e.g. Launch a subscription meal-prep service for busy professionals"
           multiline
           minRows={2}
           value={idea}
@@ -156,7 +176,7 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
           }}
           helperText={
             <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-              <span>Specific recipes, prices, or buyers improve the result.</span>
+              <span>Specific offers, prices, or buyers improve the result.</span>
               <span>{idea.length}/400</span>
             </Box>
           }
@@ -183,7 +203,7 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
         >
           <TextField
             select
-            label="Category"
+            label="Business model"
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
             helperText={`Detected: ${categoryLabel}`}
@@ -195,9 +215,47 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
               </MenuItem>
             ))}
           </TextField>
-          <TextField select label="City" value="Bandung City" helperText="Bandung City, West Java">
-            <MenuItem value="Bandung City">Bandung City</MenuItem>
-          </TextField>
+          <TextField
+            label="Location"
+            placeholder="City, region, or market area"
+            value={location}
+            onChange={(event) => {
+              setLocation(event.target.value);
+              if (error) setError(null);
+            }}
+            helperText="Free text — works for any city or market."
+            slotProps={{ htmlInput: { maxLength: 120 } }}
+          />
+        </Box>
+
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(120px, 0.35fr) minmax(0, 1fr)' },
+            gap: 1.5,
+          }}
+        >
+          <TextField
+            label="Region code"
+            value={regionCode}
+            onChange={(event) =>
+              setRegionCode(
+                event.target.value
+                  .toUpperCase()
+                  .replace(/[^A-Z]/g, '')
+                  .slice(0, 2),
+              )
+            }
+            helperText="ISO country code for news & trends"
+            slotProps={{ htmlInput: { maxLength: 2, spellCheck: false } }}
+          />
+          <TextField
+            label="Areas to compare (optional)"
+            placeholder="Downtown, North Side, Riverside"
+            value={areasText}
+            onChange={(event) => setAreasText(event.target.value)}
+            helperText="Comma-separated candidate areas; defaults to the location"
+          />
         </Box>
 
         <Box>
@@ -228,13 +286,13 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
           sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 1.5 }}
         >
           <Box>
-            <NumberInput label="Starting budget" value={budget} onChange={setBudget} prefix="IDR" max={100_000_000_000} />
+            <NumberInput label="Starting budget" value={budget} onChange={setBudget} max={1_000_000_000} />
             <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.75, flexWrap: 'wrap' }}>
               {BUDGET_PRESETS.map((preset) => (
                 <Chip
                   key={preset}
                   size="small"
-                  label={`${preset / 1_000_000}M`}
+                  label={`${preset / 1_000}K`}
                   variant={budget === preset ? 'filled' : 'outlined'}
                   color={budget === preset ? 'primary' : 'default'}
                   onClick={() => setBudget(preset)}
@@ -242,13 +300,15 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
                 />
               ))}
             </Stack>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontSize: '0.66rem' }}>
+              All amounts are shown in your local currency context.
+            </Typography>
           </Box>
           <NumberInput
             label="Target price (optional)"
             value={targetPrice}
             onChange={setTargetPrice}
-            prefix="IDR"
-            max={100_000_000}
+            max={1_000_000_000}
             placeholder="0"
             ariaLabel="Target selling price (optional)"
           />
@@ -267,7 +327,7 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
             <Stack spacing={1.5}>
               <TextField
                 label="Notes"
-                placeholder="Family recipe, existing leads, opening timeline…"
+                placeholder="Existing leads, launch timeline, constraints…"
                 multiline
                 minRows={2}
                 value={notes}
@@ -282,7 +342,7 @@ export function IdeaForm({ config, initialBrief, onSubmit }: IdeaFormProps) {
                   </Typography>
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontSize: '0.7rem' }}>
-                  Public article links or pasted summaries from reviews and social media.
+                  Public article links or pasted summaries from reviews, social media, or customer interviews.
                 </Typography>
                 <Stack spacing={1}>
                   {manual.map((row, index) => (

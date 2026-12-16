@@ -1,16 +1,17 @@
-import type { CogsDraft, CogsInput, FixedCosts, Ingredient, UnitsPerDay } from '~/shared/types';
+import type { CostItem, CostModelDraft, CostModelInput, FixedCosts, UnitsPerDay } from '~/shared/types';
 import { clamp, toNumber } from '~/shared/format';
 
+/** Generic planning defaults, expressed in neutral currency units. */
 export const DEFAULT_FIXED_COSTS: FixedCosts = {
-  rent: 1_500_000,
-  salaries: 1_500_000,
-  utilities: 700_000,
-  equipmentDepreciation: 350_000,
-  marketing: 300_000,
-  other: 250_000,
+  rent: 450,
+  salaries: 600,
+  utilities: 120,
+  equipmentDepreciation: 80,
+  marketing: 100,
+  other: 50,
 };
 
-export const DEFAULT_UNITS_PER_DAY: UnitsPerDay = { conservative: 15, base: 30, optimistic: 50 };
+export const DEFAULT_UNITS_PER_DAY: UnitsPerDay = { conservative: 5, base: 12, optimistic: 25 };
 
 export function nonNegative(value: unknown, fallback: number, max = 1_000_000_000_000): number {
   return clamp(toNumber(value, fallback), 0, max);
@@ -27,20 +28,20 @@ export function totalFixedCosts(fixed: FixedCosts): number {
   );
 }
 
-export function sanitizeIngredients(ingredients: Ingredient[] | undefined): Ingredient[] {
-  if (!Array.isArray(ingredients)) return [];
-  return ingredients.slice(0, 40).map((item, index) => ({
-    id: typeof item?.id === 'string' && item.id ? item.id : `ingredient-${index + 1}`,
-    name: typeof item?.name === 'string' && item.name.trim() ? item.name.trim().slice(0, 80) : `Ingredient ${index + 1}`,
-    qtyPerPortion: nonNegative(item?.qtyPerPortion, 0, 1_000_000),
-    unit: typeof item?.unit === 'string' && item.unit ? item.unit.slice(0, 24) : 'gram',
+export function sanitizeCostItems(items: CostItem[] | undefined): CostItem[] {
+  if (!Array.isArray(items)) return [];
+  return items.slice(0, 40).map((item, index) => ({
+    id: typeof item?.id === 'string' && item.id ? item.id : `cost-item-${index + 1}`,
+    name: typeof item?.name === 'string' && item.name.trim() ? item.name.trim().slice(0, 80) : `Cost item ${index + 1}`,
+    qtyPerUnit: nonNegative(item?.qtyPerUnit, 0, 1_000_000),
+    unit: typeof item?.unit === 'string' && item.unit ? item.unit.slice(0, 24) : 'unit',
     packPrice: nonNegative(item?.packPrice, 0, 1_000_000_000),
     packSize: nonNegative(item?.packSize, 1, 1_000_000) || 1,
-    packUnit: typeof item?.packUnit === 'string' && item.packUnit ? item.packUnit.slice(0, 24) : 'pcs',
+    packUnit: typeof item?.packUnit === 'string' && item.packUnit ? item.packUnit.slice(0, 24) : 'unit',
   }));
 }
 
-export interface BuildCogsOptions {
+export interface BuildCostModelOptions {
   sellingPrice?: number;
   targetMarginPct?: number;
   fallbackPrice?: number;
@@ -49,17 +50,17 @@ export interface BuildCogsOptions {
   operatingDaysPerMonth?: number;
 }
 
-export function buildCogsInput(draft: CogsDraft, options: BuildCogsOptions = {}): CogsInput {
+export function buildCostModelInput(draft: CostModelDraft, options: BuildCostModelOptions = {}): CostModelInput {
   const targetMarginPct = clamp(toNumber(draft.targetMarginPct, options.fallbackTargetMarginPct ?? 35), 0, 85);
   const fallbackUnits = options.fallbackUnits ?? DEFAULT_UNITS_PER_DAY;
   const fixed = draft.fixedCostsMonthly ?? {};
   const units = draft.unitsPerDay ?? {};
   return {
-    ingredients: sanitizeIngredients(draft.ingredients),
-    packagingCostPerPortion: nonNegative(draft.packagingCostPerPortion, 0),
-    laborCostPerPortion: nonNegative(draft.laborCostPerPortion, 0),
-    utilityCostPerPortion: nonNegative(draft.utilityCostPerPortion, 0),
-    overheadCostPerPortion: nonNegative(draft.overheadCostPerPortion, 0),
+    costItems: sanitizeCostItems(draft.costItems),
+    packagingCostPerUnit: nonNegative(draft.packagingCostPerUnit, 0),
+    laborCostPerUnit: nonNegative(draft.laborCostPerUnit, 0),
+    utilityCostPerUnit: nonNegative(draft.utilityCostPerUnit, 0),
+    overheadCostPerUnit: nonNegative(draft.overheadCostPerUnit, 0),
     wastagePct: clamp(nonNegative(draft.wastagePct, 0), 0, 50),
     platformFeePct: clamp(nonNegative(draft.platformFeePct, 0), 0, 60),
     otherVariablePct: clamp(nonNegative(draft.otherVariablePct, 0), 0, 40),
@@ -83,13 +84,13 @@ export function buildCogsInput(draft: CogsDraft, options: BuildCogsOptions = {})
 }
 
 /** Make any live-edited input safe to compute with. */
-export function normalizeCogsInput(input: CogsInput): CogsInput {
+export function normalizeCostModelInput(input: CostModelInput): CostModelInput {
   return {
-    ingredients: sanitizeIngredients(input.ingredients),
-    packagingCostPerPortion: nonNegative(input.packagingCostPerPortion, 0),
-    laborCostPerPortion: nonNegative(input.laborCostPerPortion, 0),
-    utilityCostPerPortion: nonNegative(input.utilityCostPerPortion, 0),
-    overheadCostPerPortion: nonNegative(input.overheadCostPerPortion, 0),
+    costItems: sanitizeCostItems(input.costItems),
+    packagingCostPerUnit: nonNegative(input.packagingCostPerUnit, 0),
+    laborCostPerUnit: nonNegative(input.laborCostPerUnit, 0),
+    utilityCostPerUnit: nonNegative(input.utilityCostPerUnit, 0),
+    overheadCostPerUnit: nonNegative(input.overheadCostPerUnit, 0),
     wastagePct: clamp(nonNegative(input.wastagePct, 0), 0, 90),
     platformFeePct: clamp(nonNegative(input.platformFeePct, 0), 0, 95),
     otherVariablePct: clamp(nonNegative(input.otherVariablePct, 0), 0, 90),
@@ -111,7 +112,3 @@ export function normalizeCogsInput(input: CogsInput): CogsInput {
     operatingDaysPerMonth: clamp(Math.round(nonNegative(input.operatingDaysPerMonth, 26) || 26), 1, 31),
   };
 }
-
-/* -------------------------------------------------------------------------- */
-/* Calculator                                                                 */
-/* -------------------------------------------------------------------------- */

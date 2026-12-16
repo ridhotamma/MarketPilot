@@ -1,25 +1,25 @@
 import { Box, Button, Card, Chip, Stack, Typography } from '@mui/material';
-import type { AnalysisReport, CogsInput, CogsResult, CategoryOption } from '~/shared/types';
-import { formatCurrency } from '~/shared/format';
+import type { AnalysisReport, CategoryOption, CostModelInput, EconomicsResult } from '~/shared/types';
+import { formatAmount } from '~/shared/format';
 import { NumberInput } from '~/web/components/ui/NumberInput';
 import { PriceBandBar } from '~/web/features/reports/components/tabs/pricing/PriceBandBar';
 
 interface PriceRecommendationCardProps {
   pricing: AnalysisReport['pricing'];
-  cogsInput: CogsInput;
-  cogsResult: CogsResult;
+  costModelInput: CostModelInput;
+  costModelResult: EconomicsResult;
   categoryConfig?: CategoryOption;
-  onChange: (next: CogsInput) => void;
+  onChange: (next: CostModelInput) => void;
 }
 
 export function PriceRecommendationCard({
   pricing,
-  cogsInput,
-  cogsResult,
+  costModelInput,
+  costModelResult,
   categoryConfig,
   onChange,
 }: PriceRecommendationCardProps) {
-  const update = (patch: Partial<CogsInput>) => onChange({ ...cogsInput, ...patch });
+  const update = (patch: Partial<CostModelInput>) => onChange({ ...costModelInput, ...patch });
   return (
     <Card sx={{ p: 2.5, borderColor: 'rgba(36,158,220,0.4)', background: 'linear-gradient(170deg, #ffffff, #f6f9fa)' }}>
       <Stack
@@ -33,7 +33,7 @@ export function PriceRecommendationCard({
             {pricing.strategy}
           </Typography>
         </Box>
-        <Chip size="small" color="success" label={`Target margin ${Math.round(cogsInput.targetMarginPct)}%`} />
+        <Chip size="small" color="success" label={`Target margin ${Math.round(costModelInput.targetMarginPct)}%`} />
       </Stack>
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline' }}>
         <Typography
@@ -46,46 +46,48 @@ export function PriceRecommendationCard({
             lineHeight: 1,
           }}
         >
-          {formatCurrency(pricing.recommendedPrice)}
+          {formatAmount(pricing.recommendedPrice)}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          / portion
+          / unit
         </Typography>
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-        Standard market band: <strong>{formatCurrency(pricing.priceMin)}</strong> –{' '}
-        <strong>{formatCurrency(pricing.priceMax)}</strong>
+        Standard market band: <strong>{formatAmount(pricing.priceMin)}</strong> –{' '}
+        <strong>{formatAmount(pricing.priceMax)}</strong>
         {pricing.psychologicalPrice && pricing.psychologicalPrice !== pricing.recommendedPrice
-          ? ` · psychological price ${formatCurrency(pricing.psychologicalPrice)}`
+          ? ` · psychological price ${formatAmount(pricing.psychologicalPrice)}`
           : ''}
       </Typography>
-      <PriceBandBar band={categoryConfig?.priceBand} price={cogsInput.sellingPrice} recommended={pricing.recommendedPrice} />
+      <PriceBandBar band={categoryConfig?.priceBand} price={costModelInput.sellingPrice} recommended={pricing.recommendedPrice} />
 
       <Box
         sx={{ p: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: 'rgba(255,255,255,0.7)', mt: 1.25 }}
       >
         <NumberInput
           label="Active selling price"
-          value={cogsInput.sellingPrice}
+          value={costModelInput.sellingPrice}
           onChange={(value) => update({ sellingPrice: value })}
-          prefix="IDR"
         />
         <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
           <Button
             size="small"
             variant="outlined"
-            disabled={cogsInput.sellingPrice === pricing.recommendedPrice}
+            disabled={costModelInput.sellingPrice === pricing.recommendedPrice}
             onClick={() => update({ sellingPrice: pricing.recommendedPrice })}
           >
-            Use report price ({formatCurrency(pricing.recommendedPrice, { compact: true })})
+            Use report price ({formatAmount(pricing.recommendedPrice, { compact: true })})
           </Button>
           <Button
             size="small"
             variant="outlined"
-            disabled={cogsInput.sellingPrice === cogsResult.recommendedPriceRounded || cogsResult.recommendedPriceRounded <= 0}
-            onClick={() => update({ sellingPrice: cogsResult.recommendedPriceRounded })}
+            disabled={
+              costModelInput.sellingPrice === costModelResult.recommendedPriceRounded ||
+              costModelResult.recommendedPriceRounded <= 0
+            }
+            onClick={() => update({ sellingPrice: costModelResult.recommendedPriceRounded })}
           >
-            Target-margin price ({formatCurrency(cogsResult.recommendedPriceRounded, { compact: true })})
+            Target-margin price ({formatAmount(costModelResult.recommendedPriceRounded, { compact: true })})
           </Button>
         </Stack>
       </Box>
@@ -108,7 +110,7 @@ export function PriceRecommendationCard({
             color="text.secondary"
             sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', mb: 0.6 }}
           >
-            Bundle & upsell ideas
+            Offer & upsell ideas
           </Typography>
           <Stack direction="row" spacing={0.6} useFlexGap sx={{ flexWrap: 'wrap' }}>
             {pricing.bundleIdeas.map((idea, index) => (

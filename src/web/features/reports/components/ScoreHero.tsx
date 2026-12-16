@@ -1,31 +1,31 @@
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import { Box, Card, Chip, Typography } from '@mui/material';
-import type { AnalysisReport, CogsResult } from '~/shared/types';
-import { formatCurrency, formatPercent } from '~/shared/format';
+import type { AnalysisReport, EconomicsResult } from '~/shared/types';
+import { formatAmount, formatPercent } from '~/shared/format';
 import { displayFont } from '~/web/app/theme';
 import { ScoreRing } from '~/web/components/ui/ScoreRing';
 
 interface ScoreHeroProps {
   report: AnalysisReport;
-  result: CogsResult;
+  result: EconomicsResult;
   isEdited: boolean;
   onReset: () => void;
 }
 
-/** Compact dashboard summary card for the opportunity score and live economics. */
+/** Compact dashboard summary card for the opportunity score and live unit economics. */
 export function ScoreHero({ report, result, isEdited, onReset }: ScoreHeroProps) {
   const baseScenario = result.scenarios.find((scenario) => scenario.key === 'base') ?? result.scenarios[1];
-  const topDistrict = report.location.top[0];
+  const topArea = report.location.top[0];
   const metrics = [
-    { label: 'Selling price', value: formatCurrency(result.sellingPrice) },
-    { label: 'COGS / portion', value: formatCurrency(result.directCostPerPortion) },
+    { label: 'Selling price', value: formatAmount(result.sellingPrice) },
+    { label: 'Direct cost / unit', value: formatAmount(result.directCostPerUnit) },
     { label: 'Gross margin', value: formatPercent(result.grossMarginPct) },
     {
       label: 'Net profit / month',
-      value: baseScenario ? formatCurrency(baseScenario.profitMonthly, { compact: true }) : '—',
+      value: baseScenario ? formatAmount(baseScenario.profitMonthly, { compact: true }) : '—',
       negative: (baseScenario?.profitMonthly ?? 0) < 0,
     },
-    { label: 'Top district', value: topDistrict ? `${topDistrict.name} · ${topDistrict.score}` : '—' },
+    { label: 'Top area', value: topArea ? `${topArea.name} · ${topArea.score}` : '—' },
   ];
 
   return (

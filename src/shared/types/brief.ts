@@ -1,15 +1,15 @@
 /** Brief input and shared channel constants. */
 
-export type Channel = 'dine-in' | 'takeaway' | 'delivery' | 'catering';
+export type Channel = 'online' | 'in-person' | 'delivery' | 'partnerships';
 
 export const CHANNEL_LABELS: Record<Channel, string> = {
-  'dine-in': 'Dine-in',
-  takeaway: 'Takeaway',
+  online: 'Online',
+  'in-person': 'In person',
   delivery: 'Delivery',
-  catering: 'Catering',
+  partnerships: 'Partnerships',
 };
 
-export const CHANNELS: Channel[] = ['dine-in', 'takeaway', 'delivery', 'catering'];
+export const CHANNELS: Channel[] = ['online', 'in-person', 'delivery', 'partnerships'];
 
 export interface ManualSignalInput {
   title?: string;
@@ -20,12 +20,16 @@ export interface ManualSignalInput {
 export interface IdeaBrief {
   idea: string;
   categoryId: string;
-  city: string;
+  location: string;
+  /** ISO 3166-1 alpha-2 region code used for news and trends feeds (defaults to US). */
+  regionCode: string;
   budget: number;
   targetPrice?: number;
   channels: Channel[];
   notes?: string;
   manualSignals?: ManualSignalInput[];
+  /** Optional candidate neighborhoods / areas / market segments to compare. */
+  areas?: string[];
 }
 
 export interface PriceBand {
@@ -33,6 +37,3 @@ export interface PriceBand {
   standard: [number, number];
   premium: [number, number];
 }
-
-/* -------------------------------------------------------------------------- */
-/* COGS / pricing                                                             */

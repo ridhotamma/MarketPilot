@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import type { PriceBand } from '~/shared/types';
-import { clamp, formatCurrency } from '~/shared/format';
+import { clamp, formatAmount } from '~/shared/format';
 
 export function PriceBandBar({ band, price, recommended }: { band?: PriceBand; price: number; recommended: number }) {
   if (!band) return null;
@@ -37,7 +37,7 @@ export function PriceBandBar({ band, price, recommended }: { band?: PriceBand; p
           {label}
         </Typography>
         <Typography sx={{ fontSize: '0.56rem', opacity: 0.86, lineHeight: 1.15 }}>
-          {formatCurrency(range[0], { compact: true })}–{formatCurrency(range[1], { compact: true })}
+          {formatAmount(range[0], { compact: true })}–{formatAmount(range[1], { compact: true })}
         </Typography>
       </Box>
     );
@@ -74,7 +74,7 @@ export function PriceBandBar({ band, price, recommended }: { band?: PriceBand; p
               boxShadow: '0 6px 12px -6px rgba(17,86,127,0.25)',
             }}
           >
-            {formatCurrency(price, { compact: true })}
+            {formatAmount(price, { compact: true })}
           </Box>
           <Box
             sx={{

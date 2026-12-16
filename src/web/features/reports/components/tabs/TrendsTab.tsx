@@ -39,7 +39,7 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
         eyebrow="Market trends & signals"
         title="What is happening"
         accent="in the market?"
-        subtitle="Momentum is calculated from the number of relevant signals, how recent they are, source diversity, and matches with Google Trends Indonesia."
+        subtitle={`Momentum is calculated from the number of relevant signals, how recent they are, source diversity, and matches with Google Trends (${research.regionCode}).`}
       />
 
       <Box
@@ -134,7 +134,7 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
         <Card sx={{ p: 2.5 }}>
           <Typography variant="h6">Trend drivers</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            Evidence behind the assessment — each item cites a signal or district data.
+            Evidence behind the assessment — each item cites a signal or location observation.
           </Typography>
           {trend.drivers.length === 0 ? (
             <Typography variant="body2" color="text.secondary">
@@ -198,7 +198,7 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
                         })
                       ) : (
                         <Typography variant="caption" color="text.secondary">
-                          District data / category benchmark
+                          Location observation / template benchmark
                         </Typography>
                       )}
                     </Stack>
@@ -269,9 +269,9 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
           sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}
         >
           <Box>
-            <Typography variant="h6">Google Trends Indonesia</Typography>
+            <Typography variant="h6">Google Trends ({research.regionCode})</Typography>
             <Typography variant="body2" color="text.secondary">
-              From the daily Google Trends RSS (geo=ID). Topics matching this idea are marked green.
+              From the daily Google Trends RSS (geo={research.regionCode}). Topics matching this idea are marked green.
             </Typography>
           </Box>
           <Chip
@@ -305,8 +305,8 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
           </Box>
         ) : (
           <Alert severity="info" sx={{ mb: 1.5 }}>
-            No trending Google topic matched this idea today. That is normal for a local niche — news signals and district data
-            remain the primary evidence.
+            No trending Google topic matched this idea today. That is normal for a local niche — news signals and location
+            observations remain the primary evidence.
           </Alert>
         )}
 
@@ -317,7 +317,7 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
               color="text.secondary"
               sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'block', mb: 0.75 }}
             >
-              General trends in Indonesia right now (context)
+              General trends in {research.regionCode} right now (context)
             </Typography>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
               {generalTrends.slice(0, 12).map((trendKeyword) => (
@@ -376,9 +376,9 @@ export function TrendsTab({ report, onNavigate }: { report: AnalysisReport; onNa
         </Stack>
         {research.signals.length === 0 ? (
           <Alert severity="warning">
-            News research found no sufficiently relevant articles. The trend analysis relies on district data and category
-            benchmarks — treat the trend score as an early indication. You can add manual signals (links/text) and analyze again.{' '}
-            {research.notes[0] ?? ''}
+            News research found no sufficiently relevant articles. The trend analysis relies on location observations and
+            business-model benchmarks — treat the trend score as an early indication. You can add manual signals (links/text) and
+            analyze again. {research.notes[0] ?? ''}
           </Alert>
         ) : (
           <>

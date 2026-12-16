@@ -1,6 +1,5 @@
 // Domain
 export * from '~/server/modules/research/domain/source-registry';
-export * from '~/server/modules/research/domain/source-outlets';
 export * from '~/server/modules/research/domain/query-profile';
 export * from '~/server/modules/research/domain/relevance';
 export * from '~/server/modules/research/domain/scraping-policy';

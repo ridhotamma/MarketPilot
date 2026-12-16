@@ -1,11 +1,11 @@
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import { Box, Card, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import type { CogsResult } from '~/shared/types';
-import { formatCurrency, formatNumber, formatPercent } from '~/shared/format';
+import type { EconomicsResult } from '~/shared/types';
+import { formatAmount, formatNumber, formatPercent } from '~/shared/format';
 
-export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult }) {
-  const baseScenario = cogsResult.scenarios.find((scenario) => scenario.key === 'base') ?? cogsResult.scenarios[1];
-  const maxAbsProfit = Math.max(1, ...cogsResult.scenarios.map((scenario) => Math.abs(scenario.profitMonthly)));
+export function ScenarioProjectionCard({ costModelResult }: { costModelResult: EconomicsResult }) {
+  const baseScenario = costModelResult.scenarios.find((scenario) => scenario.key === 'base') ?? costModelResult.scenarios[1];
+  const maxAbsProfit = Math.max(1, ...costModelResult.scenarios.map((scenario) => Math.abs(scenario.profitMonthly)));
   return (
     <Card sx={{ p: 2.5 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.4 }}>
@@ -13,7 +13,7 @@ export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult 
         <Typography variant="h6">Monthly profit projection</Typography>
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.75 }}>
-        After COGS, platform fees, and all monthly fixed costs.
+        After direct costs, fees, and all monthly fixed costs.
       </Typography>
 
       <Box
@@ -23,23 +23,23 @@ export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult 
           {
             label: 'Break-even volume',
             value:
-              cogsResult.breakEvenUnitsPerMonth !== null
-                ? `${formatNumber(Math.ceil(cogsResult.breakEvenUnitsPerMonth))} portions/month`
+              costModelResult.breakEvenUnitsPerMonth !== null
+                ? `${formatNumber(Math.ceil(costModelResult.breakEvenUnitsPerMonth))} units/month`
                 : '—',
             sub:
-              cogsResult.breakEvenUnitsPerDay !== null
-                ? `≈ ${Math.ceil(cogsResult.breakEvenUnitsPerDay)} portions/day`
+              costModelResult.breakEvenUnitsPerDay !== null
+                ? `≈ ${Math.ceil(costModelResult.breakEvenUnitsPerDay)} units/day`
                 : 'contribution margin ≤ 0',
           },
           {
             label: 'Break-even revenue',
-            value: cogsResult.breakEvenRevenueMonthly !== null ? formatCurrency(cogsResult.breakEvenRevenueMonthly) : '—',
+            value: costModelResult.breakEvenRevenueMonthly !== null ? formatAmount(costModelResult.breakEvenRevenueMonthly) : '—',
             sub: 'per month at the active price',
           },
           {
             label: 'Contribution margin',
-            value: formatCurrency(cogsResult.contributionMarginPerPortion),
-            sub: 'per portion, before fixed costs',
+            value: formatAmount(costModelResult.contributionMarginPerUnit),
+            sub: 'per unit, before fixed costs',
           },
         ].map((item) => (
           <Box key={item.label} sx={{ p: 1.5, borderRadius: 3, bgcolor: '#f6f9fa', border: '1px solid', borderColor: 'divider' }}>
@@ -69,7 +69,7 @@ export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult 
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.9, mb: 2 }}>
-        {cogsResult.scenarios.map((scenario) => (
+        {costModelResult.scenarios.map((scenario) => (
           <Stack key={scenario.key} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, width: 82, flex: 'none' }}>
               {scenario.label}
@@ -97,7 +97,7 @@ export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult 
                 color: scenario.profitMonthly < 0 ? 'error.main' : 'text.primary',
               }}
             >
-              {formatCurrency(scenario.profitMonthly, { compact: true })}
+              {formatAmount(scenario.profitMonthly, { compact: true })}
             </Typography>
           </Stack>
         ))}
@@ -108,36 +108,36 @@ export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult 
           <TableHead>
             <TableRow>
               <TableCell>Scenario</TableCell>
-              <TableCell align="right">Portions/day</TableCell>
+              <TableCell align="right">Units/day</TableCell>
               <TableCell align="right">Revenue/month</TableCell>
-              <TableCell align="right">COGS + fees</TableCell>
+              <TableCell align="right">Direct costs + fees</TableCell>
               <TableCell align="right">Fixed costs</TableCell>
               <TableCell align="right">Net profit</TableCell>
               <TableCell align="right">Margin</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {cogsResult.scenarios.map((scenario) => (
+            {costModelResult.scenarios.map((scenario) => (
               <TableRow key={scenario.key} sx={scenario.key === 'base' ? { bgcolor: '#eef7fc' } : undefined}>
                 <TableCell>
                   <Typography variant="body2" sx={{ fontWeight: 750 }}>
                     {scenario.label}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {formatNumber(scenario.unitsPerMonth)} portions/mo
+                    {formatNumber(scenario.unitsPerMonth)} units/mo
                   </Typography>
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                   {scenario.unitsPerDay}
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  {formatCurrency(scenario.revenueMonthly, { compact: true })}
+                  {formatAmount(scenario.revenueMonthly, { compact: true })}
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  {formatCurrency(scenario.cogsMonthly + scenario.feesMonthly, { compact: true })}
+                  {formatAmount(scenario.directCostsMonthly + scenario.feesMonthly, { compact: true })}
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  {formatCurrency(scenario.fixedMonthly, { compact: true })}
+                  {formatAmount(scenario.fixedMonthly, { compact: true })}
                 </TableCell>
                 <TableCell
                   align="right"
@@ -147,7 +147,7 @@ export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult 
                     color: scenario.profitMonthly < 0 ? 'error.main' : 'success.main',
                   }}
                 >
-                  {formatCurrency(scenario.profitMonthly, { compact: true })}
+                  {formatAmount(scenario.profitMonthly, { compact: true })}
                 </TableCell>
                 <TableCell
                   align="right"
@@ -161,9 +161,9 @@ export function ScenarioProjectionCard({ cogsResult }: { cogsResult: CogsResult 
         </Table>
       </TableContainer>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
-        Break-even = monthly fixed costs {formatCurrency(cogsResult.fixedCostsMonthlyTotal, { compact: true })} ÷ contribution
-        margin {formatCurrency(cogsResult.contributionMarginPerPortion)}/portion. Annual profit in the realistic scenario:{' '}
-        <strong>{baseScenario ? formatCurrency(baseScenario.profitYearly, { compact: true }) : '—'}</strong>.
+        Break-even = monthly fixed costs {formatAmount(costModelResult.fixedCostsMonthlyTotal, { compact: true })} ÷ contribution
+        margin {formatAmount(costModelResult.contributionMarginPerUnit)}/unit. Annual profit in the realistic scenario:{' '}
+        <strong>{baseScenario ? formatAmount(baseScenario.profitYearly, { compact: true }) : '—'}</strong>.
       </Typography>
     </Card>
   );

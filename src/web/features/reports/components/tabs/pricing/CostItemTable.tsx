@@ -1,6 +1,6 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
-import ShoppingBasketOutlinedIcon from '@mui/icons-material/ShoppingBasketOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import {
   Button,
@@ -18,11 +18,11 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import type { CogsInput, CogsResult, Ingredient } from '~/shared/types';
-import { formatCurrency, formatPercent } from '~/shared/format';
+import type { CostItem, CostModelInput, EconomicsResult } from '~/shared/types';
+import { formatAmount, formatPercent } from '~/shared/format';
 import { NumberInput } from '~/web/components/ui/NumberInput';
 
-const UNIT_OPTIONS = ['gram', 'kg', 'ons', 'ml', 'liter', 'pcs', 'portion', 'set', 'sheet', 'pack'];
+const UNIT_OPTIONS = ['g', 'kg', 'oz', 'lb', 'ml', 'l', 'unit', 'pcs', 'serving', 'set', 'sheet', 'pack'];
 
 const compactCellSx = {
   '& .MuiInputBase-input': {
@@ -36,34 +36,38 @@ const compactCellSx = {
   '& .MuiInputAdornment-root .MuiTypography-root': { fontSize: '0.62rem', fontWeight: 700 },
 };
 
-interface IngredientTableProps {
-  cogsInput: CogsInput;
-  cogsResult: CogsResult;
-  onChange: (next: CogsInput) => void;
+interface CostItemTableProps {
+  costModelInput: CostModelInput;
+  costModelResult: EconomicsResult;
+  onChange: (next: CostModelInput) => void;
 }
 
-export function IngredientTable({ cogsInput, cogsResult, onChange }: IngredientTableProps) {
-  const breakdownById = new Map(cogsResult.ingredientBreakdown.map((item) => [item.id, item]));
-  const updateIngredient = (id: string, patch: Partial<Ingredient>) =>
-    onChange({ ...cogsInput, ingredients: cogsInput.ingredients.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
-  const addIngredient = () =>
+export function CostItemTable({ costModelInput, costModelResult, onChange }: CostItemTableProps) {
+  const breakdownById = new Map(costModelResult.costBreakdown.map((item) => [item.id, item]));
+  const updateItem = (id: string, patch: Partial<CostItem>) =>
     onChange({
-      ...cogsInput,
-      ingredients: [
-        ...cogsInput.ingredients,
+      ...costModelInput,
+      costItems: costModelInput.costItems.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    });
+  const addItem = () =>
+    onChange({
+      ...costModelInput,
+      costItems: [
+        ...costModelInput.costItems,
         {
-          id: `ingredient-new-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          name: 'New ingredient',
-          qtyPerPortion: 100,
-          unit: 'gram',
-          packPrice: 20_000,
+          id: `cost-item-new-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          name: 'New cost item',
+          qtyPerUnit: 1,
+          unit: 'unit',
+          packPrice: 5,
           packSize: 1,
-          packUnit: 'kg',
+          packUnit: 'unit',
         },
       ],
     });
-  const removeIngredient = (id: string) =>
-    onChange({ ...cogsInput, ingredients: cogsInput.ingredients.filter((item) => item.id !== id) });
+  const removeItem = (id: string) =>
+    onChange({ ...costModelInput, costItems: costModelInput.costItems.filter((item) => item.id !== id) });
+
   return (
     <>
       <datalist id="unit-options">
@@ -73,93 +77,92 @@ export function IngredientTable({ cogsInput, cogsResult, onChange }: IngredientT
       </datalist>
       <Card sx={{ p: 2.5 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.4 }}>
-          <ShoppingBasketOutlinedIcon sx={{ color: 'primary.main', fontSize: 20 }} />
-          <Typography variant="h6">Ingredients per portion</Typography>
+          <Inventory2OutlinedIcon sx={{ color: 'primary.main', fontSize: 20 }} />
+          <Typography variant="h6">Cost items per unit</Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          Enter the quantity used for <strong>one portion</strong> and the pack price/size when buying. Units convert
-          automatically (gram/kg, ml/liter, pcs/portion/sheet).
+          Enter the quantity used for <strong>one unit sold</strong> and the pack price/size when buying. Units convert
+          automatically (g/kg/oz/lb, ml/l, and count units such as unit/piece/serving/sheet/pack).
         </Typography>
         <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
           <Table size="small" sx={{ minWidth: 860, tableLayout: 'fixed' }}>
             <TableHead>
               <TableRow>
-                <TableCell>Ingredient</TableCell>
-                <TableCell sx={{ width: 86 }}>Qty / portion</TableCell>
+                <TableCell>Cost item</TableCell>
+                <TableCell sx={{ width: 86 }}>Qty / unit</TableCell>
                 <TableCell sx={{ width: 108 }}>Unit</TableCell>
                 <TableCell sx={{ width: 146 }}>Pack price</TableCell>
                 <TableCell sx={{ width: 78 }}>Pack size</TableCell>
                 <TableCell sx={{ width: 88 }}>Pack unit</TableCell>
                 <TableCell align="right" sx={{ width: 118 }}>
-                  Cost / portion
+                  Cost / unit
                 </TableCell>
                 <TableCell sx={{ width: 40 }} />
               </TableRow>
             </TableHead>
             <TableBody>
-              {cogsInput.ingredients.map((ingredient) => {
-                const item = breakdownById.get(ingredient.id);
+              {costModelInput.costItems.map((item) => {
+                const breakdown = breakdownById.get(item.id);
                 return (
-                  <TableRow key={ingredient.id} sx={item?.warning ? { bgcolor: '#fbf3e5' } : undefined}>
+                  <TableRow key={item.id} sx={breakdown?.warning ? { bgcolor: '#fbf3e5' } : undefined}>
                     <TableCell>
                       <TextField
                         fullWidth
                         sx={compactCellSx}
-                        value={ingredient.name}
-                        onChange={(event) => updateIngredient(ingredient.id, { name: event.target.value })}
-                        slotProps={{ htmlInput: { 'aria-label': 'Ingredient name' } }}
+                        value={item.name}
+                        onChange={(event) => updateItem(item.id, { name: event.target.value })}
+                        slotProps={{ htmlInput: { 'aria-label': 'Cost item name' } }}
                       />
                     </TableCell>
                     <TableCell>
                       <NumberInput
                         sx={compactCellSx}
-                        value={ingredient.qtyPerPortion}
+                        value={item.qtyPerUnit}
                         decimals
-                        onChange={(value) => updateIngredient(ingredient.id, { qtyPerPortion: value })}
-                        ariaLabel={`${ingredient.name} quantity per portion`}
+                        onChange={(value) => updateItem(item.id, { qtyPerUnit: value })}
+                        ariaLabel={`${item.name} quantity per unit`}
                       />
                     </TableCell>
                     <TableCell>
                       <TextField
                         fullWidth
                         sx={compactCellSx}
-                        value={ingredient.unit}
-                        onChange={(event) => updateIngredient(ingredient.id, { unit: event.target.value })}
-                        slotProps={{ htmlInput: { list: 'unit-options', 'aria-label': `${ingredient.name} unit` } }}
+                        value={item.unit}
+                        onChange={(event) => updateItem(item.id, { unit: event.target.value })}
+                        slotProps={{ htmlInput: { list: 'unit-options', 'aria-label': `${item.name} unit` } }}
                       />
                     </TableCell>
                     <TableCell>
                       <NumberInput
                         sx={compactCellSx}
-                        value={ingredient.packPrice}
-                        onChange={(value) => updateIngredient(ingredient.id, { packPrice: value })}
-                        prefix="IDR"
-                        ariaLabel={`${ingredient.name} pack price`}
+                        value={item.packPrice}
+                        onChange={(value) => updateItem(item.id, { packPrice: value })}
+                        ariaLabel={`${item.name} pack price`}
                       />
                     </TableCell>
                     <TableCell>
                       <NumberInput
                         sx={compactCellSx}
-                        value={ingredient.packSize}
+                        value={item.packSize}
                         decimals
                         min={0.0001}
-                        onChange={(value) => updateIngredient(ingredient.id, { packSize: value })}
-                        ariaLabel={`${ingredient.name} pack size`}
+                        onChange={(value) => updateItem(item.id, { packSize: value })}
+                        ariaLabel={`${item.name} pack size`}
                       />
                     </TableCell>
                     <TableCell>
                       <TextField
                         fullWidth
                         sx={compactCellSx}
-                        value={ingredient.packUnit}
-                        onChange={(event) => updateIngredient(ingredient.id, { packUnit: event.target.value })}
-                        slotProps={{ htmlInput: { list: 'unit-options', 'aria-label': `${ingredient.name} pack unit` } }}
+                        value={item.packUnit}
+                        onChange={(event) => updateItem(item.id, { packUnit: event.target.value })}
+                        slotProps={{ htmlInput: { list: 'unit-options', 'aria-label': `${item.name} pack unit` } }}
                       />
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 750, minWidth: 110 }}>
-                      {formatCurrency(item?.costPerPortion ?? 0)}
-                      {item?.warning ? (
-                        <Tooltip title={item.warning}>
+                      {formatAmount(breakdown?.costPerUnit ?? 0)}
+                      {breakdown?.warning ? (
+                        <Tooltip title={breakdown.warning}>
                           <WarningAmberRoundedIcon sx={{ fontSize: 15, color: 'warning.main', ml: 0.4, verticalAlign: '-2px' }} />
                         </Tooltip>
                       ) : null}
@@ -167,8 +170,8 @@ export function IngredientTable({ cogsInput, cogsResult, onChange }: IngredientT
                     <TableCell>
                       <IconButton
                         size="small"
-                        aria-label={`Remove ${ingredient.name}`}
-                        onClick={() => removeIngredient(ingredient.id)}
+                        aria-label={`Remove ${item.name}`}
+                        onClick={() => removeItem(item.id)}
                         sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
                       >
                         <DeleteOutlineRoundedIcon sx={{ fontSize: 17 }} />
@@ -177,10 +180,10 @@ export function IngredientTable({ cogsInput, cogsResult, onChange }: IngredientT
                   </TableRow>
                 );
               })}
-              {cogsInput.ingredients.length === 0 ? (
+              {costModelInput.costItems.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    No ingredients yet. Click “Add ingredient” to start calculating.
+                    No cost items yet. Click “Add cost item” to start calculating.
                   </TableCell>
                 </TableRow>
               ) : null}
@@ -188,17 +191,19 @@ export function IngredientTable({ cogsInput, cogsResult, onChange }: IngredientT
             <TableFooter>
               <TableRow sx={{ '& td': { bgcolor: '#f6f9fa', borderBottom: 'none', fontWeight: 750 } }}>
                 <TableCell colSpan={6}>
-                  Total ingredient cost / portion{' '}
+                  Total cost items / unit{' '}
                   <Typography component="span" variant="caption" color="text.secondary">
                     (
                     {formatPercent(
-                      cogsResult.sellingPrice > 0 ? (cogsResult.ingredientCostPerPortion / cogsResult.sellingPrice) * 100 : 0,
+                      costModelResult.sellingPrice > 0
+                        ? (costModelResult.variableCostPerUnit / costModelResult.sellingPrice) * 100
+                        : 0,
                     )}{' '}
                     of selling price)
                   </Typography>
                 </TableCell>
                 <TableCell align="right" sx={{ color: 'primary.main' }}>
-                  {formatCurrency(cogsResult.ingredientCostPerPortion)}
+                  {formatAmount(costModelResult.variableCostPerUnit)}
                 </TableCell>
                 <TableCell />
               </TableRow>
@@ -206,11 +211,11 @@ export function IngredientTable({ cogsInput, cogsResult, onChange }: IngredientT
           </Table>
         </TableContainer>
         <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1.25 }}>
-          <Button size="small" variant="outlined" startIcon={<AddRoundedIcon />} onClick={addIngredient}>
-            Add ingredient
+          <Button size="small" variant="outlined" startIcon={<AddRoundedIcon />} onClick={addItem}>
+            Add cost item
           </Button>
           <Typography variant="caption" color="text.secondary">
-            Mismatched units (e.g. gram vs liter) show a warning icon on the row.
+            Mismatched units (e.g. g vs ml) show a warning icon on the row.
           </Typography>
         </Stack>
       </Card>

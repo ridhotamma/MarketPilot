@@ -4,11 +4,13 @@ import { closeDatabase, openDatabase, type Db } from '~/server/kernel/database';
 import type { AnalysisReport } from '~/shared/types';
 
 const BRIEF = {
-  idea: 'Sell creamy seblak with mozzarella topping',
-  categoryId: 'spicy-snacks',
-  city: 'Bandung City',
-  budget: 8_000_000,
-  channels: ['takeaway', 'delivery'],
+  idea: 'Open a neighborhood bike repair shop with same-day service',
+  categoryId: 'local-services',
+  location: 'Portland, Oregon',
+  regionCode: 'US',
+  budget: 10_000,
+  channels: ['in-person', 'online'],
+  areas: ['Downtown Portland', 'Alberta Arts District'],
 };
 
 describe('Elysia API', () => {
@@ -53,7 +55,7 @@ describe('Elysia API', () => {
     return { response, json, text };
   }
 
-  test('health and config endpoints describe the app', async () => {
+  test('health and config endpoints describe the generic app', async () => {
     const health = await call('GET', '/api/health');
     expect(health.response.status).toBe(200);
     expect(health.json).toMatchObject({ ok: true, name: 'MarketPilot', version: '0.2.0' });
@@ -61,17 +63,20 @@ describe('Elysia API', () => {
     const config = await call('GET', '/api/config');
     expect(config.response.status).toBe(200);
     expect(config.json.providers).toHaveLength(13);
-    expect(config.json.categories).toHaveLength(11);
-    expect(config.json.sources).toHaveLength(29);
-    expect(config.json.city.districts).toHaveLength(30);
+    expect(config.json.categories).toHaveLength(9);
+    expect(config.json.sources).toHaveLength(6);
+    expect(config.json.city).toBeUndefined();
     expect(config.json.examples).toHaveLength(5);
     expect(config.json.offline).toBe(true);
     expect(config.json.env.autoProviderId).toBeNull();
-    expect(config.json.categories.some((category: { id: string }) => category.id === 'fried-chicken')).toBe(true);
+    expect(config.json.categories.some((category: { id: string }) => category.id === 'local-services')).toBe(true);
+    expect(config.json.categories.some((category: { id: string }) => category.id === 'saas')).toBe(true);
+    expect(config.json.categories.some((category: { id: string }) => category.id === 'fried-chicken')).toBe(false);
 
     const sources = await call('GET', '/api/sources');
-    expect(sources.json.sources).toHaveLength(29);
-    expect(sources.json.labels['food-review']).toBe('Food reviews & culinary media');
+    expect(sources.json.sources).toHaveLength(6);
+    expect(sources.json.labels.news).toBe('News & media');
+    expect(sources.json.labels.maps).toBe('Maps & place data');
   });
 
   test('blocks non-local origins and sets CORS headers for local origins', async () => {
@@ -92,16 +97,20 @@ describe('Elysia API', () => {
     expect(tooShort.json.details.length).toBeGreaterThan(0);
 
     // Unknown fields are stripped by Elysia's TypeBox sanitization and never reach the domain layer.
-    const extraField = await call('POST', '/api/analyze', { body: { brief: { ...BRIEF, unexpected: true } } });
+    const extraField = await call('POST', '/api/analyze', { body: { brief: { ...BRIEF, unexpected: true, regionCode: 'us' } } });
     expect(extraField.response.status).toBe(200);
     expect(extraField.json.report.brief.idea).toBe(BRIEF.idea);
+    expect(extraField.json.report.brief.regionCode).toBe('US');
     expect('unexpected' in extraField.json.report.brief).toBe(false);
     await call('DELETE', '/api/reports');
 
-    const wrongCity = await call('POST', '/api/analyze', { body: { brief: { ...BRIEF, city: 'Surabaya' } } });
-    expect(wrongCity.response.status).toBe(400);
-    expect(wrongCity.json.code).toBe('invalid_input');
-    expect(wrongCity.json.error).toContain('Bandung City');
+    const missingLocation = await call('POST', '/api/analyze', { body: { brief: { ...BRIEF, location: '' } } });
+    expect(missingLocation.response.status).toBe(422);
+    expect(missingLocation.json.code).toBe('validation_error');
+
+    const badRegion = await call('POST', '/api/analyze', { body: { brief: { ...BRIEF, regionCode: 'USA' } } });
+    expect(badRegion.response.status).toBe(422);
+    expect(badRegion.json.code).toBe('validation_error');
   });
 
   test('runs an analysis, persists it, and serves report history CRUD', async () => {
@@ -111,11 +120,18 @@ describe('Elysia API', () => {
     expect(report.id).toMatch(/^rpt_/);
     expect(report.ai.status).toBe('local');
     expect(report.engine).toBe('local');
+    expect(report.brief.location).toBe(BRIEF.location);
+    expect(report.location.rows).toHaveLength(2);
 
     const listed = await call('GET', '/api/reports');
     expect(listed.response.status).toBe(200);
     expect(listed.json.reports).toHaveLength(1);
-    expect(listed.json.reports[0]).toMatchObject({ id: report.id, idea: BRIEF.idea, overallScore: report.scores.overall });
+    expect(listed.json.reports[0]).toMatchObject({
+      id: report.id,
+      idea: BRIEF.idea,
+      location: BRIEF.location,
+      overallScore: report.scores.overall,
+    });
 
     const fetched = await call('GET', `/api/reports/${report.id}`);
     expect(fetched.response.status).toBe(200);
@@ -134,7 +150,7 @@ describe('Elysia API', () => {
     expect(deleted.json).toEqual({ deleted: true, id: report.id });
 
     await call('POST', '/api/analyze', { body: { brief: BRIEF } });
-    await call('POST', '/api/analyze', { body: { brief: { ...BRIEF, idea: 'Sell palm sugar milk coffee' } } });
+    await call('POST', '/api/analyze', { body: { brief: { ...BRIEF, idea: 'Offer a bookkeeping subscription for studios' } } });
     expect((await call('GET', '/api/reports')).json.reports).toHaveLength(2);
     const cleared = await call('DELETE', '/api/reports');
     expect(cleared.response.status).toBe(200);

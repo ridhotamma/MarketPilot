@@ -20,8 +20,8 @@ import { useReportsQuery } from '~/web/features/reports/queries';
 const INCLUDED = [
   { icon: <TrendingUpRoundedIcon />, label: 'Market signals & trends' },
   { icon: <GroupsOutlinedIcon />, label: 'Buyers, personas & positioning' },
-  { icon: <CalculateOutlinedIcon />, label: 'Pricing, COGS & margin calculator' },
-  { icon: <PlaceOutlinedIcon />, label: '30-district location ranking' },
+  { icon: <CalculateOutlinedIcon />, label: 'Pricing, unit costs & margin calculator' },
+  { icon: <PlaceOutlinedIcon />, label: 'Area ranking for any location' },
   { icon: <TaskAltRoundedIcon />, label: '30-day validation action plan' },
 ];
 
@@ -41,20 +41,17 @@ export function HomePage() {
 
   const freeSources = config.sources.filter((source) => source.engine !== 'reference').length;
   const stats = [
-    {
-      value: `${(config.city.population2024 / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })}M`,
-      label: 'Residents',
-    },
-    { value: String(config.city.districtCount), label: 'Districts' },
+    { value: String(config.categories.length), label: 'Business models' },
     { value: String(freeSources), label: 'Free sources' },
-    { value: 'IDR 0', label: 'Data cost' },
+    { value: 'Any', label: 'Location' },
+    { value: 'Local', label: 'Data storage' },
   ];
 
   return (
     <PageContainer sx={{ py: { xs: 2.5, md: 3.5 }, pb: { xs: 4, md: 5 } }}>
       <PageHeader
         title="New analysis"
-        subtitle={`Describe one food or beverage idea. ${config.city.name} · BPS 2024 data · free sources.`}
+        subtitle="Describe a business idea and where you want to test it. Free public sources · any AI provider · local-first."
       />
 
       <Box
@@ -158,7 +155,7 @@ export function HomePage() {
                         {report.idea}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.67rem' }}>
-                        {report.categoryLabel} · {formatDate(report.createdAt)}
+                        {report.categoryLabel} · {report.location} · {formatDate(report.createdAt)}
                       </Typography>
                     </Box>
                     <Typography

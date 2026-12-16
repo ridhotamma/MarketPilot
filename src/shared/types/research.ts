@@ -1,9 +1,9 @@
 /** Research sources, signals, trends, and bundles. */
+import type { LocationObservation } from '~/shared/types/location';
 
-export type SourceCategory = 'food-review' | 'business-media' | 'official-data' | 'trends' | 'maps' | 'aggregator' | 'community';
+export type SourceCategory = 'news' | 'trends' | 'maps' | 'community' | 'official-data' | 'reference';
 
-export type SourceEngine =
-  'direct-rss' | 'google-news' | 'google-news-rss' | 'trends-rss' | 'overpass' | 'reddit-json' | 'embedded' | 'reference';
+export type SourceEngine = 'google-news-rss' | 'trends-rss' | 'overpass' | 'reddit-json' | 'reference';
 
 export type SourceCredibility = 'official' | 'credible-media' | 'community' | 'platform';
 
@@ -12,13 +12,10 @@ export interface SourceDef {
   name: string;
   url: string;
   category: SourceCategory;
-  region: 'national' | 'bandung' | 'west-java' | 'indonesia' | 'global';
+  region: 'global' | 'regional';
   credibility: SourceCredibility;
   description: string;
   engine: SourceEngine;
-  feedUrl?: string;
-  filterFeed?: boolean;
-  googleNewsSite?: string;
   tags: string[];
   note?: string;
 }
@@ -55,12 +52,12 @@ export interface SourceStat {
 export interface ResearchBundle {
   generatedAt: string;
   queryTerms: string[];
+  regionCode: string;
   signals: ResearchSignal[];
   trendKeywords: TrendKeyword[];
   sourceStats: SourceStat[];
   trendsStatus: 'ok' | 'error';
-  poiStatus: 'live' | 'fallback';
-  osmCounts?: Record<string, number>;
+  locationObservations?: Record<string, LocationObservation>;
   momentum: {
     signalCount: number;
     recent30dCount: number;
@@ -84,5 +81,3 @@ export interface ResearchSourceInfo {
   status: SourceStat['status'];
   note?: string;
 }
-
-/* -------------------------------------------------------------------------- */

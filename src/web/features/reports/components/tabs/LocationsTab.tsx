@@ -2,13 +2,13 @@ import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import { Box, Card, Chip, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
-import type { AnalysisReport, DistrictScore } from '~/shared/types';
+import type { AnalysisReport, AreaScore } from '~/shared/types';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import { AdditionalPicks } from '~/web/features/reports/components/tabs/locations/AdditionalPicks';
-import { DistrictDetail } from '~/web/features/reports/components/tabs/locations/DistrictDetail';
-import { DistrictRankingTable } from '~/web/features/reports/components/tabs/locations/DistrictRankingTable';
+import { AreaDetail } from '~/web/features/reports/components/tabs/locations/AreaDetail';
+import { AreaRankingTable } from '~/web/features/reports/components/tabs/locations/AreaRankingTable';
 import { LocationMethodology } from '~/web/features/reports/components/tabs/locations/LocationMethodology';
-import { TopDistrictCards } from '~/web/features/reports/components/tabs/locations/TopDistrictCards';
+import { TopAreaCards } from '~/web/features/reports/components/tabs/locations/TopAreaCards';
 
 export function LocationsTab({ report }: { report: AnalysisReport }) {
   const { location } = report;
@@ -18,23 +18,23 @@ export function LocationsTab({ report }: { report: AnalysisReport }) {
   }, [report.id, location]);
 
   const topIds = useMemo(() => new Set(location.top.map((row) => row.id)), [location.top]);
-  const extraPicks = (location.aiPicks ?? []).filter((pick) => pick.matchedDistrictId && !topIds.has(pick.matchedDistrictId));
-  const selected: DistrictScore | undefined = location.rows.find((row) => row.id === selectedId) ?? location.rows[0];
+  const extraPicks = (location.aiPicks ?? []).filter((pick) => pick.matchedAreaId && !topIds.has(pick.matchedAreaId));
+  const selected: AreaScore | undefined = location.rows.find((row) => row.id === selectedId) ?? location.rows[0];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <SectionHeading
-        eyebrow="Strategic locations"
-        title="Which districts"
+        eyebrow="Location research"
+        title="Which areas"
         accent="make the most sense?"
-        subtitle={`All 30 Bandung City districts are scored for a ${location.focusLabel.toLowerCase()} focus and your starting budget. Every component is shown so you can judge the ranking yourself.`}
+        subtitle={`${location.rows.length} candidate ${location.rows.length === 1 ? 'area' : 'areas'} scored for a ${location.focusLabel.toLowerCase()} focus and your starting budget. OpenStreetMap observations are used when available; otherwise an explicit neutral baseline is shown.`}
         action={
           <Chip
             size="small"
             variant="outlined"
             color={location.osmStatus === 'live' ? 'primary' : 'default'}
             icon={<PlaceOutlinedIcon sx={{ fontSize: 14 }} />}
-            label={location.osmStatus === 'live' ? 'OpenStreetMap POIs live' : 'Editorial baseline (OSM unavailable)'}
+            label={location.osmStatus === 'live' ? 'OpenStreetMap live' : 'Neutral baseline'}
           />
         }
       />
@@ -73,10 +73,10 @@ export function LocationsTab({ report }: { report: AnalysisReport }) {
         </Box>
       </Card>
 
-      <TopDistrictCards location={location} />
+      <TopAreaCards location={location} />
       <AdditionalPicks location={location} picks={extraPicks} />
-      <DistrictRankingTable location={location} selectedId={selectedId} onSelect={setSelectedId} />
-      {selected ? <DistrictDetail selected={selected} location={location} /> : null}
+      <AreaRankingTable location={location} selectedId={selectedId} onSelect={setSelectedId} />
+      {selected ? <AreaDetail selected={selected} location={location} /> : null}
       <LocationMethodology location={location} />
     </Box>
   );

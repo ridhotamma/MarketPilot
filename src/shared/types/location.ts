@@ -1,82 +1,49 @@
-/** Bandung districts and location scoring types. */
+/** Generic location observations, weights, and area scoring types. */
 
-export interface SegmentAffinity {
-  students: number;
-  youngProfessionals: number;
-  families: number;
-  tourists: number;
-}
-
-export interface DistrictProfile {
-  id: string;
-  code: string;
-  name: string;
-  population2024: number;
-  growthPct: number;
-  latitude: number;
-  longitude: number;
-  character: string;
-  hotspots: string[];
-  segments: SegmentAffinity;
-  /** Editorial index 0–100: activity hubs, offices, tourism, malls, markets. */
-  commercialIndex: number;
-  /** Editorial index 0–100: higher = more expensive rent / space. */
-  rentIndex: number;
-  /** Editorial index 0–100: baseline culinary density (augmented by OSM when live). */
-  foodDensity: number;
-  accessIndex: number;
-  deliveryIndex: number;
-  notes: string;
+export interface LocationObservation {
+  source: 'osm' | 'baseline';
+  activityCount?: number;
+  transitCount?: number;
+  displayName?: string;
+  latitude?: number;
+  longitude?: number;
+  note?: string;
 }
 
 export interface LocationWeights {
-  population: number;
-  growth: number;
-  audience: number;
-  traffic: number;
+  marketActivity: number;
   competition: number;
-  rentAffordability: number;
   access: number;
-  delivery: number;
+  audienceFit: number;
 }
 
 export interface LocationComponents {
-  population: number;
-  growth: number;
-  audience: number;
-  traffic: number;
+  marketActivity: number;
   competition: number;
-  rentAffordability: number;
   access: number;
-  delivery: number;
+  audienceFit: number;
 }
 
-export type LocationTier = 'Top priority' | 'Strong candidate' | 'Worth considering' | 'Secondary';
+export type LocationTier = 'Top pick' | 'Strong option' | 'Worth exploring' | 'Backup';
 
-export interface DistrictScore {
+export interface AreaScore {
   id: string;
   name: string;
-  code: string;
   rank: number;
   score: number;
   tier: LocationTier;
-  population2024: number;
-  growthPct: number;
-  character: string;
-  hotspots: string[];
   components: LocationComponents;
   raw: {
-    commercialIndex: number;
-    rentIndex: number;
-    foodDensity: number;
-    accessIndex: number;
-    deliveryIndex: number;
-    osmFoodCount?: number;
+    activityCount?: number;
+    transitCount?: number;
+    source: 'osm' | 'baseline';
+    displayName?: string;
+    latitude?: number;
+    longitude?: number;
   };
   strengths: string[];
   watchouts: string[];
   rationale: string;
-  segments: SegmentAffinity;
 }
 
 export interface LocationAiPick {
@@ -84,21 +51,19 @@ export interface LocationAiPick {
   reason: string;
   suggestedMicroLocations: string[];
   watchouts: string[];
-  matchedDistrictId?: string;
+  matchedAreaId?: string;
 }
 
 export interface LocationResult {
-  weights: LocationWeights;
+  location: string;
   focusLabel: string;
-  rows: DistrictScore[];
-  top: DistrictScore[];
+  weights: LocationWeights;
+  rows: AreaScore[];
+  top: AreaScore[];
   dataNotes: string[];
   osmStatus: 'live' | 'fallback';
-  osmMatchedCount?: number;
   generatedAt: string;
   aiStrategyNote?: string;
   channelFit?: string;
   aiPicks?: LocationAiPick[];
 }
-
-/* -------------------------------------------------------------------------- */

@@ -1,5 +1,5 @@
-import type { AiAnalysis, CogsDraft } from '~/shared/types';
-import { formatCurrency, formatDate } from '~/shared/format';
+import type { AiAnalysis, CostModelDraft } from '~/shared/types';
+import { formatAmount, formatDate } from '~/shared/format';
 import type { LocalContext } from '~/server/modules/analysis/domain/local/types';
 import { computeBaselinePricing } from '~/server/modules/analysis/domain/local/pricing';
 import { localTrend } from '~/server/modules/analysis/domain/local/trend';
@@ -12,30 +12,32 @@ export function localPricing(
   ctx: LocalContext,
   pricing: ReturnType<typeof computeBaselinePricing>,
 ): NonNullable<AiAnalysis['pricing']> {
-  const { category, brief } = ctx;
-  const band = category.priceBand;
-  const bundles = category.menuIdeas
-    .filter((item) => /bundl|paket|combo|platter|pack|subscription|souvenir|catering/i.test(`${item.role ?? ''} ${item.name}`))
-    .map((item) => `${item.name}${item.price ? ` (${formatCurrency(item.price)})` : ''}`)
+  const { template, brief } = ctx;
+  const band = template.priceBand;
+  const bundles = template.offerIdeas
+    .filter((item) => /bundl|combo|pack|subscription|plan|package|add-on|set|membership/i.test(`${item.role ?? ''} ${item.name}`))
+    .map((item) => `${item.name}${item.price ? ` (${formatAmount(item.price)})` : ''}`)
     .slice(0, 4);
   return {
     strategy:
       brief.targetPrice && brief.targetPrice > 0
-        ? 'User target price checked against COGS and market benchmarks'
-        : 'Cost-plus pricing anchored to market benchmarks (mid-market)',
+        ? 'User target price checked against unit economics and template benchmarks'
+        : 'Cost-plus pricing anchored to template benchmarks (mid-market)',
     recommendedPrice: pricing.recommendedPrice,
     priceMin: pricing.priceMin,
     priceMax: pricing.priceMax,
     rationale: '',
     psychologicalPrice: pricing.recommendedPrice,
     bundleIdeas:
-      bundles.length > 0 ? bundles : ['Main + drink combo', 'Jumbo portion / topping upgrade', 'Sharing bundle for 2–4 people'],
-    competitorBandNote: `Market price ranges for ${category.label} in Bandung (editorial estimate): budget ${formatCurrency(band.budget[0], { compact: true })}–${formatCurrency(band.budget[1], { compact: true })}, standard ${formatCurrency(band.standard[0], { compact: true })}–${formatCurrency(band.standard[1], { compact: true })}, premium ${formatCurrency(band.premium[0], { compact: true })}–${formatCurrency(band.premium[1], { compact: true })}. Validate by checking 5–10 competitors within 1–2 km.`,
+      bundles.length > 0
+        ? bundles
+        : ['Core offer + complementary add-on', 'Starter package for first-time buyers', 'Recurring plan for repeat customers'],
+    competitorBandNote: `Reference price ranges for ${template.label} in ${brief.location} (planning estimate): budget ${formatAmount(band.budget[0], { compact: true })}–${formatAmount(band.budget[1], { compact: true })}, standard ${formatAmount(band.standard[0], { compact: true })}–${formatAmount(band.standard[1], { compact: true })}, premium ${formatAmount(band.premium[0], { compact: true })}–${formatAmount(band.premium[1], { compact: true })}. Validate by checking 5–10 comparable providers locally.`,
   };
 }
 
-export function localCogsDraft(ctx: LocalContext): CogsDraft {
-  return structuredClone(ctx.category.cogsDraft);
+export function localCostModelDraft(ctx: LocalContext): CostModelDraft {
+  return structuredClone(ctx.template.costModelDraft);
 }
 
 export function localHeuristicAnalysis(ctx: LocalContext): AiAnalysis {
@@ -46,13 +48,15 @@ export function localHeuristicAnalysis(ctx: LocalContext): AiAnalysis {
   }));
 
   const dataGaps: string[] = [
-    'Ingredient prices are estimates at Bandung market levels; verify with markets or suppliers before production.',
+    'Cost prices are planning estimates; verify with local suppliers or providers before committing.',
     'No actual sales data or primary customer research yet; demand figures are scenarios that must be tested.',
   ];
   if (ctx.research.signals.length === 0)
-    dataGaps.push('No matching news or trend signals were found; the trend analysis relies on category and district data.');
-  if (ctx.research.poiStatus === 'fallback')
-    dataGaps.push('OpenStreetMap POI data was unavailable; culinary density uses editorial indices.');
+    dataGaps.push(
+      'No matching news or trend signals were found; the trend analysis relies on location observations and template benchmarks.',
+    );
+  if (ctx.location.osmStatus === 'fallback')
+    dataGaps.push('OpenStreetMap observations were unavailable; location scores use a neutral baseline.');
   dataGaps.push(
     'Social content (TikTok, Instagram, X, Google Maps) is not scraped automatically; add manual signals if you have relevant findings.',
   );
@@ -62,8 +66,8 @@ export function localHeuristicAnalysis(ctx: LocalContext): AiAnalysis {
     buyers: localBuyers(ctx, baseline.recommendedPrice),
     positioning: localPositioning(ctx),
     pricing: localPricing(ctx, baseline),
-    cogsDraft: localCogsDraft(ctx),
-    location: { topDistricts: [], strategyNote: '', channelFit: '' },
+    costModelDraft: localCostModelDraft(ctx),
+    location: { topAreas: [], strategyNote: '', channelFit: '' },
     financialNotes: localFinancialNotes(baseline),
     validation: localValidation(ctx, baseline),
     sourceInsights,
@@ -72,5 +76,3 @@ export function localHeuristicAnalysis(ctx: LocalContext): AiAnalysis {
     executiveSummary: '',
   };
 }
-
-/** Narrative fallback that depends on final calculated numbers. */

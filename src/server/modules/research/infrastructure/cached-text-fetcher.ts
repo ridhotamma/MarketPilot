@@ -48,7 +48,7 @@ export function createCachedTextFetcher(
         headers: {
           'user-agent': defaultUserAgent,
           accept: 'application/rss+xml, application/xml, text/xml, application/json, text/html;q=0.8, */*;q=0.5',
-          'accept-language': 'id-ID,id;q=0.9,en;q=0.6',
+          'accept-language': 'en-US,en;q=0.9',
           ...headers,
         },
         body,

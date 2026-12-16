@@ -1,16 +1,15 @@
-import type { CogsInput, IdeaBrief, LocationResult, ResearchBundle, ResearchSignal } from '~/shared/types';
-import type { CategoryTemplate } from '~/shared/data/categories';
-import { BANDUNG_CITY, BANDUNG_DISTRICTS } from '~/shared/data/bandung';
+import type { CostModelInput, IdeaBrief, LocationResult, ResearchBundle, ResearchSignal } from '~/shared/types';
+import type { BusinessTemplate } from '~/shared/data/templates';
 import { truncate } from '~/shared/format';
 import type { ChatMessage } from '~/server/modules/ai/domain/types';
 
 export interface AnalysisPromptInput {
   brief: IdeaBrief;
-  category: CategoryTemplate;
+  template: BusinessTemplate;
   research: ResearchBundle;
   location: LocationResult;
-  baseCogs: CogsInput;
-  baseIngredientCost: number;
+  baseCostModel: CostModelInput;
+  baseVariableCost: number;
 }
 
 const SCHEMA_OUTLINE = `{
@@ -31,7 +30,7 @@ const SCHEMA_OUTLINE = `{
   "positioning": {
     "valueProposition": string,
     "differentiators": string[],
-    "menuIdeas": [{ "name": string, "description": string, "price": number, "role": string }],
+    "offerIdeas": [{ "name": string, "description": string, "price": number, "role": string }],
     "brandingIdeas": string[],
     "salesChannels": [{ "channel": string, "fit": "high"|"medium"|"low", "notes": string }]
   },
@@ -45,13 +44,13 @@ const SCHEMA_OUTLINE = `{
     "bundleIdeas": string[],
     "competitorBandNote": string
   },
-  "cogsDraft": {
+  "costModelDraft": {
     "categoryLabel": string,
-    "ingredients": [{ "name": string, "qtyPerPortion": number, "unit": string, "packPrice": number, "packSize": number, "packUnit": string }],
-    "packagingCostPerPortion": number,
-    "laborCostPerPortion": number,
-    "utilityCostPerPortion": number,
-    "overheadCostPerPortion": number,
+    "costItems": [{ "name": string, "qtyPerUnit": number, "unit": string, "packPrice": number, "packSize": number, "packUnit": string }],
+    "packagingCostPerUnit": number,
+    "laborCostPerUnit": number,
+    "utilityCostPerUnit": number,
+    "overheadCostPerUnit": number,
     "wastagePct": number,
     "platformFeePct": number,
     "otherVariablePct": number,
@@ -62,7 +61,7 @@ const SCHEMA_OUTLINE = `{
     "assumptions": string[]
   },
   "location": {
-    "topDistricts": [{ "name": string, "reason": string, "suggestedMicroLocations": string[], "watchouts": string[] }],
+    "topAreas": [{ "name": string, "reason": string, "suggestedMicroLocations": string[], "watchouts": string[] }],
     "strategyNote": string,
     "channelFit": string
   },
@@ -95,28 +94,31 @@ function compactSignals(signals: ResearchSignal[], max = 28): unknown[] {
 }
 
 export function buildAnalysisMessages(input: AnalysisPromptInput): ChatMessage[] {
-  const { brief, category, research, location, baseCogs, baseIngredientCost } = input;
+  const { brief, template, research, location, baseCostModel, baseVariableCost } = input;
+  const candidateAreas = brief.areas && brief.areas.length > 0 ? brief.areas : [brief.location];
 
-  const system = `You are MarketPilot, a pragmatic and honest food & beverage business analyst for small businesses in Indonesia, focused on Bandung City, West Java.
+  const system = `You are MarketPilot, a pragmatic and honest business analyst for small businesses and founders anywhere.
 
 MANDATORY RULES:
 1. Reply with ONE valid JSON object matching the schema. No markdown, no preamble, no closing text.
 2. Write ALL content in clear, specific, actionable English. Avoid filler and generic advice.
 3. Stay grounded: use only facts from the RESEARCH DATA provided. Never invent statistics, place names, or URLs. If evidence is thin, say so in dataGaps and lower confidence.
 4. When referencing sources, use ONLY signal IDs that exist in the RESEARCH SIGNALS list (e.g. "s3") in drivers[].sourceIds and sourceInsights[].sourceId.
-5. location.topDistricts: choose 3–5 districts from the LOCATION SCORES result. Names must match one of the 30 Bandung City districts provided. Explain each choice using scores, population, or district character, and fill suggestedMicroLocations with realistic streets or landmarks for that district (you may use the hotspots list).
-6. All money amounts must be JSON NUMBERS in Indonesian Rupiah (IDR), e.g. 21000 — not "IDR 21,000" or "21.000".
-7. cogsDraft is an actual cost estimate for this user's idea: 4–8 main ingredients using qtyPerPortion/unit plus packPrice/packSize/packUnit (e.g. 130 gram chicken from a 1 kg pack at IDR 42,000 → {"name":"Chicken fillet","qtyPerPortion":130,"unit":"gram","packPrice":42000,"packSize":1,"packUnit":"kg"}). Supported unit families: gram, kg, ons (mass); ml, liter (volume); pcs / portion / sheet / egg-style count units. Make qty units compatible with packUnit.
-8. The recommended price must be consistent with COGS and category benchmarks. If the user's target price is too low for a healthy margin, still respect it as the selling price but explain the risk in pricing.rationale and financialNotes.risks.
-9. Fill every schema field. Include at least 3 personas, 3–5 drivers/risks, 3–4 menuIdeas, 3–5 validation experiments, a 4-week plan, and 5–6 KPIs. Be concise but sharp.`;
+5. location.topAreas: choose up to 3 candidate areas from the LOCATION SCORES result. Names must match one of the candidate areas provided (${candidateAreas.join('; ')}). Explain each choice using scores or observations, and fill suggestedMicroLocations with realistic streets, landmarks, or sub-areas for that area.
+6. All money amounts must be JSON NUMBERS in the user's local currency, e.g. 29 or 1290 — never strings with currency symbols or thousands separators.
+7. costModelDraft is an actual cost estimate for this user's idea: 4–8 main cost items using qtyPerUnit/unit plus packPrice/packSize/packUnit (e.g. 250 ml from a 1 liter pack at 4 → {"name":"Packaging","qtyPerUnit":250,"unit":"ml","packPrice":4,"packSize":1,"packUnit":"l"}). Supported unit families: mass (mg, g, kg, oz, lb), volume (ml, l), count (unit / pcs / serving / set / sheet / pack). Make quantity units compatible with packUnit.
+8. The recommended price must be consistent with unit economics and business-model benchmarks. If the user's target price is too low for a healthy margin, still respect it as the selling price but explain the risk in pricing.rationale and financialNotes.risks.
+9. Fill every schema field. Include at least 3 personas, 3–5 drivers/risks, 3–4 offerIdeas, 3–5 validation experiments, a 4-week plan, and 5–6 KPIs. Be concise but sharp.`;
 
   const user = `=== USER BRIEF ===
 ${JSON.stringify(
   {
     idea: brief.idea,
-    categoryId: category.id,
-    categoryLabel: category.label,
-    city: brief.city,
+    templateId: template.id,
+    templateLabel: template.label,
+    location: brief.location,
+    regionCode: brief.regionCode,
+    candidateAreas,
     startingBudget: brief.budget,
     targetSellingPrice: brief.targetPrice ?? null,
     salesChannels: brief.channels,
@@ -126,17 +128,17 @@ ${JSON.stringify(
   2,
 )}
 
-=== CATEGORY BENCHMARK (starting reference; refine for the specific idea) ===
+=== BUSINESS TEMPLATE BENCHMARK (starting reference; refine for the specific idea) ===
 ${JSON.stringify(
   {
-    label: category.label,
-    description: category.description,
-    priceBand: category.priceBand,
-    suggestedPrice: category.suggestedPrice,
-    targetMarginPct: category.targetMarginPct,
-    menuIdeas: category.menuIdeas,
-    differentiators: category.differentiators,
-    defaultPersonas: category.personas.map((persona) => ({
+    label: template.label,
+    description: template.description,
+    priceBand: template.priceBand,
+    suggestedPrice: template.suggestedPrice,
+    targetMarginPct: template.targetMarginPct,
+    offerIdeas: template.offerIdeas,
+    differentiators: template.differentiators,
+    defaultPersonas: template.personas.map((persona) => ({
       name: persona.name,
       segment: persona.segment,
       ageRange: persona.ageRange,
@@ -147,29 +149,14 @@ ${JSON.stringify(
   2,
 )}
 
-=== OFFICIAL BANDUNG CITY DATA ===
-${JSON.stringify(
-  {
-    city: BANDUNG_CITY.name,
-    province: BANDUNG_CITY.province,
-    population2024: BANDUNG_CITY.population2024,
-    growth2024Pct: BANDUNG_CITY.growthPct,
-    districtCount: BANDUNG_CITY.districtCount,
-    source: BANDUNG_CITY.populationSource,
-    note: BANDUNG_CITY.populationNote,
-    districts30: BANDUNG_DISTRICTS.map((district) => district.name),
-  },
-  null,
-  2,
-)}
-
 === RESEARCH SIGNALS (${research.signals.length} signals, showing up to 28) ===
 ${JSON.stringify(compactSignals(research.signals, 28), null, 1)}
 
-=== GOOGLE TRENDS (geo ID) ===
+=== GOOGLE TRENDS (region ${research.regionCode}) ===
 ${JSON.stringify(
   {
     status: research.trendsStatus,
+    regionCode: research.regionCode,
     momentum: research.momentum,
     trendingTopics: research.trendKeywords.slice(0, 20),
     topSignalKeywords: research.topKeywords.slice(0, 12),
@@ -179,34 +166,35 @@ ${JSON.stringify(
   2,
 )}
 
-=== LOCATION SCORES (deterministic engine, 30 districts) ===
+=== LOCATION OBSERVATIONS ===
+${JSON.stringify(research.locationObservations ?? {}, null, 1)}
+
+=== LOCATION SCORES (deterministic engine, ${location.rows.length} candidate areas) ===
 ${JSON.stringify(
   {
+    location: location.location,
     channelFocus: location.focusLabel,
     weights: location.weights,
     osmStatus: location.osmStatus,
     dataNotes: location.dataNotes,
-    top10: location.rows.slice(0, 10).map((row) => ({
+    topAreas: location.rows.slice(0, 10).map((row) => ({
       rank: row.rank,
       name: row.name,
       score: row.score,
       tier: row.tier,
-      population2024: row.population2024,
-      growthPct: row.growthPct,
-      character: row.character,
-      hotspots: row.hotspots,
       components: row.components,
+      rawObservation: row.raw,
       strengths: row.strengths,
-      notes: row.watchouts,
-      rawIndices: row.raw,
+      watchouts: row.watchouts,
+      rationale: row.rationale,
     })),
   },
   null,
   2,
 )}
 
-=== BASELINE COGS DRAFT (from the category template; refine with ingredients and prices for this idea) ===
-${JSON.stringify({ estimatedIngredientCostPerPortion: baseIngredientCost, ...baseCogs }, null, 2)}
+=== BASELINE COST MODEL DRAFT (from the business template; refine with cost items and prices for this idea) ===
+${JSON.stringify({ estimatedCostItemTotalPerUnit: baseVariableCost, ...baseCostModel }, null, 2)}
 
 === REQUIRED JSON SCHEMA ===
 ${SCHEMA_OUTLINE}

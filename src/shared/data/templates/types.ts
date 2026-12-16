@@ -1,6 +1,6 @@
-import type { CogsDraft, MenuIdea, Persona, PriceBand, UnitsPerDay } from '~/shared/types';
+import type { CostModelDraft, OfferIdea, Persona, PriceBand, UnitsPerDay } from '~/shared/types';
 
-export interface CategoryTemplate {
+export interface BusinessTemplate {
   id: string;
   label: string;
   shortLabel: string;
@@ -11,19 +11,12 @@ export interface CategoryTemplate {
   suggestedPrice: number;
   demand: UnitsPerDay;
   targetMarginPct: number;
-  cogsDraft: CogsDraft;
+  costModelDraft: CostModelDraft;
   personas: Persona[];
-  menuIdeas: MenuIdea[];
+  offerIdeas: OfferIdea[];
   differentiators: string[];
   brandingIdeas: string[];
   searchTerms: string[];
   validationHooks: string[];
   notes: string[];
-}
-
-export interface AudienceWeights {
-  students: number;
-  youngProfessionals: number;
-  families: number;
-  tourists: number;
 }

@@ -15,13 +15,13 @@ export function createSteps(): ProgressStep[] {
     {
       id: 'signals',
       title: 'Collecting research signals',
-      description: 'News, Google Trends, credible sources, and OpenStreetMap POIs',
+      description: 'News, Google Trends, community sources, and OpenStreetMap',
       status: 'pending',
     },
     {
       id: 'location',
-      title: 'Scoring 30 Bandung districts',
-      description: 'BPS 2024 population, buyer segments, competition, rent, and access',
+      title: 'Scoring candidate areas',
+      description: 'OpenStreetMap activity & access observations, or a neutral baseline',
       status: 'pending',
     },
     {
@@ -32,8 +32,8 @@ export function createSteps(): ProgressStep[] {
     },
     {
       id: 'calc',
-      title: 'Calculating COGS, pricing & margin',
-      description: 'Cost calculator, break-even, and three profit scenarios',
+      title: 'Calculating unit costs, pricing & margin',
+      description: 'Cost model calculator, break-even, and three profit scenarios',
       status: 'pending',
     },
     {

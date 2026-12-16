@@ -1,10 +1,9 @@
 import type { AiAnalysis, Persona } from '~/shared/types';
-import { BANDUNG_CITY } from '~/shared/data/bandung';
-import { formatCurrency, formatNumber } from '~/shared/format';
+import { formatAmount } from '~/shared/format';
 import type { LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 export function localBuyers(ctx: LocalContext, recommendedPrice: number): NonNullable<AiAnalysis['buyers']> {
-  const personas: Persona[] = ctx.category.personas.map((item) => ({
+  const personas: Persona[] = ctx.template.personas.map((item) => ({
     ...item,
     needs: [...item.needs],
     buyingTriggers: [...item.buyingTriggers],
@@ -19,12 +18,12 @@ export function localBuyers(ctx: LocalContext, recommendedPrice: number): NonNul
     .slice(0, 3)
     .map((row) => row.name)
     .join(', ');
-  const baseUnits = ctx.category.demand.base;
+  const baseUnits = ctx.template.demand.base;
   const monthlyRevenue = baseUnits * 26 * recommendedPrice;
-  const sizingNote = `Bandung City has ${formatNumber(BANDUNG_CITY.population2024)} residents (BPS 2024). For ${ctx.location.focusLabel.toLowerCase()}, priority districts are ${topThree}. Core segments are derived from ${ctx.category.shortLabel.toLowerCase()} buyer patterns and each district's profile. Illustrative starting scale: ${baseUnits} portions/day × 26 days × ${formatCurrency(recommendedPrice)} ≈ ${formatCurrency(monthlyRevenue, { compact: true })}/month — a sales target to test, not a market size.`;
+  const sizingNote = `For a ${ctx.location.focusLabel.toLowerCase()} focus in ${ctx.brief.location}, the leading candidate areas are ${topThree || ctx.brief.location}. Core segments come from the ${ctx.template.label.toLowerCase()} template and should be validated directly with real buyers. Illustrative starting volume: ${baseUnits} units/day × 26 days × ${formatAmount(recommendedPrice)} ≈ ${formatAmount(monthlyRevenue, { compact: true })}/month — a sales target to test, not a market-size estimate.`;
   return {
     personas: personas.slice(0, 3),
-    primaryPersona: personas[0]?.name ?? 'Local daily buyer',
+    primaryPersona: personas[0]?.name ?? 'Core buyer',
     sizingNote,
   };
 }

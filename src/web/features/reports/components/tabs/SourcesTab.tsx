@@ -7,23 +7,14 @@ import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import { SignalList } from '~/web/components/ui/SignalList';
 import { StatCard } from '~/web/components/ui/StatCard';
 
-const GROUP_ORDER: SourceCategory[] = [
-  'food-review',
-  'business-media',
-  'official-data',
-  'trends',
-  'maps',
-  'aggregator',
-  'community',
-];
+const GROUP_ORDER: SourceCategory[] = ['news', 'trends', 'maps', 'official-data', 'community', 'reference'];
 const GROUP_LABELS: Record<string, string> = {
-  'food-review': 'Food reviews & culinary media',
-  'business-media': 'Business, SME & economy media',
-  'official-data': 'Official data & statistics',
+  news: 'News & media',
   trends: 'Search trends',
-  maps: 'Maps & POIs',
-  aggregator: 'News aggregators',
-  community: 'Community & social',
+  maps: 'Maps & place data',
+  'official-data': 'Official & reference data',
+  community: 'Community & manual signals',
+  reference: 'Reference',
 };
 const CRED_LABELS: Record<string, string> = {
   official: 'Official source',
@@ -40,10 +31,12 @@ function statusTone(source: ResearchSourceInfo): 'success' | 'error' | 'default'
 }
 
 function statusLabel(source: ResearchSourceInfo): string {
+  if (source.status === 'ok' && source.id === 'osm-overpass' && source.count > 0)
+    return `${source.count} ${source.count === 1 ? 'area' : 'areas'} observed`;
   if (source.status === 'ok' && source.count > 0) return `${source.count} signals`;
-  if (source.status === 'ok' && source.count === 0) return 'Used (dataset / reference)';
-  if (source.status === 'empty') return 'No matching articles';
-  if (source.status === 'error') return 'Failed during research';
+  if (source.status === 'ok' && source.count === 0) return 'Used (reference)';
+  if (source.status === 'empty') return 'No matching items';
+  if (source.status === 'error') return 'Unavailable this run';
   return 'Not used';
 }
 
@@ -54,6 +47,10 @@ export function SourcesTab({ report }: { report: AnalysisReport }) {
     label: GROUP_LABELS[category] ?? category,
     items: sourcesUsed.filter((source) => source.category === category),
   })).filter((group) => group.items.length > 0);
+
+  const observations = Object.values(research.locationObservations ?? {});
+  const liveAreas = observations.filter((observation) => observation.source === 'osm').length;
+  const areaCount = observations.length || report.location.rows.length;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
@@ -77,8 +74,8 @@ export function SourcesTab({ report }: { report: AnalysisReport }) {
         />
         <StatCard
           label="Location data status"
-          value={research.poiStatus === 'live' ? 'OSM live' : 'Editorial baseline'}
-          sub="Population: BPS Bandung City 2024 (30 districts)"
+          value={liveAreas > 0 ? 'OpenStreetMap live' : 'Neutral baseline'}
+          sub={`${liveAreas}/${areaCount} candidate ${areaCount === 1 ? 'area' : 'areas'} observed · ${report.brief.location}`}
         />
       </Box>
 
@@ -213,16 +210,18 @@ export function SourcesTab({ report }: { report: AnalysisReport }) {
             }}
           >
             <li>
-              <strong>Public RSS & Google News RSS</strong> for news; links always point to the original article.
+              <strong>Google News RSS (region {research.regionCode})</strong> for news; links always point to the original
+              article.
             </li>
             <li>
-              <strong>Google Trends RSS (geo=ID)</strong> for what people are searching for right now.
+              <strong>Google Trends RSS (geo={research.regionCode})</strong> for what people are searching for right now.
             </li>
             <li>
-              <strong>BPS Bandung City (2024)</strong> for population and growth across 30 districts; other indices are editorial.
+              <strong>OpenStreetMap Nominatim + Overpass (ODbL)</strong> for geocoding candidate areas and counting local activity
+              and transit POIs; missing data falls back to a neutral baseline.
             </li>
             <li>
-              <strong>OpenStreetMap / Overpass (ODbL)</strong> for food & drink POI counts when mirrors are available.
+              <strong>World Bank Open Data</strong> is available as a free manual reference; no paid APIs are required.
             </li>
             <li>
               <strong>Manual article scraper</strong> respects <code>robots.txt</code>, without logins, paywalls, or CAPTCHAs.
@@ -251,7 +250,8 @@ export function SourcesTab({ report }: { report: AnalysisReport }) {
               products.
             </li>
             <li>
-              <strong>Ingredient prices and location indices</strong> are planning estimates, not field survey results.
+              <strong>Cost inputs and location scores</strong> are planning estimates, not field survey results or official
+              statistics.
             </li>
             <li>
               <strong>AI can be wrong.</strong> Always check source links and calculator numbers before making decisions.
@@ -260,8 +260,9 @@ export function SourcesTab({ report }: { report: AnalysisReport }) {
         </Box>
         <Box sx={{ mt: 2, p: 1.5, borderRadius: 3, bgcolor: '#f6f9fa', border: '1px dashed', borderColor: 'divider' }}>
           <Typography variant="caption" color="text.secondary">
-            MarketPilot is a research and planning tool. This report is not financial, legal, or licensing advice. For business
-            permits, halal certification, and tax obligations, consult the relevant authorities or a qualified advisor.
+            MarketPilot is a research and planning tool. This report is not financial, legal, licensing, or permit advice. For
+            business registration, permits, tax, or regulatory obligations, consult the relevant authorities or a qualified
+            advisor.
           </Typography>
         </Box>
       </Card>

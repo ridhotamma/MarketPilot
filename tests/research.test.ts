@@ -11,11 +11,14 @@ import {
   createCachedTextFetcher,
   evaluateNewsRelevance,
   extractArticleFromHtml,
+  fetchOverpassCounts,
+  geocodeArea,
   googleNewsRssUrl,
   isAllowedByRobots,
-  mapSourceNameToId,
+  normalizeRegionCode,
+  observeArea,
   parseFeed,
-  parseOverpassResponse,
+  parseOverpassCounts,
   parseTrendsRss,
   relevanceScore,
   runResearch,
@@ -25,16 +28,16 @@ import {
   type FetchTextResult,
   type TextFetcher,
 } from '~/server/modules/research';
-import { getCategory } from '~/shared/data/categories';
+import { getTemplate } from '~/shared/data/templates';
 import type { IdeaBrief } from '~/shared/types';
 
 const RSS_FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
   <title>Sample Feed</title>
   <item>
-    <title>5 Ayam Geprek Sambal Matah Spots in Bandung</title>
-    <link>https://example.com/ayam-geprek</link>
-    <description><![CDATA[<p>Recommended <b>ayam geprek</b> with fresh sambal in Bandung &amp; beyond.</p>]]></description>
+    <title>Neighborhood bike repair demand grows in Portland</title>
+    <link>https://example.com/bike-repair</link>
+    <description><![CDATA[<p>Same-day <b>bike repair</b> services are expanding across the city.</p>]]></description>
     <pubDate>Mon, 14 Dec 2026 10:00:00 GMT</pubDate>
     <source url="https://example.com">Sample Media</source>
   </item>
@@ -49,9 +52,9 @@ const ATOM_FIXTURE = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Sample Atom</title>
   <entry>
-    <title>Palm Sugar Milk Coffee Trends</title>
-    <link rel="alternate" href="https://example.org/coffee" />
-    <summary type="html">&lt;p&gt;A look at &lt;em&gt;coffee&lt;/em&gt; trends.&lt;/p&gt;</summary>
+    <title>Small business software trends</title>
+    <link rel="alternate" href="https://example.org/software" />
+    <summary type="html">&lt;p&gt;A look at &lt;em&gt;software&lt;/em&gt; trends.&lt;/p&gt;</summary>
     <published>2026-12-10T08:00:00Z</published>
     <author><name>Editorial</name></author>
   </entry>
@@ -61,13 +64,13 @@ const TRENDS_FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:ht="https://trends.google.com/trending/rss" version="2.0">
 <channel><title>Daily Search Trends</title>
 <item>
-  <title>ayam geprek</title>
+  <title>bike repair</title>
   <ht:approx_traffic>5000+</ht:approx_traffic>
   <pubDate>Tue, 15 Dec 2026 01:00:00 GMT</pubDate>
-  <link>https://trends.google.com/trends/trendingsearches/daily?geo=ID</link>
+  <link>https://trends.google.com/trends/trendingsearches/daily?geo=US</link>
   <ht:news_item>
-    <ht:news_item_title>Ayam Geprek Keeps Growing</ht:news_item_title>
-    <ht:news_item_url>https://news.example/ayam</ht:news_item_url>
+    <ht:news_item_title>Bike Repair Demand Keeps Growing</ht:news_item_title>
+    <ht:news_item_url>https://news.example/bike</ht:news_item_url>
     <ht:news_item_source>Sample Media</ht:news_item_source>
   </ht:news_item>
 </item>
@@ -76,36 +79,38 @@ const TRENDS_FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
 
 const HTML_FIXTURE = `<!doctype html><html><head>
 <title>Page title</title>
-<meta property="og:title" content="Review: Bu Nenah Smashed Chicken" />
-<meta property="og:site_name" content="Ayo Bandung" />
-<meta name="description" content="A short review of smashed chicken in Cibiru." />
+<meta property="og:title" content="Review: Neighborhood Bike Repair" />
+<meta property="og:site_name" content="Local Paper" />
+<meta name="description" content="A short review of a bike repair shop in Portland." />
 <meta property="article:published_time" content="2026-12-13T09:00:00Z" />
 </head><body>
 <nav>Navigation ignored</nav>
 <article>
-  <h1>Review: Bu Nenah Smashed Chicken</h1>
-  <p>This small stall is known for its spicy sambal and tender fried chicken, with long queues at lunch time.</p>
-  <p>Prices start around twenty thousand rupiah per portion with a generous serving of rice for one adult.</p>
+  <h1>Review: Neighborhood Bike Repair</h1>
+  <p>This small shop is known for same-day bike repair and friendly service for commuters.</p>
+  <p>Prices start around thirty dollars for a basic tune-up with a quick turnaround.</p>
   <script>alert('xss')</script>
 </article>
 <footer>Footer info</footer>
 </body></html>`;
 
 const BRIEF: IdeaBrief = {
-  idea: 'Sell ayam geprek sambal matah in Bandung',
-  categoryId: 'fried-chicken',
-  city: 'Bandung City',
-  budget: 15_000_000,
-  channels: ['takeaway', 'delivery'],
+  idea: 'Open a neighborhood bike repair shop with same-day service',
+  categoryId: 'local-services',
+  location: 'Portland, Oregon',
+  regionCode: 'US',
+  budget: 10_000,
+  channels: ['in-person', 'online'],
+  areas: ['Downtown Portland', 'Alberta Arts District'],
 };
 
 describe('RSS and Google News parsing', () => {
   test('parses RSS items with cleaned HTML, source, and ISO date', () => {
     const items = parseFeed(RSS_FIXTURE);
     expect(items).toHaveLength(2);
-    expect(items[0]!.title).toBe('5 Ayam Geprek Sambal Matah Spots in Bandung');
-    expect(items[0]!.link).toBe('https://example.com/ayam-geprek');
-    expect(items[0]!.summary).toBe('Recommended ayam geprek with fresh sambal in Bandung & beyond.');
+    expect(items[0]!.title).toBe('Neighborhood bike repair demand grows in Portland');
+    expect(items[0]!.link).toBe('https://example.com/bike-repair');
+    expect(items[0]!.summary).toBe('Same-day bike repair services are expanding across the city.');
     expect(items[0]!.sourceName).toBe('Sample Media');
     expect(items[0]!.publishedAt).toBe('2026-12-14T10:00:00.000Z');
     expect(items[1]!.publishedAt).toBeUndefined();
@@ -114,9 +119,9 @@ describe('RSS and Google News parsing', () => {
   test('parses Atom entries', () => {
     const items = parseFeed(ATOM_FIXTURE);
     expect(items).toHaveLength(1);
-    expect(items[0]!.title).toBe('Palm Sugar Milk Coffee Trends');
-    expect(items[0]!.link).toBe('https://example.org/coffee');
-    expect(items[0]!.summary).toBe('A look at coffee trends.');
+    expect(items[0]!.title).toBe('Small business software trends');
+    expect(items[0]!.link).toBe('https://example.org/software');
+    expect(items[0]!.summary).toBe('A look at software trends.');
     expect(items[0]!.publishedAt).toBe('2026-12-10T08:00:00.000Z');
   });
 
@@ -124,17 +129,20 @@ describe('RSS and Google News parsing', () => {
     expect(parseFeed('<html><body>Not a feed</body></html>')).toEqual([]);
     expect(parseFeed('')).toEqual([]);
     expect(stripHtml('<p>Hello <b>world</b> &amp; universe</p>')).toBe('Hello world & universe');
-    expect(cleanGoogleNewsTitle('Headline - detikFood', 'detikFood')).toBe('Headline');
-    expect(cleanGoogleNewsTitle('Headline - Other Media', 'detikFood')).toBe('Headline - Other Media');
+    expect(cleanGoogleNewsTitle('Headline - Local Paper', 'Local Paper')).toBe('Headline');
+    expect(cleanGoogleNewsTitle('Headline - Other Media', 'Local Paper')).toBe('Headline - Other Media');
   });
 
-  test('builds an encoded Google News RSS URL', () => {
-    const url = googleNewsRssUrl('ayam geprek & bandung');
+  test('builds a region-aware Google News RSS URL', () => {
+    const url = googleNewsRssUrl('bike repair & Portland', 'us');
     expect(url).toContain('https://news.google.com/rss/search?');
-    expect(url).toContain('hl=id');
-    expect(url).toContain('gl=ID');
-    expect(url).toContain('ceid=ID%3Aid');
-    expect(url).toContain('ayam+geprek+%26+bandung');
+    expect(url).toContain('hl=en-US');
+    expect(url).toContain('gl=US');
+    expect(url).toContain('ceid=US%3Aen');
+    expect(url).toContain('bike+repair+%26+Portland');
+    expect(googleNewsRssUrl('coffee', 'id')).toContain('gl=ID');
+    expect(normalizeRegionCode('bad')).toBe('US');
+    expect(normalizeRegionCode('gb')).toBe('GB');
   });
 });
 
@@ -142,38 +150,91 @@ describe('Google Trends RSS parsing', () => {
   test('parses keywords, traffic, and nested news items', () => {
     const items = parseTrendsRss(TRENDS_FIXTURE);
     expect(items).toHaveLength(2);
-    expect(items[0]!.keyword).toBe('ayam geprek');
+    expect(items[0]!.keyword).toBe('bike repair');
     expect(items[0]!.approxTraffic).toBe('5000+');
-    expect(items[0]!.newsTitle).toBe('Ayam Geprek Keeps Growing');
-    expect(items[0]!.newsUrl).toBe('https://news.example/ayam');
+    expect(items[0]!.newsTitle).toBe('Bike Repair Demand Keeps Growing');
+    expect(items[0]!.newsUrl).toBe('https://news.example/bike');
     expect(items[0]!.publishedAt).toBe('2026-12-15T01:00:00.000Z');
     expect(items[1]!.keyword).toBe('football league');
     expect(parseTrendsRss('<html>error</html>')).toEqual([]);
   });
 });
 
-describe('Overpass helpers', () => {
-  test('builds a bounded read-only query', () => {
-    const query = buildOverpassQuery();
+describe('OpenStreetMap geocoding and Overpass helpers', () => {
+  test('builds a bounded generic query around coordinates', () => {
+    const query = buildOverpassQuery(30.2672, -97.7431, 1_000);
     expect(query).toContain('[out:json]');
-    expect(query).toContain('restaurant|cafe|fast_food');
-    expect(query).toContain('out center');
-    expect(query).toContain('-6.9698,107.5453,-6.8368,107.7395');
+    expect(query).toContain('around:1000,30.2672,-97.7431');
+    expect(query).toContain('nwr["shop"]');
+    expect(query).toContain('nwr["public_transport"]');
+    expect(query).toContain('.activity out count');
+    expect(query).toContain('.transit out count');
   });
 
-  test('parses nodes and way/relation centres, rejects HTML error pages', () => {
+  test('parses activity and transit counts and rejects unusable payloads', () => {
     const json = JSON.stringify({
       elements: [
-        { type: 'node', lat: -6.9, lon: 107.6, tags: { amenity: 'cafe' } },
-        { type: 'way', center: { lat: -6.91, lon: 107.61 }, tags: { amenity: 'restaurant' } },
-        { type: 'node' },
+        { type: 'count', tags: { total: '42' } },
+        { type: 'count', tags: { total: '7' } },
       ],
     });
-    const points = parseOverpassResponse(json)!;
-    expect(points).toHaveLength(2);
-    expect(points[0]).toEqual({ lat: -6.9, lon: 107.6, kind: 'cafe' });
-    expect(parseOverpassResponse('<html>502 Bad Gateway</html>')).toBeNull();
-    expect(parseOverpassResponse('{}')).toBeNull();
+    expect(parseOverpassCounts(json)).toEqual({ activityCount: 42, transitCount: 7 });
+    expect(parseOverpassCounts('{"elements":[{"type":"count","tags":{"total":"1"}}]}')).toBeNull();
+    expect(parseOverpassCounts('<html>502 Bad Gateway</html>')).toBeNull();
+    expect(parseOverpassCounts('{}')).toBeNull();
+  });
+
+  test('geocodes areas and builds a live observation from counts', async () => {
+    const db = openDatabase(':memory:');
+    const state = new DrizzleMetaRepository(db);
+    const fetcher: TextFetcher = async (url, options = {}) => {
+      if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+        return {
+          ok: true,
+          fromCache: false,
+          text: JSON.stringify([{ lat: '30.2672', lon: '-97.7431', display_name: 'Downtown Austin, Texas' }]),
+        };
+      }
+      if (options.method === 'POST') {
+        return {
+          ok: true,
+          fromCache: false,
+          text: JSON.stringify({
+            elements: [
+              { type: 'count', tags: { total: '64' } },
+              { type: 'count', tags: { total: '12' } },
+            ],
+          }),
+        };
+      }
+      return { ok: false, fromCache: false, error: 'unexpected' };
+    };
+    const geocode = await geocodeArea('Downtown Austin', fetcher);
+    expect(geocode).toMatchObject({ ok: true, latitude: 30.2672, longitude: -97.7431, displayName: 'Downtown Austin, Texas' });
+
+    const counts = await fetchOverpassCounts(30.2672, -97.7431, fetcher, state);
+    expect(counts).toMatchObject({ ok: true, counts: { activityCount: 64, transitCount: 12 } });
+
+    const observation = await observeArea('Downtown Austin', 'Austin, Texas', fetcher, state);
+    expect(observation).toMatchObject({
+      source: 'osm',
+      activityCount: 64,
+      transitCount: 12,
+      displayName: 'Downtown Austin, Texas',
+      latitude: 30.2672,
+      longitude: -97.7431,
+    });
+    closeDatabase(db);
+  });
+
+  test('falls back to a baseline observation when geocoding fails', async () => {
+    const db = openDatabase(':memory:');
+    const state = new DrizzleMetaRepository(db);
+    const fetcher: TextFetcher = async () => ({ ok: false, fromCache: false, error: 'HTTP 429' });
+    const observation = await observeArea('Unknown Place', 'Somewhere', fetcher, state);
+    expect(observation.source).toBe('baseline');
+    expect(observation.note).toContain('Geocoding unavailable');
+    closeDatabase(db);
   });
 });
 
@@ -189,8 +250,7 @@ Crawl-delay: 5
 User-agent: MarketPilot
 Disallow: /admin/
 `;
-    // A specific user-agent group replaces the wildcard group (RFC 9309).
-    expect(isAllowedByRobots(robots, '/news/ayam-geprek', 'MarketPilot')).toBe(true);
+    expect(isAllowedByRobots(robots, '/news/bike-repair', 'MarketPilot')).toBe(true);
     expect(isAllowedByRobots(robots, '/admin/dashboard', 'MarketPilot')).toBe(false);
     expect(isAllowedByRobots(robots, '/private/secret', 'MarketPilot')).toBe(true);
     expect(isAllowedByRobots(robots, '/private/public-article', 'OtherBot')).toBe(true);
@@ -215,7 +275,7 @@ Disallow: /admin/
     ]) {
       expect(() => assertSafeUrl(url)).toThrow();
     }
-    expect(assertSafeUrl('https://food.detik.com/abc').hostname).toBe('food.detik.com');
+    expect(assertSafeUrl('https://localpaper.example/abc').hostname).toBe('localpaper.example');
   });
 
   test('scrapeArticle refuses local URLs before any network call', async () => {
@@ -226,13 +286,13 @@ Disallow: /admin/
   });
 
   test('extracts title, metadata, and readable paragraphs from HTML', () => {
-    const article = extractArticleFromHtml(HTML_FIXTURE, 'https://ayobandung.com/review');
-    expect(article.title).toBe('Review: Bu Nenah Smashed Chicken');
-    expect(article.siteName).toBe('Ayo Bandung');
-    expect(article.description).toBe('A short review of smashed chicken in Cibiru.');
+    const article = extractArticleFromHtml(HTML_FIXTURE, 'https://localpaper.example/review');
+    expect(article.title).toBe('Review: Neighborhood Bike Repair');
+    expect(article.siteName).toBe('Local Paper');
+    expect(article.description).toBe('A short review of a bike repair shop in Portland.');
     expect(article.publishedAt).toBe('2026-12-13T09:00:00.000Z');
-    expect(article.content).toContain('spicy sambal');
-    expect(article.content).toContain('twenty thousand rupiah');
+    expect(article.content).toContain('same-day bike repair');
+    expect(article.content).toContain('thirty dollars');
     expect(article.content).not.toContain('Navigation ignored');
     expect(article.content).not.toContain('alert');
     expect(article.content).not.toContain('Footer info');
@@ -240,79 +300,68 @@ Disallow: /admin/
 });
 
 describe('source registry', () => {
-  test('has unique ids and maps Google News outlet names', () => {
+  test('contains only generic global free sources', () => {
     const ids = SOURCE_REGISTRY.map((source) => source.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(SOURCE_REGISTRY).toHaveLength(29);
-    expect(ids).toContain('detik-food');
-    expect(ids).toContain('bps-bandung');
-    expect(ids).toContain('osm-overpass');
-    expect(SOURCE_REGISTRY.find((source) => source.id === 'bps-bandung')?.credibility).toBe('official');
-    expect(SOURCE_REGISTRY.some((source) => source.engine === 'direct-rss' && source.feedUrl?.startsWith('https://'))).toBe(true);
-    expect(mapSourceNameToId('detikFood')).toBe('detik-food');
-    expect(mapSourceNameToId('Kompas.com')).toBe('kompas-food');
-    expect(mapSourceNameToId('Ayo Bandung')).toBe('ayobandung');
-    expect(mapSourceNameToId('AyoBandung.com')).toBe('ayobandung');
-    expect(mapSourceNameToId('Tribun Jabar')).toBe('tribun-jabar');
-    expect(mapSourceNameToId('CNBC Indonesia')).toBe('cnbc-indonesia');
-    expect(mapSourceNameToId('Unknown Outlet')).toBe('google-news');
+    expect(SOURCE_REGISTRY).toHaveLength(6);
+    expect(ids).toEqual(['google-news', 'google-trends', 'osm-overpass', 'reddit', 'world-bank', 'manual']);
+    expect(SOURCE_REGISTRY.every((source) => source.region === 'global')).toBe(true);
+    expect(SOURCE_REGISTRY.find((source) => source.id === 'world-bank')?.credibility).toBe('official');
+    expect(SOURCE_REGISTRY.find((source) => source.id === 'osm-overpass')?.engine).toBe('overpass');
+    expect(SOURCE_REGISTRY.some((source) => source.engine === 'google-news-rss')).toBe(true);
   });
 });
 
 describe('query profile and relevance', () => {
-  test('tokenizer removes stopwords and city/business noise', () => {
-    expect(tokenize('Sell ayam geprek sambal matah in Bandung for a small business')).toEqual([
-      'ayam',
-      'geprek',
-      'sambal',
-      'matah',
+  test('tokenizer removes stopwords and generic business noise', () => {
+    expect(tokenize('Open a neighborhood bike repair shop with same-day service')).toEqual([
+      'neighborhood',
+      'bike',
+      'repair',
+      'same',
+      'day',
     ]);
     expect(tokenize('   ')).toEqual([]);
   });
 
-  test('builds specific deduplicated news queries', () => {
-    const profile = buildQueryProfile(BRIEF, getCategory('fried-chicken'));
-    expect(profile.ideaTokens).toEqual(['ayam', 'geprek', 'sambal', 'matah']);
-    expect(profile.queries[0]).toBe('ayam geprek Bandung');
+  test('builds specific deduplicated queries for any location and region', () => {
+    const profile = buildQueryProfile(BRIEF, getTemplate('local-services'));
+    expect(profile.locationShort).toBe('Portland, Oregon');
+    expect(profile.regionCode).toBe('US');
+    expect(profile.queries[0]).toBe('neighborhood bike Portland, Oregon');
     expect(new Set(profile.queries).size).toBe(profile.queries.length);
     expect(profile.queries.length).toBeGreaterThanOrEqual(3);
-    expect(profile.queries.some((query) => query.includes('SMEs'))).toBe(true);
+    expect(profile.queries.some((query) => query.includes('local services'))).toBe(true);
+    expect(profile.queries.some((query) => query.includes('US'))).toBe(true);
   });
 
   test('relevance accepts on-topic news and rejects crime noise and weak matches', () => {
-    const profile = buildQueryProfile(BRIEF, getCategory('fried-chicken'));
+    const profile = buildQueryProfile(BRIEF, getTemplate('local-services'));
     const good = evaluateNewsRelevance(
-      '5 Ayam Geprek Sambal Matah Spots in Bandung',
-      'Fresh sambal and crispy chicken.',
+      'Neighborhood bike repair demand grows in Portland',
+      'Same-day repair service expands for commuters.',
       profile,
     );
     expect(good.accepted).toBe(true);
-    expect(good.relevance).toBeGreaterThan(0.5);
+    expect(good.relevance).toBeGreaterThan(0.3);
 
-    const crime = evaluateNewsRelevance(
-      'Penjual Sempol Tewas Dibunuh Teman Dekat di Bandung, Pelaku Ditangkap Saat Jualan Ayam Geprek',
-      'ayam geprek bandung',
-      profile,
-    );
+    const crime = evaluateNewsRelevance('Bike repair shop owner killed in accident, police say', 'bike repair Portland', profile);
     expect(crime.accepted).toBe(false);
 
-    const weak = evaluateNewsRelevance(
-      'Makanan Sehat Tinggi Garam hingga Makanan Favorit Presiden',
-      'ayam geprek disebut',
-      profile,
-    );
+    const weak = evaluateNewsRelevance('City council meets next week', 'bike repair mentioned briefly', profile);
     expect(weak.accepted).toBe(false);
 
-    const unrelated = evaluateNewsRelevance('Fuel Prices Rise Again Next Month', 'nothing related', profile);
+    const unrelated = evaluateNewsRelevance('Fuel prices rise again next month', 'nothing related', profile);
     expect(unrelated.accepted).toBe(false);
-    expect(relevanceScore('ayam geprek sambal matah', profile)).toBe(1);
+    expect(relevanceScore('bike repair same day service', profile)).toBeGreaterThan(0.5);
   });
 
-  test('general categories still match idea-specific words', () => {
-    const brief: IdeaBrief = { ...BRIEF, idea: 'Sell chocolate cheese martabak', categoryId: 'general' };
-    const profile = buildQueryProfile(brief, getCategory('general'));
-    expect(profile.ideaTokens).toEqual(['chocolate', 'cheese', 'martabak']);
-    expect(evaluateNewsRelevance('Chocolate Cheese Martabak Is Back in Bandung', '', profile).accepted).toBe(true);
+  test('general templates still match idea-specific words', () => {
+    const brief: IdeaBrief = { ...BRIEF, idea: 'Sell custom ceramic desk lamps', categoryId: 'general' };
+    const profile = buildQueryProfile(brief, getTemplate('general'));
+    expect(profile.ideaTokens).toContain('ceramic');
+    expect(profile.ideaTokens).toContain('lamps');
+    expect(evaluateNewsRelevance('Custom Ceramic Desk Lamps Are Back', '', profile).accepted).toBe(true);
   });
 });
 
@@ -320,51 +369,53 @@ describe('runResearch with an injected fetcher', () => {
   function fakeFetcher(calls: string[]): TextFetcher {
     return async (url, options = {}): Promise<FetchTextResult> => {
       calls.push(url);
-      if (url === 'https://food.detik.com/rss') {
-        return {
-          ok: true,
-          fromCache: false,
-          text: `<rss version="2.0"><channel>
-            <item><title>Ayam Geprek Sambal Matah Favorit di Bandung</title><link>https://food.detik.com/1</link><description>Pedas dan gurih.</description><pubDate>Mon, 14 Dec 2026 10:00:00 GMT</pubDate></item>
-            <item><title>Penjual Sempol Tewas Dibunuh Saat Jualan Ayam Geprek</title><link>https://food.detik.com/2</link><description>kriminal</description></item>
-            <item><title>Makanan Sehat Tinggi Garam</title><link>https://food.detik.com/3</link><description>ayam geprek</description></item>
-          </channel></rss>`,
-        };
-      }
       if (url.startsWith('https://news.google.com/rss/search')) {
         return {
           ok: true,
           fromCache: false,
           text: `<rss version="2.0"><channel>
-            <item><title>Ayam Geprek Sambal Matah Kian Digemari di Bandung - Kompas.com</title><link>https://news.google.com/a</link><description>Kuliner pedas.</description><pubDate>Mon, 14 Dec 2026 08:00:00 GMT</pubDate><source url="https://kompas.com">Kompas.com</source></item>
-            <item><title>Sambal Jadi Andalan Ayam Penyet Bu Nenah di Cibiru - Ayo Bandung</title><link>https://news.google.com/b</link><description>Ayam geprek sambal matah.</description><source url="https://ayobandung.com">Ayo Bandung</source></item>
-            <item><title>Resep Kopi Susu Gula Aren - Media Lain</title><link>https://news.google.com/c</link><description>Minuman.</description><source>Media Lain</source></item>
+            <item><title>Neighborhood bike repair demand grows in Portland - Local Paper</title><link>https://news.google.com/a</link><description>Same-day bike repair service expands.</description><pubDate>Mon, 14 Dec 2026 08:00:00 GMT</pubDate><source url="https://localpaper.example">Local Paper</source></item>
+            <item><title>Bike repair shop owner killed in accident - Local Paper</title><link>https://news.google.com/b</link><description>Police report.</description><source>Local Paper</source></item>
+            <item><title>Same-day bike repair service expands across Portland - City News</title><link>https://news.google.com/c</link><description>Commuters welcome faster repairs.</description><source>City News</source></item>
+            <item><title>Unrelated cooking recipe - Media Lain</title><link>https://news.google.com/d</link><description>Food.</description><source>Other Media</source></item>
           </channel></rss>`,
         };
       }
-      if (url.startsWith('https://trends.google.com/trending/rss')) return { ok: true, fromCache: false, text: TRENDS_FIXTURE };
+      if (url.startsWith('https://trends.google.com/trending/rss')) {
+        return { ok: true, fromCache: false, text: TRENDS_FIXTURE };
+      }
+      if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+        const query = new URL(url).searchParams.get('q') ?? '';
+        if (query.includes('Downtown')) {
+          return {
+            ok: true,
+            fromCache: false,
+            text: JSON.stringify([{ lat: '45.5231', lon: '-122.6765', display_name: 'Downtown Portland, Oregon' }]),
+          };
+        }
+        return {
+          ok: true,
+          fromCache: false,
+          text: JSON.stringify([{ lat: '45.5590', lon: '-122.6445', display_name: 'Alberta Arts District, Portland' }]),
+        };
+      }
       if (url.includes('overpass') && options.method === 'POST') {
-        const elements = [] as unknown[];
-        for (let index = 0; index < 25; index++)
-          elements.push({
-            type: 'node',
-            lat: -6.88485 + (index % 5) * 0.0004,
-            lon: 107.61525 + (index % 4) * 0.0004,
-            tags: { amenity: 'cafe' },
-          });
-        for (let index = 0; index < 15; index++)
-          elements.push({
-            type: 'node',
-            lat: -6.95065 + (index % 4) * 0.0004,
-            lon: 107.65357 + (index % 3) * 0.0004,
-            tags: { amenity: 'restaurant' },
-          });
-        return { ok: true, fromCache: false, text: JSON.stringify({ elements }) };
+        const query = new URLSearchParams(options.body ?? '').get('data') ?? '';
+        const activity = query.includes('45.5231') ? '42' : '18';
+        const transit = query.includes('45.5231') ? '12' : '20';
+        return {
+          ok: true,
+          fromCache: false,
+          text: JSON.stringify({
+            elements: [
+              { type: 'count', tags: { total: activity } },
+              { type: 'count', tags: { total: transit } },
+            ],
+          }),
+        };
       }
       if (url.includes('reddit.com')) return { ok: false, fromCache: false, error: 'HTTP 403' };
-      if (url.endsWith('/rss') || url.endsWith('/feed'))
-        return { ok: true, fromCache: false, text: '<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>' };
-      return { ok: true, fromCache: false, text: '<rss version="2.0"><channel></channel></rss>' };
+      return { ok: false, fromCache: false, error: `unexpected fetch ${url}` };
     };
   }
 
@@ -373,39 +424,50 @@ describe('runResearch with an injected fetcher', () => {
     const calls: string[] = [];
     const bundle = await runResearch(
       BRIEF,
-      getCategory('fried-chicken'),
+      getTemplate('local-services'),
       { fetcher: fakeFetcher(calls), overpassState: new DrizzleMetaRepository(db) },
       { offline: false },
     );
 
+    expect(bundle.regionCode).toBe('US');
     expect(bundle.signals.length).toBeGreaterThanOrEqual(3);
-    expect(
-      bundle.signals.every((signal) => !/Tewas Dibunuh|Makanan Sehat Tinggi Garam|Kopi Susu Gula Aren/.test(signal.title)),
-    ).toBe(true);
-    expect(bundle.signals.some((signal) => signal.sourceId === 'detik-food')).toBe(true);
-    expect(bundle.signals.some((signal) => signal.sourceId === 'kompas-food')).toBe(true);
-    expect(bundle.signals.some((signal) => signal.sourceId === 'ayobandung')).toBe(true);
-    expect(bundle.signals.some((signal) => signal.type === 'trend' && signal.title.includes('ayam geprek'))).toBe(true);
+    expect(bundle.signals.every((signal) => !/killed|Unrelated cooking recipe/i.test(signal.title))).toBe(true);
+    expect(bundle.signals.some((signal) => signal.sourceId === 'google-news')).toBe(true);
+    expect(bundle.signals.some((signal) => signal.type === 'trend' && signal.title.includes('bike repair'))).toBe(true);
+    expect(bundle.signals.filter((signal) => signal.sourceId === 'google-news')).toHaveLength(2);
 
-    const detikStat = bundle.sourceStats.find((stat) => stat.id === 'detik-food')!;
-    expect(detikStat.status).toBe('ok');
-    expect(detikStat.count).toBeGreaterThanOrEqual(1);
+    const googleStat = bundle.sourceStats.find((stat) => stat.id === 'google-news')!;
+    expect(googleStat.status).toBe('ok');
+    expect(googleStat.count).toBe(2);
     expect(bundle.sourceStats.find((stat) => stat.id === 'reddit')?.status).toBe('error');
     expect(bundle.sourceStats.find((stat) => stat.id === 'reddit')?.note).toContain('403');
-    expect(bundle.sourceStats.find((stat) => stat.id === 'bps-bandung')?.status).toBe('ok');
+    expect(bundle.sourceStats.find((stat) => stat.id === 'world-bank')?.status).toBe('ok');
+    expect(bundle.sourceStats.find((stat) => stat.id === 'manual')?.status).toBe('skipped');
 
-    expect(bundle.poiStatus).toBe('live');
-    expect(bundle.osmCounts?.coblong).toBe(25);
-    expect(bundle.osmCounts?.buahbatu).toBe(15);
+    const osmStat = bundle.sourceStats.find((stat) => stat.id === 'osm-overpass')!;
+    expect(osmStat.status).toBe('ok');
+    expect(osmStat.count).toBe(2);
+    expect(bundle.locationObservations?.['Downtown Portland']).toMatchObject({
+      source: 'osm',
+      activityCount: 42,
+      transitCount: 12,
+      displayName: 'Downtown Portland, Oregon',
+    });
+    expect(bundle.locationObservations?.['Alberta Arts District']).toMatchObject({
+      source: 'osm',
+      activityCount: 18,
+      transitCount: 20,
+    });
     expect(bundle.trendsStatus).toBe('ok');
-    expect(bundle.trendKeywords.find((trend) => trend.keyword === 'ayam geprek')?.matched).toBe(true);
+    expect(bundle.trendKeywords.find((trend) => trend.keyword === 'bike repair')?.matched).toBe(true);
     expect(bundle.trendKeywords.find((trend) => trend.keyword === 'football league')?.matched).toBe(false);
     expect(bundle.momentum.signalCount).toBe(bundle.signals.length);
     expect(bundle.momentum.matchedTrendCount).toBe(1);
     expect(bundle.momentum.score).toBeGreaterThan(25);
-    expect(bundle.queryTerms[0]).toBe('ayam geprek Bandung');
-    expect(bundle.notes.join(' ')).toContain('OpenStreetMap');
+    expect(bundle.queryTerms[0]).toBe('neighborhood bike Portland, Oregon');
+    expect(bundle.notes.join(' ')).toContain('OpenStreetMap observations are available for 2 of 2');
     expect(calls.some((url) => url.includes('news.google.com'))).toBe(true);
+    expect(calls.some((url) => url.includes('nominatim.openstreetmap.org'))).toBe(true);
     closeDatabase(db);
   });
 
@@ -413,8 +475,8 @@ describe('runResearch with an injected fetcher', () => {
     const db = openDatabase(':memory:');
     const calls: string[] = [];
     const bundle = await runResearch(
-      { ...BRIEF, manualSignals: [{ text: 'Google Maps review: great sambal, 15 minute queue at lunch.' }] },
-      getCategory('fried-chicken'),
+      { ...BRIEF, manualSignals: [{ text: 'Customer note: same-day bike repair is hard to find in Portland.' }] },
+      getTemplate('local-services'),
       { fetcher: fakeFetcher(calls), overpassState: new DrizzleMetaRepository(db) },
       { offline: true },
     );
@@ -422,9 +484,10 @@ describe('runResearch with an injected fetcher', () => {
     expect(bundle.signals).toHaveLength(1);
     expect(bundle.signals[0]!.sourceId).toBe('manual');
     expect(bundle.signals[0]!.id).toBe('s1');
-    expect(bundle.poiStatus).toBe('fallback');
-    expect(bundle.osmCounts).toBeUndefined();
-    expect(bundle.sourceStats.find((stat) => stat.id === 'detik-food')?.status).toBe('skipped');
+    expect(bundle.locationObservations).toBeUndefined();
+    expect(bundle.sourceStats.find((stat) => stat.id === 'google-news')?.status).toBe('skipped');
+    expect(bundle.sourceStats.find((stat) => stat.id === 'osm-overpass')?.status).toBe('skipped');
+    expect(bundle.sourceStats.find((stat) => stat.id === 'world-bank')?.status).toBe('ok');
     expect(bundle.sourceStats.find((stat) => stat.id === 'manual')?.status).toBe('ok');
     expect(bundle.notes.join(' ')).toContain('Offline mode');
     closeDatabase(db);

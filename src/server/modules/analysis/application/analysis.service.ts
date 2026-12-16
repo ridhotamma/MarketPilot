@@ -1,7 +1,7 @@
 import type { AnalysisReport, IdeaBrief, ProgressEvent } from '~/shared/types';
-import { getCategory } from '~/shared/data/categories';
+import { getTemplate } from '~/shared/data/templates';
 import { calculateLocationScores } from '~/shared/location';
-import { formatCurrency } from '~/shared/format';
+import { formatAmount } from '~/shared/format';
 import { normalizeBrief } from '~/server/modules/analysis/domain/brief';
 import { localHeuristicAnalysis, type LocalContext } from '~/server/modules/analysis/domain/local';
 import { assembleReport } from '~/server/modules/analysis/domain/report-assembly';
@@ -10,7 +10,7 @@ import type { AnalysisDependencies, AnalyzeInput } from '~/server/modules/analys
 
 /**
  * Analysis application service. Orchestrates the analysis lifecycle:
- * research → location scoring → optional AI → deterministic COGS/report assembly.
+ * research → location scoring → optional AI → deterministic unit economics/report assembly.
  * AI failures are captured on the report (local-fallback) and never abort the run.
  */
 export class AnalysisService {
@@ -19,7 +19,7 @@ export class AnalysisService {
   async execute(input: AnalyzeInput): Promise<AnalysisReport> {
     const startedAt = Date.now();
     const brief: IdeaBrief = normalizeBrief(input.brief);
-    const category = getCategory(brief.categoryId);
+    const template = getTemplate(brief.categoryId);
     const offline = input.offline ?? this.deps.offline ?? false;
     const refresh = Boolean(input.refresh);
     const env = this.deps.env ?? process.env;
@@ -34,9 +34,9 @@ export class AnalysisService {
     };
 
     // 1. Research signals
-    await emit({ stage: 'signals', status: 'active', detail: 'Collecting news, trend, and source signals…' });
+    await emit({ stage: 'signals', status: 'active', detail: 'Collecting news, trend, and location signals…' });
     const researchStarted = Date.now();
-    const research = await this.deps.research.run(brief, category, { refresh, offline });
+    const research = await this.deps.research.run(brief, template, { refresh, offline });
     const researchMs = Date.now() - researchStarted;
     await emit({
       stage: 'signals',
@@ -44,12 +44,17 @@ export class AnalysisService {
       detail:
         research.signals.length > 0
           ? `${research.signals.length} signals from ${research.momentum.sourceCount} sources`
-          : 'No matching news signals — using district data and category benchmarks',
+          : 'No matching news signals — using location observations and template benchmarks',
     });
 
     // 2. Location scoring
-    await emit({ stage: 'location', status: 'active', detail: 'Scoring 30 Bandung City districts…' });
-    const location = calculateLocationScores(brief, { osmCounts: research.osmCounts });
+    const candidateCount = Math.max(1, brief.areas?.length ?? 0);
+    await emit({
+      stage: 'location',
+      status: 'active',
+      detail: `Scoring ${candidateCount} candidate area${candidateCount === 1 ? '' : 's'}…`,
+    });
+    const location = calculateLocationScores(brief, { observations: research.locationObservations });
     await emit({
       stage: 'location',
       status: 'done',
@@ -57,12 +62,12 @@ export class AnalysisService {
     });
 
     // 3. AI analysis (optional) + local fallback engine
-    const ctx: LocalContext = { brief, category, research, location };
+    const ctx: LocalContext = { brief, template, research, location };
     const local = localHeuristicAnalysis(ctx);
-    await emit({ stage: 'ai', status: 'active', detail: 'Writing trend, buyer, pricing, and action analysis…' });
+    await emit({ stage: 'ai', status: 'active', detail: 'Writing trend, buyer, offer, and action analysis…' });
     const { aiAnalysis, aiMeta, aiMs } = await runAiStep({
       brief,
-      category,
+      template,
       research,
       location,
       settings: input.settings,
@@ -80,15 +85,15 @@ export class AnalysisService {
             : 'Fell back to the local engine — AI unavailable',
     });
 
-    // 4. Deterministic COGS, pricing, merge
+    // 4. Deterministic unit economics, pricing, merge
     await emit({
       stage: 'calc',
       status: 'active',
-      detail: 'Calculating COGS, price, margin, break-even, and profit scenarios…',
+      detail: 'Calculating unit costs, pricing, margin, break-even, and profit scenarios…',
     });
     const report = assembleReport({
       brief,
-      category,
+      template,
       research,
       location,
       aiAnalysis,
@@ -99,7 +104,7 @@ export class AnalysisService {
     await emit({
       stage: 'calc',
       status: 'done',
-      detail: `Direct COGS ${formatCurrency(report.cogs.result.directCostPerPortion)}/portion · price ${formatCurrency(report.pricing.recommendedPrice)}`,
+      detail: `Direct cost ${formatAmount(report.economics.result.directCostPerUnit)}/unit · price ${formatAmount(report.pricing.recommendedPrice)}`,
     });
 
     await emit({ stage: 'finalize', status: 'active' });

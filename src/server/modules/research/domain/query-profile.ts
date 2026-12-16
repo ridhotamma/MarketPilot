@@ -1,5 +1,5 @@
 import type { IdeaBrief } from '~/shared/types';
-import type { CategoryTemplate } from '~/shared/data/categories';
+import type { BusinessTemplate } from '~/shared/data/templates';
 
 const STOPWORDS = new Set([
   'the',
@@ -69,16 +69,6 @@ const STOPWORDS = new Set([
   'kota',
   'kabupaten',
   'kecamatan',
-  'bandung',
-  'cimahi',
-  'bogor',
-  'depok',
-  'bekasi',
-  'jakarta',
-  'jabar',
-  'jawa',
-  'barat',
-  'indonesia',
   'dekat',
   'sekitar',
   'kawasan',
@@ -110,9 +100,17 @@ const STOPWORDS = new Set([
   'best',
   'new',
   'good',
+  'start',
+  'starting',
+  'launch',
+  'open',
+  'opening',
+  'service',
+  'services',
+  'shop',
+  'store',
 ]);
 
-const CITY_ALIASES = ['bandung', 'west java', 'jabar'];
 export function tokenize(text: string): string[] {
   return text
     .toLowerCase()
@@ -126,23 +124,23 @@ export function tokenize(text: string): string[] {
 export interface QueryProfile {
   ideaTokens: string[];
   ideaCore: string;
-  cityShort: string;
+  locationShort: string;
   weights: Map<string, number>;
-  categoryLabel: string;
+  templateLabel: string;
+  regionCode: string;
   queries: string[];
-  cityTerms: string[];
 }
 
-export function buildQueryProfile(brief: IdeaBrief, category: CategoryTemplate): QueryProfile {
+export function buildQueryProfile(brief: IdeaBrief, template: BusinessTemplate): QueryProfile {
   const weights = new Map<string, number>();
   const setWeight = (token: string, weight: number) => weights.set(token, Math.max(weights.get(token) ?? 0, weight));
 
-  for (const keyword of category.keywords) {
+  for (const keyword of [...template.keywords, ...template.searchTerms]) {
     const phrase = keyword.toLowerCase().trim();
     if (phrase.includes(' ')) setWeight(phrase, 2.4);
     for (const token of tokenize(phrase)) setWeight(token, 1.8);
   }
-  for (const synonym of category.synonyms) {
+  for (const synonym of template.synonyms) {
     const phrase = synonym.toLowerCase().trim();
     if (phrase.includes(' ')) setWeight(phrase, 1.1);
     for (const token of tokenize(phrase)) setWeight(token, 0.9);
@@ -151,16 +149,16 @@ export function buildQueryProfile(brief: IdeaBrief, category: CategoryTemplate):
   const ideaTokens = [...new Set(tokenize(brief.idea))];
   for (const token of ideaTokens) setWeight(token, 3);
 
-  const cityShort = brief.city.replace(/\b(city|kota|kabupaten|kab\.?)\b/gi, '').trim() || 'Bandung';
+  const locationShort = brief.location.replace(/\s+/g, ' ').trim() || 'local market';
+  const regionCode = brief.regionCode || 'US';
   const ideaCore = ideaTokens.slice(0, 2).join(' ');
-  const isGeneral = category.id === 'general';
-  const categoryLabel = isGeneral ? 'food business' : category.shortLabel.toLowerCase();
+  const templateLabel = template.id === 'general' ? 'small business' : template.shortLabel.toLowerCase();
 
   const rawQueries = [
-    `${ideaCore || categoryLabel} ${cityShort}`,
-    `${categoryLabel} ${cityShort} food scene`,
-    `${categoryLabel} business SMEs trends`,
-    `${categoryLabel} trends Indonesia`,
+    `${ideaCore || templateLabel} ${locationShort}`,
+    `${templateLabel} ${locationShort} demand`,
+    `${templateLabel} business trends`,
+    `${ideaCore || templateLabel} trends ${regionCode}`,
   ];
   const queries: string[] = [];
   const seen = new Set<string>();
@@ -173,5 +171,5 @@ export function buildQueryProfile(brief: IdeaBrief, category: CategoryTemplate):
     }
   }
 
-  return { ideaTokens, ideaCore, cityShort, weights, categoryLabel, queries, cityTerms: CITY_ALIASES };
+  return { ideaTokens, ideaCore, locationShort, weights, templateLabel, regionCode, queries };
 }

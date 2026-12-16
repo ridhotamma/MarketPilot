@@ -1,16 +1,18 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createContainer } from '~/server/container';
 import { closeDatabase, openDatabase, type Db } from '~/server/kernel/database';
-import { InputError, matchDistrictName, normalizeBrief, type AnalyzeInput } from '~/server/modules/analysis';
-import { marginScoreFromGrossMargin } from '~/shared/cogs';
+import { InputError, matchAreaName, normalizeBrief, type AnalyzeInput } from '~/server/modules/analysis';
+import { marginScoreFromGrossMargin } from '~/shared/economics';
 import type { LlmSettings } from '~/shared/types';
 
 const BRIEF = {
-  idea: 'Sell smashed fried chicken with sambal matah and jumbo portions',
-  categoryId: 'fried-chicken',
-  city: 'Bandung City',
-  budget: 15_000_000,
-  channels: ['dine-in', 'takeaway', 'delivery'],
+  idea: 'Open a neighborhood bike repair shop with same-day service',
+  categoryId: 'local-services',
+  location: 'Portland, Oregon',
+  regionCode: 'US',
+  budget: 10_000,
+  channels: ['in-person', 'online', 'delivery'],
+  areas: ['Downtown Portland', 'Alberta Arts District'],
 };
 
 function analyzeLocal(db: Db, input: AnalyzeInput) {
@@ -32,49 +34,68 @@ function assertFiniteDeep(value: unknown): void {
 }
 
 describe('normalizeBrief', () => {
-  test('sanitizes fields and auto-detects the category', () => {
+  test('sanitizes fields, accepts any location, and auto-detects the template', () => {
     const brief = normalizeBrief({
-      idea: '  Sell   creamy seblak with mozzarella  ',
+      idea: '  Build a subscription software dashboard for small clinics  ',
       categoryId: 'auto',
-      city: 'Bandung',
-      budget: '8000000',
-      targetPrice: 'IDR 18,000',
-      channels: ['takeaway', 'delivery', 'unknown-channel'],
+      location: '  Austin,   Texas ',
+      regionCode: 'us',
+      budget: '5000',
+      targetPrice: '29',
+      channels: ['online', 'delivery', 'unknown-channel'],
+      areas: [' Downtown ', 'downtown', 'North Side', ''],
       notes: '  Important note  ',
-      manualSignals: [{ text: 'Review: tasty', url: 'javascript:alert(1)' }, { url: 'https://example.com/review' }],
+      manualSignals: [{ text: 'Review: great tool', url: 'javascript:alert(1)' }, { url: 'https://example.com/review' }],
     });
-    expect(brief.idea).toBe('Sell creamy seblak with mozzarella');
-    expect(brief.categoryId).toBe('spicy-snacks');
-    expect(brief.city).toBe('Bandung City');
-    expect(brief.budget).toBe(8_000_000);
-    expect(brief.targetPrice).toBe(18_000);
-    expect(brief.channels).toEqual(['takeaway', 'delivery']);
+    expect(brief.idea).toBe('Build a subscription software dashboard for small clinics');
+    expect(brief.categoryId).toBe('saas');
+    expect(brief.location).toBe('Austin, Texas');
+    expect(brief.regionCode).toBe('US');
+    expect(brief.budget).toBe(5000);
+    expect(brief.targetPrice).toBe(29);
+    expect(brief.channels).toEqual(['online', 'delivery']);
+    expect(brief.areas).toEqual(['Downtown', 'North Side']);
     expect(brief.notes).toBe('Important note');
     expect(brief.manualSignals).toHaveLength(2);
     expect(brief.manualSignals?.[0]?.url).toBeUndefined();
     expect(brief.manualSignals?.[1]?.url).toBe('https://example.com/review');
   });
 
-  test('applies defaults for empty channels and rejects invalid input', () => {
-    const brief = normalizeBrief({ idea: 'Sell palm sugar milk coffee', budget: -50, channels: [] });
-    expect(brief.channels).toEqual(['takeaway', 'delivery', 'dine-in']);
+  test('applies generic defaults and rejects invalid input', () => {
+    const brief = normalizeBrief({
+      idea: 'Offer bookkeeping and advisory services for studios',
+      location: 'Toronto, Canada',
+      budget: -50,
+      channels: [],
+    });
+    expect(brief.categoryId).toBe('professional-services');
+    expect(brief.regionCode).toBe('US');
+    expect(brief.channels).toEqual(['online', 'in-person', 'delivery']);
     expect(brief.budget).toBe(0);
+    expect(brief.areas).toBeUndefined();
     expect(() => normalizeBrief({ idea: ' ' })).toThrow(InputError);
-    expect(() => normalizeBrief({ idea: 'Sell meatballs', city: 'Surabaya' })).toThrow(/Bandung City/);
+    expect(() => normalizeBrief({ idea: 'Open a bike repair shop' })).toThrow(/location/i);
+    expect(() => normalizeBrief({ idea: 'Open a bike repair shop', location: '  ' })).toThrow(/location/i);
+    expect(() => normalizeBrief({ idea: 'Open a bike repair shop', location: 'Portland', regionCode: 'USA' })).toThrow(
+      /Region code/i,
+    );
     expect(() => normalizeBrief(null)).toThrow(InputError);
-    expect(normalizeBrief({ idea: 'Sell chicken meatball soup' }).categoryId).toBe('meatball-soup');
   });
 });
 
-describe('district name matching', () => {
-  test('matches common AI spellings and rejects unknown places', () => {
-    expect(matchDistrictName('Coblong')?.id).toBe('coblong');
-    expect(matchDistrictName('Kecamatan Coblong, Bandung')?.id).toBe('coblong');
-    expect(matchDistrictName('Ujung Berung')?.id).toBe('ujungberung');
-    expect(matchDistrictName('Astana Anyar')?.id).toBe('astana-anyar');
-    expect(matchDistrictName('Kec. Cicendo')?.id).toBe('cicendo');
-    expect(matchDistrictName('Kecamatan Fiktif')).toBeUndefined();
-    expect(matchDistrictName('Dago')).toBeUndefined();
+describe('area name matching', () => {
+  const rows = [
+    { id: 'downtown-portland', name: 'Downtown Portland' },
+    { id: 'alberta-arts-district', name: 'Alberta Arts District' },
+  ];
+
+  test('matches loose AI spellings and rejects unknown places', () => {
+    expect(matchAreaName('Downtown Portland', rows)?.id).toBe('downtown-portland');
+    expect(matchAreaName('Downtown, Portland', rows)?.id).toBe('downtown-portland');
+    expect(matchAreaName('downtown portland', rows)?.id).toBe('downtown-portland');
+    expect(matchAreaName('Alberta Arts', rows)?.id).toBe('alberta-arts-district');
+    expect(matchAreaName('Kecamatan Fiktif', rows)).toBeUndefined();
+    expect(matchAreaName('Nowhere Place', rows)).toBeUndefined();
   });
 });
 
@@ -90,11 +111,13 @@ describe('analyzeIdea in local mode (offline research)', () => {
 
     expect(report.engine).toBe('local');
     expect(report.ai.status).toBe('local');
-    expect(report.brief.categoryId).toBe('fried-chicken');
+    expect(report.brief.categoryId).toBe('local-services');
+    expect(report.brief.location).toBe('Portland, Oregon');
     expect(report.research.signals).toHaveLength(0);
-    expect(report.research.poiStatus).toBe('fallback');
-    expect(report.sourcesUsed.length).toBeGreaterThanOrEqual(25);
-    expect(report.sourcesUsed.find((source) => source.id === 'bps-bandung')?.status).toBe('ok');
+    expect(report.research.locationObservations).toBeUndefined();
+    expect(report.sourcesUsed).toHaveLength(6);
+    expect(report.sourcesUsed.find((source) => source.id === 'google-news')?.status).toBe('skipped');
+    expect(report.sourcesUsed.find((source) => source.id === 'world-bank')?.status).toBe('ok');
 
     // Scores
     expect(report.scores.overall).toBeGreaterThan(0);
@@ -104,47 +127,55 @@ describe('analyzeIdea in local mode (offline research)', () => {
     const expectedOverall = Math.round(
       0.4 * report.scores.trend +
         0.35 * report.scores.location +
-        0.25 * marginScoreFromGrossMargin(report.cogs.result.grossMarginPct),
+        0.25 * marginScoreFromGrossMargin(report.economics.result.grossMarginPct),
     );
     expect(report.scores.overall).toBe(expectedOverall);
     expect(report.scores.label.length).toBeGreaterThan(3);
 
     // Locations
-    expect(report.location.rows).toHaveLength(30);
-    expect(report.location.top).toHaveLength(3);
-    expect(report.location.top.every((row) => row.tier === 'Top priority')).toBe(true);
+    expect(report.location.rows).toHaveLength(2);
+    expect(report.location.top).toHaveLength(2);
+    expect(report.location.rows.every((row) => row.components.marketActivity === 50)).toBe(true);
+    expect(report.location.rows.every((row) => row.tier === 'Worth exploring')).toBe(true);
+    expect(report.location.osmStatus).toBe('fallback');
     expect(report.location.aiPicks).toBeUndefined();
     expect(report.location.aiStrategyNote?.length).toBeGreaterThan(30);
 
-    // Pricing and COGS consistency
-    const result = report.cogs.result;
+    // Pricing and unit economics consistency
+    const result = report.economics.result;
     expect(report.pricing.recommendedPrice).toBe(result.sellingPrice);
-    expect(report.cogs.input.sellingPrice).toBe(result.sellingPrice);
-    expect(result.sellingPrice).toBeGreaterThanOrEqual(18_000);
-    expect(result.sellingPrice).toBeLessThanOrEqual(24_000);
-    expect(result.directCostPerPortion).toBeGreaterThan(0);
-    expect(result.grossProfitPerPortion).toBeCloseTo(result.sellingPrice - result.directCostPerPortion, 6);
-    expect(result.netProfitPerPortion).toBeCloseTo(result.sellingPrice - result.directCostPerPortion - result.feesPerPortion, 6);
-    expect(result.fixedCostsMonthlyTotal).toBe(4_600_000);
+    expect(report.economics.input.sellingPrice).toBe(result.sellingPrice);
+    expect(result.sellingPrice).toBeGreaterThanOrEqual(50);
+    expect(result.sellingPrice).toBeLessThanOrEqual(85);
+    expect(result.directCostPerUnit).toBeGreaterThan(0);
+    expect(result.grossProfitPerUnit).toBeCloseTo(result.sellingPrice - result.directCostPerUnit, 6);
+    expect(result.netProfitPerUnit).toBeCloseTo(result.sellingPrice - result.directCostPerUnit - result.feesPerUnit, 6);
+    expect(result.fixedCostsMonthlyTotal).toBe(1400);
     const base = result.scenarios.find((scenario) => scenario.key === 'base')!;
-    expect(base.unitsPerDay).toBe(30);
-    expect(base.unitsPerMonth).toBe(780);
-    expect(base.profitMonthly).toBeCloseTo(base.revenueMonthly - base.cogsMonthly - base.feesMonthly - base.fixedMonthly, 6);
-    expect(result.ingredientBreakdown.some((item) => item.costPerPortion <= 0)).toBe(false);
-    expect(report.cogs.draftAssumptions.length).toBeGreaterThan(0);
+    expect(base.unitsPerDay).toBe(7);
+    expect(base.unitsPerMonth).toBe(182);
+    expect(base.profitMonthly).toBeCloseTo(
+      base.revenueMonthly - base.directCostsMonthly - base.feesMonthly - base.fixedMonthly,
+      6,
+    );
+    expect(result.costBreakdown.every((item) => item.costPerUnit > 0)).toBe(true);
+    expect(report.economics.draftAssumptions.length).toBeGreaterThan(0);
 
     // Narrative sections
-    expect(report.executiveSummary).toContain('fried chicken');
+    expect(report.executiveSummary).toContain('bike repair shop');
     expect(report.executiveSummary).toContain(String(report.scores.overall));
     expect(report.trend.drivers.length).toBeGreaterThanOrEqual(2);
     expect(report.trend.risks.length).toBeGreaterThanOrEqual(2);
     expect(report.buyers.personas).toHaveLength(3);
-    expect(report.buyers.sizingNote).toContain('2,528,163');
-    expect(report.buyers.marketContext.cityPopulation).toBe(2_528_163);
-    expect(report.positioning.menuIdeas.length).toBeGreaterThanOrEqual(3);
+    expect(report.buyers.sizingNote).toContain('Portland, Oregon');
+    expect(report.buyers.marketContext.location).toBe('Portland, Oregon');
+    expect(report.buyers.marketContext.topArea).toBe('Downtown Portland');
+    expect(report.buyers.marketContext.topAreaScore).toBe(50);
+    expect(report.positioning.offerIdeas.length).toBeGreaterThanOrEqual(3);
     expect(report.positioning.salesChannels.find((channel) => channel.channel === 'Delivery')?.fit).toBe('high');
-    expect(report.pricing.rationale).toContain('COGS');
-    expect(report.pricing.competitorBandNote).toContain('Market price ranges');
+    expect(report.positioning.salesChannels.find((channel) => channel.channel === 'Partnerships')?.fit).toBe('low');
+    expect(report.pricing.rationale).toContain('Direct cost');
+    expect(report.pricing.competitorBandNote).toContain('Reference price ranges');
     expect(report.validation.experiments).toHaveLength(4);
     expect(report.validation.thirtyDayPlan).toHaveLength(4);
     expect(report.financialNotes.kpis.length).toBeGreaterThanOrEqual(5);
@@ -158,15 +189,15 @@ describe('analyzeIdea in local mode (offline research)', () => {
   });
 
   test('honours a user target price and surfaces warnings for thin margins', async () => {
-    const report = await analyzeLocal(db, { brief: { ...BRIEF, targetPrice: 19_000 } });
-    expect(report.pricing.recommendedPrice).toBe(19_000);
-    expect(report.cogs.result.sellingPrice).toBe(19_000);
-    expect(report.cogs.result.grossMarginPct).toBeLessThan(35);
+    const report = await analyzeLocal(db, { brief: { ...BRIEF, targetPrice: 45 } });
+    expect(report.pricing.recommendedPrice).toBe(45);
+    expect(report.economics.result.sellingPrice).toBe(45);
+    expect(report.economics.result.grossMarginPct).toBeLessThan(45);
 
-    const tooCheap = await analyzeLocal(db, { brief: { ...BRIEF, targetPrice: 5_000 } });
-    expect(tooCheap.pricing.recommendedPrice).toBe(5_000);
-    expect(tooCheap.cogs.result.isValid).toBe(true);
-    expect(tooCheap.warnings.some((warning) => warning.includes('below direct COGS'))).toBe(true);
+    const tooCheap = await analyzeLocal(db, { brief: { ...BRIEF, targetPrice: 10 } });
+    expect(tooCheap.pricing.recommendedPrice).toBe(10);
+    expect(tooCheap.economics.result.isValid).toBe(true);
+    expect(tooCheap.warnings.some((warning) => warning.includes('below direct cost per unit'))).toBe(true);
     expect(tooCheap.scores.overall).toBeLessThan(report.scores.overall);
   });
 
@@ -174,7 +205,7 @@ describe('analyzeIdea in local mode (offline research)', () => {
     const report = await analyzeLocal(db, {
       brief: {
         ...BRIEF,
-        manualSignals: [{ text: 'Google Maps review: the sambal matah is great, expect a 15 minute queue at lunch.' }],
+        manualSignals: [{ text: 'Local customer note: same-day bike repair is hard to find near downtown Portland.' }],
       },
     });
     expect(report.research.signals).toHaveLength(1);
@@ -207,7 +238,7 @@ describe('analyzeIdea in local mode (offline research)', () => {
 
 const MOCK_AI_BASE: Record<string, unknown> = {
   executiveSummary:
-    'AI TEST SUMMARY: a strong opportunity for smashed fried chicken in Bandung with sambal matah as the differentiator.',
+    'AI TEST SUMMARY: a strong opportunity for a neighborhood bike repair shop in Portland with same-day service.',
   trend: {
     score: 77,
     verdict: 'AI: positive momentum from signals and trends.',
@@ -220,13 +251,13 @@ const MOCK_AI_BASE: Record<string, unknown> = {
     personas: [
       {
         name: 'AI Persona',
-        segment: 'Office workers',
-        ageRange: '24–35',
+        segment: 'Commuters',
+        ageRange: '25–40',
         description: 'AI persona description.',
-        needs: ['Filling', 'Spicy'],
-        buyingTriggers: ['Lunch break'],
+        needs: ['Fast service', 'Fair price'],
+        buyingTriggers: ['Bike breakdown'],
         priceSensitivity: 'medium',
-        whereToFind: ['Office hubs'],
+        whereToFind: ['Commuter routes'],
         estimatedSharePct: 60,
       },
     ],
@@ -236,47 +267,47 @@ const MOCK_AI_BASE: Record<string, unknown> = {
   positioning: {
     valueProposition: 'AI value proposition',
     differentiators: ['AI differentiator'],
-    menuIdeas: [{ name: 'AI menu', description: 'AI menu description', price: 25_000, role: 'Signature' }],
+    offerIdeas: [{ name: 'AI offer', description: 'AI offer description', price: 55, role: 'Signature' }],
     brandingIdeas: ['AI brand idea'],
-    salesChannels: [{ channel: 'Delivery', fit: 'high', notes: 'AI channel note' }],
+    salesChannels: [{ channel: 'Online', fit: 'high', notes: 'AI channel note' }],
   },
   pricing: {
     strategy: 'AI pricing strategy',
-    recommendedPrice: 23_000,
-    priceMin: 19_000,
-    priceMax: 26_000,
+    recommendedPrice: 55,
+    priceMin: 48,
+    priceMax: 65,
     rationale: 'AI rationale',
-    psychologicalPrice: 22_900,
+    psychologicalPrice: 54,
     bundleIdeas: ['AI bundle'],
     competitorBandNote: 'AI band note',
   },
-  cogsDraft: {
-    ingredients: [
-      { name: 'AI chicken', qtyPerPortion: 100, unit: 'gram', packPrice: 40_000, packSize: 1, packUnit: 'kg' },
-      { name: 'AI sambal', qtyPerPortion: 30, unit: 'gram', packPrice: 20_000, packSize: 1, packUnit: 'kg' },
+  costModelDraft: {
+    costItems: [
+      { name: 'AI parts', qtyPerUnit: 1, unit: 'unit', packPrice: 14, packSize: 1, packUnit: 'unit' },
+      { name: 'AI consumables', qtyPerUnit: 250, unit: 'ml', packPrice: 8, packSize: 1, packUnit: 'l' },
     ],
-    packagingCostPerPortion: 1200,
-    laborCostPerPortion: 1000,
-    utilityCostPerPortion: 600,
-    overheadCostPerPortion: 400,
+    packagingCostPerUnit: 1.5,
+    laborCostPerUnit: 12,
+    utilityCostPerUnit: 0.5,
+    overheadCostPerUnit: 2,
     wastagePct: 3,
-    platformFeePct: 8,
+    platformFeePct: 5,
     otherVariablePct: 1,
-    targetMarginPct: 38,
-    fixedCostsMonthly: { rent: 1_000_000 },
-    unitsPerDay: { conservative: 12, base: 28, optimistic: 45 },
+    targetMarginPct: 42,
+    fixedCostsMonthly: { rent: 500 },
+    unitsPerDay: { conservative: 3, base: 8, optimistic: 16 },
     notes: 'AI note',
     assumptions: ['AI assumption'],
   },
   location: {
-    topDistricts: [
+    topAreas: [
       {
-        name: 'Kecamatan Coblong, Bandung',
-        reason: 'AI Coblong reason',
-        suggestedMicroLocations: ['Jl. Dago AI'],
+        name: 'Downtown, Portland',
+        reason: 'AI Downtown reason',
+        suggestedMicroLocations: ['SW 5th Ave'],
         watchouts: ['AI rent warning'],
       },
-      { name: 'Kecamatan Fiktif', reason: 'Invalid place' },
+      { name: 'Nowhere Place', reason: 'Invalid place' },
     ],
     strategyNote: 'AI location strategy',
     channelFit: 'AI channel fit',
@@ -292,7 +323,7 @@ const MOCK_AI_BASE: Record<string, unknown> = {
         title: 'AI experiment',
         hypothesis: 'AI hypothesis',
         method: 'AI method',
-        cost: 200_000,
+        cost: 40,
         durationDays: 4,
         successCriteria: 'AI criteria',
       },
@@ -337,17 +368,15 @@ describe('analyzeIdea with a mock AI provider', () => {
         if (body.model === 'garbage-model') {
           return new Response(
             JSON.stringify({ choices: [{ message: { content: 'Sorry, I cannot help with that.' }, finish_reason: 'stop' }] }),
-            {
-              headers: { 'content-type': 'application/json' },
-            },
+            { headers: { 'content-type': 'application/json' } },
           );
         }
         if (body.model === 'lowball-model') {
           return reply(
             JSON.stringify({
               ...MOCK_AI_BASE,
-              pricing: { ...(MOCK_AI_BASE.pricing as object), recommendedPrice: 5_000 },
-              location: { topDistricts: [{ name: 'Nowhere Place', reason: 'x' }], strategyNote: 'Lowball strategy' },
+              pricing: { ...(MOCK_AI_BASE.pricing as object), recommendedPrice: 5 },
+              location: { topAreas: [{ name: 'Nowhere Place', reason: 'x' }], strategyNote: 'Lowball strategy' },
             }),
           );
         }
@@ -364,9 +393,12 @@ describe('analyzeIdea with a mock AI provider', () => {
 
   const settings = (model = 'mock-model'): LlmSettings => ({ provider: 'custom', baseUrl, model, apiKey: '' });
 
-  test('merges AI narrative, COGS draft, location picks, and citations into a deterministic report', async () => {
+  test('merges AI narrative, cost model draft, area picks, and citations into a deterministic report', async () => {
     const report = await analyzeLocal(db, {
-      brief: { ...BRIEF, manualSignals: [{ text: 'Manual note about smashed fried chicken with sambal matah.' }] },
+      brief: {
+        ...BRIEF,
+        manualSignals: [{ text: 'Manual note about same-day bike repair in Portland.' }],
+      },
       settings: settings(),
     });
 
@@ -382,41 +414,41 @@ describe('analyzeIdea with a mock AI provider', () => {
     expect(report.buyers.personas.map((persona) => persona.name)).toEqual(['AI Persona']);
     expect(report.buyers.primaryPersona).toBe('AI Persona');
     expect(report.positioning.valueProposition).toBe('AI value proposition');
-    expect(report.positioning.menuIdeas[0]!.name).toBe('AI menu');
-    expect(report.pricing.recommendedPrice).toBe(23_000);
-    expect(report.pricing.priceMin).toBe(19_000);
-    expect(report.pricing.priceMax).toBe(26_000);
+    expect(report.positioning.offerIdeas[0]!.name).toBe('AI offer');
+    expect(report.pricing.recommendedPrice).toBe(55);
+    expect(report.pricing.priceMin).toBe(48);
+    expect(report.pricing.priceMax).toBe(65);
     expect(report.pricing.rationale).toBe('AI rationale');
-    expect(report.pricing.psychologicalPrice).toBe(22_900);
+    expect(report.pricing.psychologicalPrice).toBe(54);
     expect(report.pricing.strategy).toBe('AI pricing strategy');
 
-    const result = report.cogs.result;
-    expect(report.cogs.input.ingredients.map((item) => item.name)).toEqual(['AI chicken', 'AI sambal']);
-    expect(result.ingredientCostPerPortion).toBeCloseTo(4600, 6);
-    expect(result.directCostPerPortion).toBeCloseTo(4600 * 1.03 + 1200 + 1000 + 600 + 400, 6);
-    expect(result.feesPerPortion).toBeCloseTo(23_000 * 0.09, 6);
-    expect(result.sellingPrice).toBe(23_000);
-    expect(report.cogs.input.targetMarginPct).toBe(38);
-    expect(report.cogs.input.fixedCostsMonthly.rent).toBe(1_000_000);
-    expect(report.cogs.input.fixedCostsMonthly.salaries).toBe(1_500_000);
-    expect(report.cogs.input.unitsPerDay).toEqual({ conservative: 12, base: 28, optimistic: 45 });
-    expect(report.cogs.input.platformFeePct).toBe(8);
-    expect(report.cogs.input.otherVariablePct).toBe(1);
-    expect(report.cogs.draftNotes).toBe('AI note');
-    expect(report.cogs.draftAssumptions).toEqual(['AI assumption']);
+    const result = report.economics.result;
+    expect(report.economics.input.costItems.map((item) => item.name)).toEqual(['AI parts', 'AI consumables']);
+    expect(result.variableCostPerUnit).toBeCloseTo(16, 6);
+    expect(result.directCostPerUnit).toBeCloseTo(16 * 1.03 + 1.5 + 12 + 0.5 + 2, 6);
+    expect(result.feesPerUnit).toBeCloseTo(55 * 0.06, 6);
+    expect(result.sellingPrice).toBe(55);
+    expect(report.economics.input.targetMarginPct).toBe(42);
+    expect(report.economics.input.fixedCostsMonthly.rent).toBe(500);
+    expect(report.economics.input.fixedCostsMonthly.salaries).toBe(600);
+    expect(report.economics.input.unitsPerDay).toEqual({ conservative: 3, base: 8, optimistic: 16 });
+    expect(report.economics.input.platformFeePct).toBe(5);
+    expect(report.economics.input.otherVariablePct).toBe(1);
+    expect(report.economics.draftNotes).toBe('AI note');
+    expect(report.economics.draftAssumptions).toEqual(['AI assumption']);
 
-    expect(report.location.rows).toHaveLength(30);
+    expect(report.location.rows).toHaveLength(2);
     expect(report.location.aiPicks).toHaveLength(1);
     expect(report.location.aiPicks?.[0]).toMatchObject({
-      name: 'Coblong',
-      matchedDistrictId: 'coblong',
-      reason: 'AI Coblong reason',
-      suggestedMicroLocations: ['Jl. Dago AI'],
+      name: 'Downtown Portland',
+      matchedAreaId: 'downtown-portland',
+      reason: 'AI Downtown reason',
+      suggestedMicroLocations: ['SW 5th Ave'],
       watchouts: ['AI rent warning'],
     });
     expect(report.location.aiStrategyNote).toBe('AI location strategy');
     expect(report.location.channelFit).toBe('AI channel fit');
-    expect(report.warnings.some((warning) => warning.includes('Kecamatan Fiktif'))).toBe(true);
+    expect(report.warnings.some((warning) => warning.includes('Nowhere Place'))).toBe(true);
 
     expect(report.validation.experiments[0]!.title).toBe('AI experiment');
     expect(report.validation.thirtyDayPlan[0]!.focus).toBe('AI focus');
@@ -435,18 +467,18 @@ describe('analyzeIdea with a mock AI provider', () => {
     const prompt = prompts[prompts.length - 1]!;
     expect(prompt).toContain('RESEARCH SIGNALS');
     expect(prompt).toContain('LOCATION SCORES');
-    expect(prompt).toContain('BASELINE COGS DRAFT');
+    expect(prompt).toContain('BASELINE COST MODEL DRAFT');
     expect(prompt).toContain('REQUIRED JSON SCHEMA');
-    expect(prompt).toContain('smashed fried chicken');
-    expect(prompt).toContain('Manual note about smashed fried chicken');
+    expect(prompt).toContain('neighborhood bike repair shop');
+    expect(prompt).toContain('Manual note about same-day bike repair');
   });
 
-  test('overrides an AI price below COGS and drops invalid-only location picks', async () => {
+  test('overrides an AI price below direct cost and drops invalid-only area picks', async () => {
     const report = await analyzeLocal(db, { brief: BRIEF, settings: settings('lowball-model') });
     expect(report.ai.status).toBe('ai');
-    expect(report.pricing.recommendedPrice).toBe(24_000);
-    expect(report.cogs.result.sellingPrice).toBe(24_000);
-    expect(report.warnings.some((warning) => warning.includes('below direct COGS'))).toBe(true);
+    expect(report.pricing.recommendedPrice).toBe(50);
+    expect(report.economics.result.sellingPrice).toBe(50);
+    expect(report.warnings.some((warning) => warning.includes('below direct cost per unit'))).toBe(true);
     expect(report.location.aiPicks).toBeUndefined();
     expect(report.warnings.some((warning) => warning.includes('not recognized'))).toBe(true);
     expect(report.location.aiStrategyNote).toBe('Lowball strategy');
@@ -459,8 +491,8 @@ describe('analyzeIdea with a mock AI provider', () => {
     expect(report.ai.error).toContain('500');
     expect(report.ai.providerId).toBe('custom');
     expect(report.executiveSummary.length).toBeGreaterThan(40);
-    expect(report.pricing.recommendedPrice).toBe(24_000);
-    expect(report.location.rows).toHaveLength(30);
+    expect(report.pricing.recommendedPrice).toBe(50);
+    expect(report.location.rows).toHaveLength(2);
     expect(report.buyers.personas).toHaveLength(3);
     assertFiniteDeep(report);
   });

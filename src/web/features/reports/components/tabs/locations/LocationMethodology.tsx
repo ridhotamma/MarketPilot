@@ -14,9 +14,10 @@ export function LocationMethodology({ location }: { location: LocationResult }) 
       </AccordionSummary>
       <AccordionDetails sx={{ px: 2.5, pt: 0 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          Each district receives 0–100 scores on eight components. The final score is the weighted sum of those components, with
-          weights adapting to your selected sales channels and starting budget (smaller budgets increase the weight of rent
-          affordability).
+          Each candidate area receives 0–100 scores on four components. The final score is the weighted sum of those components,
+          with weights adapting to your selected sales channels and starting budget (smaller budgets put more emphasis on easy
+          access). Live component scores are relative to the listed candidate areas; areas without live data use a neutral 50/100
+          baseline.
         </Typography>
         <Box
           sx={{
@@ -60,14 +61,14 @@ export function LocationMethodology({ location }: { location: LocationResult }) 
           ))}
           <li>
             <Typography variant="body2" color="text.secondary">
-              Top three districts are always marked Top priority; remaining tiers use thresholds: ≥68 top priority, ≥58 strong
-              candidate, ≥50 worth considering, otherwise secondary.
+              Tiers use score thresholds: ≥70 Top pick, ≥60 Strong option, ≥50 Worth exploring, otherwise Backup. The top three
+              areas are highlighted in the cards above.
             </Typography>
           </li>
           <li>
             <Typography variant="body2" color="text.secondary">
-              This score is a decision aid, not a guarantee. Always validate foot traffic, rent, and competitors on site before
-              signing a lease.
+              This score is a decision aid, not a guarantee. Always validate foot traffic, rent, access, and local regulations on
+              site before signing a lease.
             </Typography>
           </li>
         </Box>

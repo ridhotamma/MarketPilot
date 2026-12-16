@@ -2,7 +2,7 @@
  * AI analysis shapes and final report models.
  */
 import type { IdeaBrief } from '~/shared/types/brief';
-import type { CogsDraft, CogsInput, CogsResult } from '~/shared/types/cogs';
+import type { CostModelDraft, CostModelInput, EconomicsResult } from '~/shared/types/economics';
 import type { LocationResult } from '~/shared/types/location';
 import type { ResearchBundle, ResearchSourceInfo } from '~/shared/types/research';
 import type { Confidence, PriceSensitivity, RiskSeverity } from '~/shared/types/common';
@@ -32,7 +32,7 @@ export interface Persona {
   estimatedSharePct?: number;
 }
 
-export interface MenuIdea {
+export interface OfferIdea {
   name: string;
   description: string;
   price?: number;
@@ -91,7 +91,7 @@ export interface AiAnalysis {
   positioning?: {
     valueProposition?: string;
     differentiators?: string[];
-    menuIdeas?: MenuIdea[];
+    offerIdeas?: OfferIdea[];
     brandingIdeas?: string[];
     salesChannels?: SalesChannelFit[];
   };
@@ -105,9 +105,9 @@ export interface AiAnalysis {
     bundleIdeas?: string[];
     competitorBandNote?: string;
   };
-  cogsDraft?: Partial<CogsDraft> | null;
+  costModelDraft?: Partial<CostModelDraft> | null;
   location?: {
-    topDistricts?: {
+    topAreas?: {
       name: string;
       reason: string;
       suggestedMicroLocations?: string[];
@@ -174,16 +174,16 @@ export interface AnalysisReport {
     primaryPersona: string;
     sizingNote: string;
     marketContext: {
-      cityPopulation: number;
-      topDistrict: string;
-      topDistrictPopulation: number;
+      location: string;
+      topArea: string;
+      topAreaScore: number;
       addressableNote: string;
     };
   };
   positioning: {
     valueProposition: string;
     differentiators: string[];
-    menuIdeas: MenuIdea[];
+    offerIdeas: OfferIdea[];
     brandingIdeas: string[];
     salesChannels: SalesChannelFit[];
   };
@@ -198,11 +198,11 @@ export interface AnalysisReport {
     competitorBandNote: string;
     targetMarginPct: number;
   };
-  cogs: {
-    input: CogsInput;
+  economics: {
+    input: CostModelInput;
     draftNotes: string;
     draftAssumptions: string[];
-    result: CogsResult;
+    result: EconomicsResult;
   };
   location: LocationResult;
   financialNotes: {
@@ -238,7 +238,7 @@ export interface ReportSummary {
   idea: string;
   categoryId: string;
   categoryLabel: string;
-  city: string;
+  location: string;
   budget: number;
   engine: AnalysisReport['engine'];
   aiStatus: AiStatus;
@@ -247,16 +247,9 @@ export interface ReportSummary {
   overallScore: number;
   overallLabel: string;
   recommendedPrice: number;
-  directCostPerPortion: number;
+  directCostPerUnit: number;
   grossMarginPct: number;
   baseMonthlyProfit: number;
-  topDistrict: string;
-  topDistrictScore: number;
+  topArea: string;
+  topAreaScore: number;
 }
-
-export interface ReportRecord extends ReportSummary {
-  brief: IdeaBrief;
-  report: AnalysisReport;
-}
-
-/* -------------------------------------------------------------------------- */

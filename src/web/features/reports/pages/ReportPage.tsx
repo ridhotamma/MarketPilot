@@ -1,7 +1,7 @@
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
-import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import ChecklistRtlRoundedIcon from '@mui/icons-material/ChecklistRtlRounded';
+import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
@@ -16,19 +16,9 @@ import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import { Alert, AlertTitle, Box, Button, Card, Chip, CircularProgress, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AnalysisReport, CogsInput } from '~/shared/types';
-import { CHANNEL_LABELS } from '~/shared/types';
-import { computeCogs } from '~/shared/cogs';
-import { formatCurrency, formatDate, slugify } from '~/shared/format';
-import { ScoreHero } from '~/web/features/reports/components/ScoreHero';
-import { REPORT_TABS, REPORT_TAB_LABELS, type ReportTab } from '~/web/features/reports/components/tabs-config';
-import { OverviewTab } from '~/web/features/reports/components/tabs/OverviewTab';
-import { TrendsTab } from '~/web/features/reports/components/tabs/TrendsTab';
-import { BuyersTab } from '~/web/features/reports/components/tabs/BuyersTab';
-import { PricingTab } from '~/web/features/reports/components/tabs/PricingTab';
-import { LocationsTab } from '~/web/features/reports/components/tabs/LocationsTab';
-import { ActionTab } from '~/web/features/reports/components/tabs/ActionTab';
-import { SourcesTab } from '~/web/features/reports/components/tabs/SourcesTab';
+import { computeEconomics } from '~/shared/economics';
+import { CHANNEL_LABELS, type AnalysisReport, type CostModelInput } from '~/shared/types';
+import { formatAmount, formatDate, slugify } from '~/shared/format';
 import { navigate } from '~/web/app/router';
 import { displayFont, printHideSx } from '~/web/app/theme';
 import { PageContainer } from '~/web/components/ui/PageContainer';
@@ -38,6 +28,15 @@ import { useConfigQuery } from '~/web/features/config/queries';
 import { useReportQuery } from '~/web/features/reports/queries';
 import { useSettingsStore } from '~/web/features/settings/store';
 import { useUiStore } from '~/web/store/uiStore';
+import { REPORT_TABS, REPORT_TAB_LABELS, type ReportTab } from '~/web/features/reports/components/tabs-config';
+import { ActionTab } from '~/web/features/reports/components/tabs/ActionTab';
+import { BuyersTab } from '~/web/features/reports/components/tabs/BuyersTab';
+import { LocationsTab } from '~/web/features/reports/components/tabs/LocationsTab';
+import { OverviewTab } from '~/web/features/reports/components/tabs/OverviewTab';
+import { PricingTab } from '~/web/features/reports/components/tabs/PricingTab';
+import { ScoreHero } from '~/web/features/reports/components/ScoreHero';
+import { SourcesTab } from '~/web/features/reports/components/tabs/SourcesTab';
+import { TrendsTab } from '~/web/features/reports/components/tabs/TrendsTab';
 
 const TAB_ICONS: Record<ReportTab, React.ReactElement> = {
   overview: <DashboardOutlinedIcon sx={{ fontSize: 17 }} />,
@@ -55,20 +54,20 @@ export function ReportPage({ reportId }: { reportId: string }) {
   const setDrawerOpen = useSettingsStore((state) => state.setDrawerOpen);
   const { data: report, isLoading, isError, error } = useReportQuery(reportId);
   const retryMutation = useRetryReportMutation();
-  const [cogsDraft, setCogsDraft] = useState<CogsInput | null>(null);
+  const [costModelDraft, setCostModelDraft] = useState<CostModelInput | null>(null);
   const [tabParam, setTabParam] = useQueryState('tab', parseAsStringLiteral(REPORT_TABS).withDefault('overview'));
   const tab = (REPORT_TABS as readonly string[]).includes(tabParam) ? (tabParam as ReportTab) : 'overview';
   const tabsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setCogsDraft(null);
+    setCostModelDraft(null);
   }, [reportId]);
 
-  const effectiveInput = cogsDraft ?? report?.cogs.input ?? null;
-  const isEdited = cogsDraft !== null;
-  const cogsResult = useMemo(() => {
+  const effectiveInput = costModelDraft ?? report?.economics.input ?? null;
+  const isEdited = costModelDraft !== null;
+  const economicsResult = useMemo(() => {
     if (!report || !effectiveInput) return null;
-    return computeCogs(effectiveInput);
+    return computeEconomics(effectiveInput);
   }, [report, effectiveInput]);
 
   const changeTab = (next: ReportTab) => {
@@ -88,7 +87,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
   };
 
   const exportJson = () => {
-    if (!report || !effectiveInput || !cogsResult) return;
+    if (!report || !effectiveInput || !economicsResult) return;
     const payload = {
       app: 'MarketPilot',
       version: report.meta.version,
@@ -96,7 +95,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
       brief: report.brief,
       report,
       ...(isEdited
-        ? { liveCalculator: { note: 'User edits in the COGS calculator', input: effectiveInput, result: cogsResult } }
+        ? { liveCalculator: { note: 'User edits in the cost calculator', input: effectiveInput, result: economicsResult } }
         : {}),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -124,7 +123,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
     );
   }
 
-  if (!report || !effectiveInput || !cogsResult) {
+  if (!report || !effectiveInput || !economicsResult) {
     return (
       <PageContainer sx={{ py: { xs: 5, md: 7 }, maxWidth: 600 }}>
         <Card sx={{ p: 3.5, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
@@ -149,7 +148,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
   const activeReport: AnalysisReport = report;
   const categoryConfig = config.categories.find((category) => category.id === activeReport.brief.categoryId);
   const categoryLabel = categoryConfig?.shortLabel ?? activeReport.brief.categoryId;
-  const resetCogs = () => setCogsDraft(null);
+  const resetCostModel = () => setCostModelDraft(null);
 
   return (
     <PageContainer sx={{ py: { xs: 2.5, md: 3.5 }, pb: { xs: 4, md: 5 } }}>
@@ -207,7 +206,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
           {activeReport.brief.idea}
         </Typography>
         <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-          <Chip size="small" variant="outlined" label={activeReport.brief.city} />
+          <Chip size="small" variant="outlined" label={activeReport.brief.location} />
           <Chip size="small" variant="outlined" label={categoryLabel} />
           {activeReport.ai.status === 'ai' ? (
             <Chip
@@ -223,7 +222,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
           )}
           <Chip size="small" variant="outlined" label={`Confidence: ${activeReport.confidence}`} />
           <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5, fontSize: '0.68rem' }}>
-            Budget {formatCurrency(activeReport.brief.budget, { compact: true })} ·{' '}
+            Budget {formatAmount(activeReport.brief.budget, { compact: true })} ·{' '}
             {activeReport.brief.channels.map((channel) => CHANNEL_LABELS[channel]).join(', ')}
           </Typography>
         </Stack>
@@ -270,11 +269,11 @@ export function ReportPage({ reportId }: { reportId: string }) {
         >
           <AlertTitle sx={{ fontSize: '0.88rem' }}>Local engine mode (no external AI).</AlertTitle>
           {activeReport.ai.note ||
-            'Narrative sections come from category playbooks plus research signals. Add an AI provider for deeper, idea-specific analysis.'}
+            'Narrative sections come from business-model templates plus research signals. Add an AI provider for deeper, idea-specific analysis.'}
         </Alert>
       ) : null}
 
-      <ScoreHero report={activeReport} result={cogsResult} isEdited={isEdited} onReset={resetCogs} />
+      <ScoreHero report={activeReport} result={economicsResult} isEdited={isEdited} onReset={resetCostModel} />
 
       <Paper
         ref={tabsRef}
@@ -331,7 +330,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         {tab === 'overview' ? (
           <OverviewTab
             report={activeReport}
-            live={{ input: effectiveInput, result: cogsResult, isEdited, onReset: resetCogs }}
+            live={{ result: economicsResult, isEdited, onReset: resetCostModel }}
             onNavigate={changeTab}
           />
         ) : null}
@@ -340,12 +339,12 @@ export function ReportPage({ reportId }: { reportId: string }) {
         {tab === 'pricing' ? (
           <PricingTab
             report={activeReport}
-            cogsInput={effectiveInput}
-            cogsResult={cogsResult}
+            costModelInput={effectiveInput}
+            costModelResult={economicsResult}
             isEdited={isEdited}
             categoryConfig={categoryConfig}
-            onChange={setCogsDraft}
-            onReset={resetCogs}
+            onChange={setCostModelDraft}
+            onReset={resetCostModel}
           />
         ) : null}
         {tab === 'locations' ? <LocationsTab report={activeReport} /> : null}

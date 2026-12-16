@@ -2,9 +2,8 @@ import type {
   AiAnalysis,
   AiMeta,
   AnalysisReport,
-  CogsDraft,
-  CogsInput,
-  CogsResult,
+  CostModelDraft,
+  CostModelInput,
   IdeaBrief,
   Kpi,
   LocationAiPick,
@@ -13,13 +12,13 @@ import type {
   ResearchSourceInfo,
   SourceStat,
 } from '~/shared/types';
-import { BANDUNG_CITY } from '~/shared/data/bandung';
-import { SOURCE_REGISTRY } from '~/server/modules/research/domain/source-registry';
-import type { CategoryTemplate } from '~/shared/data/categories';
-import { buildCogsInput, computeCogs, marginScoreFromGrossMargin } from '~/shared/cogs';
+import { CHANNEL_LABELS } from '~/shared/types';
+import type { BusinessTemplate } from '~/shared/data/templates';
+import { buildCostModelInput, computeEconomics, marginScoreFromGrossMargin } from '~/shared/economics';
 import { COMPONENT_LABELS } from '~/shared/location';
-import { clamp, createId, formatCurrency, formatNumber } from '~/shared/format';
-import { REPORT_VERSION, matchDistrictName, scoreLabel } from '~/server/modules/analysis/domain/brief';
+import { clamp, createId, formatAmount } from '~/shared/format';
+import { SOURCE_REGISTRY } from '~/server/modules/research/domain/source-registry';
+import { REPORT_VERSION, matchAreaName, scoreLabel } from '~/server/modules/analysis/domain/brief';
 import {
   buildLocalExecutiveSummary,
   buildPricingRationale,
@@ -29,7 +28,7 @@ import {
 
 export interface AssembleReportInput {
   brief: IdeaBrief;
-  category: CategoryTemplate;
+  template: BusinessTemplate;
   research: ResearchBundle;
   location: LocationResult;
   aiAnalysis: AiAnalysis | null;
@@ -46,25 +45,23 @@ function pickList<T>(aiList: T[] | undefined | null, fallback: T[]): T[] {
   return Array.isArray(aiList) && aiList.length > 0 ? aiList : fallback;
 }
 
-function mergeCogsDraft(base: CogsDraft, partial: Partial<CogsDraft> | null | undefined): CogsDraft {
+function mergeCostModelDraft(base: CostModelDraft, partial: Partial<CostModelDraft> | null | undefined): CostModelDraft {
   if (!partial) return structuredClone(base);
-  const merged: CogsDraft = {
+  const merged: CostModelDraft = {
     ...structuredClone(base),
     ...partial,
-    ingredients:
-      Array.isArray(partial.ingredients) && partial.ingredients.length >= 2
-        ? partial.ingredients
-        : structuredClone(base).ingredients,
+    costItems:
+      Array.isArray(partial.costItems) && partial.costItems.length > 0 ? partial.costItems : structuredClone(base).costItems,
     fixedCostsMonthly: { ...(base.fixedCostsMonthly ?? {}), ...(partial.fixedCostsMonthly ?? {}) },
     unitsPerDay: { ...(base.unitsPerDay ?? {}), ...(partial.unitsPerDay ?? {}) },
     assumptions: partial.assumptions && partial.assumptions.length > 0 ? partial.assumptions : base.assumptions,
     notes: partial.notes || base.notes,
   };
   for (const key of [
-    'packagingCostPerPortion',
-    'laborCostPerPortion',
-    'utilityCostPerPortion',
-    'overheadCostPerPortion',
+    'packagingCostPerUnit',
+    'laborCostPerUnit',
+    'utilityCostPerUnit',
+    'overheadCostPerUnit',
     'wastagePct',
     'platformFeePct',
     'otherVariablePct',
@@ -87,18 +84,19 @@ function mergeAiPicks(
   if (!Array.isArray(aiPicks)) return { picks, invalidNames };
   const seen = new Set<string>();
   for (const raw of aiPicks.slice(0, 6)) {
-    const district = matchDistrictName(raw.name);
-    if (!district) {
+    const area = matchAreaName(raw.name, location.rows);
+    if (!area) {
       invalidNames.push(raw.name);
       continue;
     }
-    if (seen.has(district.id)) continue;
-    seen.add(district.id);
+    if (seen.has(area.id)) continue;
+    seen.add(area.id);
+    const fallbackMicro = area.raw.displayName ? [area.raw.displayName] : [area.name];
     picks.push({
-      name: district.name,
-      matchedDistrictId: district.id,
-      reason: raw.reason || location.rows.find((row) => row.id === district.id)?.rationale || '',
-      suggestedMicroLocations: raw.suggestedMicroLocations?.length ? raw.suggestedMicroLocations : district.hotspots.slice(0, 3),
+      name: area.name,
+      matchedAreaId: area.id,
+      reason: raw.reason || area.rationale || '',
+      suggestedMicroLocations: raw.suggestedMicroLocations?.length ? raw.suggestedMicroLocations : fallbackMicro,
       watchouts: raw.watchouts ?? [],
     });
   }
@@ -124,9 +122,9 @@ export function buildSourcesUsed(sourceStats: SourceStat[]): ResearchSourceInfo[
 }
 
 export function assembleReport(input: AssembleReportInput): AnalysisReport {
-  const { brief, category, research, location, aiAnalysis: ai, aiMeta, local, timings } = input;
+  const { brief, template, research, location, aiAnalysis: ai, aiMeta, local, timings } = input;
   const warnings: string[] = [];
-  const ctx: LocalContext = { brief, category, research, location };
+  const ctx: LocalContext = { brief, template, research, location };
   const baseline = computeBaselinePricing(ctx);
   const existingSignalIds = new Set(research.signals.map((signal) => signal.id));
 
@@ -156,15 +154,15 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
   const positioning = {
     valueProposition: ai?.positioning?.valueProposition || localPositioning.valueProposition || '',
     differentiators: pickList(nonEmptyList(ai?.positioning?.differentiators), localPositioning.differentiators ?? []).slice(0, 8),
-    menuIdeas: pickList(ai?.positioning?.menuIdeas, localPositioning.menuIdeas ?? []).slice(0, 8),
+    offerIdeas: pickList(ai?.positioning?.offerIdeas, localPositioning.offerIdeas ?? []).slice(0, 8),
     brandingIdeas: pickList(nonEmptyList(ai?.positioning?.brandingIdeas), localPositioning.brandingIdeas ?? []).slice(0, 8),
     salesChannels: pickList(ai?.positioning?.salesChannels, localPositioning.salesChannels ?? []).slice(0, 6),
   };
 
-  /* ------------------------------ COGS & pricing ------------------------- */
-  const mergedDraft = mergeCogsDraft(category.cogsDraft, ai?.cogsDraft);
+  /* ------------------------------ Unit economics & pricing --------------- */
+  const mergedDraft = mergeCostModelDraft(template.costModelDraft, ai?.costModelDraft);
   const targetMarginPct = clamp(
-    Number.isFinite(Number(mergedDraft.targetMarginPct)) ? Number(mergedDraft.targetMarginPct) : category.targetMarginPct,
+    Number.isFinite(Number(mergedDraft.targetMarginPct)) ? Number(mergedDraft.targetMarginPct) : template.targetMarginPct,
     5,
     80,
   );
@@ -176,23 +174,23 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
     sellingPrice = Math.round(aiRecommendedPrice);
   else sellingPrice = baseline.recommendedPrice;
 
-  const buildInput = (price: number): CogsInput =>
-    buildCogsInput(mergedDraft, {
+  const buildInput = (price: number): CostModelInput =>
+    buildCostModelInput(mergedDraft, {
       sellingPrice: price,
       targetMarginPct,
       operatingDaysPerMonth: 26,
-      fallbackUnits: category.demand,
-      fallbackTargetMarginPct: category.targetMarginPct,
+      fallbackUnits: template.demand,
+      fallbackTargetMarginPct: template.targetMarginPct,
     });
 
-  let result: CogsResult = computeCogs(buildInput(sellingPrice));
-  if (!brief.targetPrice && result.directCostPerPortion > 0 && sellingPrice < result.directCostPerPortion) {
+  let result = computeEconomics(buildInput(sellingPrice));
+  if (!brief.targetPrice && result.directCostPerUnit > 0 && sellingPrice < result.directCostPerUnit) {
     const safePrice = baseline.recommendedPrice;
     warnings.push(
-      `The AI-recommended price (${formatCurrency(sellingPrice)}) is below direct COGS (${formatCurrency(result.directCostPerPortion)}). The price was aligned to ${formatCurrency(safePrice)} using the category benchmark.`,
+      `The AI-recommended price (${formatAmount(sellingPrice)}) is below direct cost per unit (${formatAmount(result.directCostPerUnit)}). The price was aligned to ${formatAmount(safePrice)} using the business-model benchmark.`,
     );
     sellingPrice = safePrice;
-    result = computeCogs(buildInput(sellingPrice));
+    result = computeEconomics(buildInput(sellingPrice));
   }
 
   const priceMin = clamp(
@@ -201,8 +199,8 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
         ? Number(ai!.pricing!.priceMin)
         : baseline.priceMin,
     ),
-    500,
-    100_000_000,
+    1,
+    1_000_000_000,
   );
   const priceMax = Math.max(
     priceMin,
@@ -215,10 +213,10 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
 
   const rationale =
     ai?.pricing?.rationale ||
-    buildPricingRationale({ category, price: sellingPrice, result, targetMarginPct, min: priceMin, max: priceMax });
+    buildPricingRationale({ template, price: sellingPrice, result, targetMarginPct, min: priceMin, max: priceMax });
 
   const pricing = {
-    strategy: ai?.pricing?.strategy || local.pricing?.strategy || 'Cost-plus pricing anchored to market benchmarks',
+    strategy: ai?.pricing?.strategy || local.pricing?.strategy || 'Cost-plus pricing anchored to template benchmarks',
     recommendedPrice: sellingPrice,
     priceMin,
     priceMax,
@@ -235,13 +233,13 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
   /* ------------------------------ Location enrichment -------------------- */
   const aiLocation = ai?.location;
   let mergedPicks: LocationAiPick[] = [];
-  if (aiLocation?.topDistricts && aiLocation.topDistricts.length > 0) {
-    const { picks, invalidNames } = mergeAiPicks(location, aiLocation.topDistricts);
+  if (aiLocation?.topAreas && aiLocation.topAreas.length > 0) {
+    const { picks, invalidNames } = mergeAiPicks(location, aiLocation.topAreas);
     mergedPicks = picks;
     if (picks.length === 0) {
-      warnings.push('District names returned by AI were not recognized; the Locations tab shows the engine ranking only.');
+      warnings.push('Area names returned by AI were not recognized; the Locations tab shows the engine ranking only.');
     } else if (invalidNames.length > 0) {
-      warnings.push(`Some AI location names were not recognized and were ignored: ${invalidNames.slice(0, 3).join(', ')}.`);
+      warnings.push(`Some AI area names were not recognized and were ignored: ${invalidNames.slice(0, 3).join(', ')}.`);
     }
   }
   const topThree = location.top.map((row) => `${row.name} (${row.score})`).join(', ');
@@ -251,17 +249,15 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
     .slice(0, 3)
     .map((key) => COMPONENT_LABELS[key])
     .join(', ');
-  const channelNames = brief.channels.map((channel) =>
-    channel === 'dine-in' ? 'dine-in' : channel === 'takeaway' ? 'takeaway' : channel === 'delivery' ? 'delivery' : 'catering',
-  );
+  const channelNames = brief.channels.map((channel) => CHANNEL_LABELS[channel]);
   const locationFinal: LocationResult = {
     ...location,
     aiStrategyNote:
       aiLocation?.strategyNote ||
-      `For a ${location.focusLabel.toLowerCase()} focus with a ${formatCurrency(brief.budget, { compact: true })} budget, the scoring engine ranks ${topThree} highest. Start with high-traffic micro-locations such as ${topRow?.hotspots.slice(0, 2).join(' and ') ?? 'the main road'}, then validate foot traffic at peak hours before signing a lease.`,
+      `For a ${location.focusLabel.toLowerCase()} focus with a ${formatAmount(brief.budget, { compact: true })} budget, the scoring engine ranks ${topThree || brief.location} highest. Start by validating ${topRow?.raw.displayName ?? topRow?.name ?? brief.location} and testing demand through ${channelNames.join(', ')} before committing to a lease or large fixed cost.`,
     channelFit:
       aiLocation?.channelFit || `Selected channels: ${channelNames.join(', ')}. Location weights emphasize ${dominantWeights}.`,
-    ...(mergedPicks.length > 0 ? { aiPicks: mergedPicks } : { aiPicks: undefined }),
+    ...(mergedPicks.length > 0 ? { aiPicks: mergedPicks } : {}),
   };
 
   /* ------------------------------ Scores ---------------------------------- */
@@ -298,7 +294,7 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
   const executiveSummary =
     ai?.executiveSummary && ai.executiveSummary.trim().length > 20
       ? ai.executiveSummary.trim()
-      : buildLocalExecutiveSummary({ brief, scores, pricing, result, locationTop: location.top, category });
+      : buildLocalExecutiveSummary({ brief, scores, pricing, result, locationTop: location.top, template });
 
   const trendSection = {
     score: trendScore,
@@ -318,16 +314,16 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
         : (local.confidence ?? 'low');
 
   const allWarnings = [...new Set([...result.warnings, ...warnings])];
-  const cogsInput = buildInput(sellingPrice);
+  const costModelInput = buildInput(sellingPrice);
 
   const marketContext = {
-    cityPopulation: BANDUNG_CITY.population2024,
-    topDistrict: location.top[0]?.name ?? '-',
-    topDistrictPopulation: location.top[0]?.population2024 ?? 0,
-    addressableNote: `Bandung City population base: ${formatNumber(BANDUNG_CITY.population2024)} residents (BPS 2024); priority district ${location.top[0]?.name ?? '-'} has ${formatNumber(location.top[0]?.population2024 ?? 0)} residents. Suggested starting scale: ${cogsInput.unitsPerDay.conservative}–${cogsInput.unitsPerDay.optimistic} portions/day, validated through pre-orders or a pop-up.`,
+    location: brief.location,
+    topArea: location.top[0]?.name ?? brief.location,
+    topAreaScore: location.top[0]?.score ?? 0,
+    addressableNote: `Starting volume assumption: ${costModelInput.unitsPerDay.conservative}–${costModelInput.unitsPerDay.optimistic} units/day across ${costModelInput.operatingDaysPerMonth} operating days/month (realistic case ${costModelInput.unitsPerDay.base} units/day), validated through pre-orders or a small pilot.`,
   };
 
-  const report: AnalysisReport = {
+  return {
     id: createId('rpt'),
     createdAt: new Date().toISOString(),
     brief,
@@ -339,9 +335,9 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
     buyers: { ...buyers, marketContext },
     positioning,
     pricing,
-    cogs: {
-      input: cogsInput,
-      draftNotes: mergedDraft.notes || category.cogsDraft.notes || '',
+    economics: {
+      input: costModelInput,
+      draftNotes: mergedDraft.notes || template.costModelDraft.notes || '',
       draftAssumptions: (mergedDraft.assumptions ?? []).slice(0, 8),
       result,
     },
@@ -361,6 +357,4 @@ export function assembleReport(input: AssembleReportInput): AnalysisReport {
       version: REPORT_VERSION,
     },
   };
-
-  return report;
 }

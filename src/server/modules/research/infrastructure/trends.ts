@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import { parseDate } from '~/shared/format';
 import type { TextFetcher } from '~/server/modules/research/application/ports';
-import { cleanGoogleNewsTitle, stripHtml } from '~/server/modules/research/infrastructure/rss';
+import { cleanGoogleNewsTitle, normalizeRegionCode, stripHtml } from '~/server/modules/research/infrastructure/rss';
 
 export interface TrendItem {
   keyword: string;
@@ -12,7 +12,7 @@ export interface TrendItem {
   newsUrl?: string;
 }
 
-/** Parse Google Trends "Daily Search Trends" RSS (trends.google.com/trending/rss?geo=ID). */
+/** Parse Google Trends "Daily Search Trends" RSS (trends.google.com/trending/rss?geo=US). */
 export function parseTrendsRss(xml: string): TrendItem[] {
   if (!xml) return [];
   let $: cheerio.CheerioAPI;
@@ -52,15 +52,23 @@ export async function fetchGoogleTrends(
   geo: string,
   fetcher: TextFetcher,
   options: { refresh?: boolean } = {},
-): Promise<{ ok: boolean; items: TrendItem[]; error?: string }> {
-  const url = `https://trends.google.com/trending/rss?geo=${encodeURIComponent(geo)}`;
+): Promise<{ ok: boolean; items: TrendItem[]; error?: string; geo: string }> {
+  const region = normalizeRegionCode(geo);
+  const url = `https://trends.google.com/trending/rss?geo=${encodeURIComponent(region)}`;
   const result = await fetcher(url, {
     ttlMs: 30 * 60_000,
     timeoutMs: 10_000,
     refresh: options.refresh,
     headers: { accept: 'application/rss+xml, application/xml, text/xml, */*;q=0.5' },
   });
-  if (!result.ok || !result.text) return { ok: false, items: [], error: result.error ?? 'Failed to fetch Google Trends RSS' };
+  if (!result.ok || !result.text) {
+    return { ok: false, items: [], error: result.error ?? 'Failed to fetch Google Trends RSS', geo: region };
+  }
   const items = parseTrendsRss(result.text);
-  return { ok: items.length > 0, items, ...(items.length === 0 ? { error: 'Unrecognized trends format' } : {}) };
+  return {
+    ok: items.length > 0,
+    items,
+    geo: region,
+    ...(items.length === 0 ? { error: 'Unrecognized trends format' } : {}),
+  };
 }

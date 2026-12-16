@@ -5,7 +5,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { Avatar, Box, Card, Chip, LinearProgress, Stack, Typography } from '@mui/material';
 import type { AnalysisReport, Persona } from '~/shared/types';
-import { formatCurrency, formatNumber } from '~/shared/format';
+import { formatAmount } from '~/shared/format';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import { StatCard } from '~/web/components/ui/StatCard';
 
@@ -31,15 +31,11 @@ function sensitivityLabel(level: Persona['priceSensitivity']): string {
 
 function fitColor(fit: string): 'success' | 'warning' | 'default' {
   const lower = fit.toLowerCase();
-  return lower.includes('high') || lower.includes('tinggi')
-    ? 'success'
-    : lower.includes('medium') || lower.includes('sedang')
-      ? 'warning'
-      : 'default';
+  return lower.includes('high') ? 'success' : lower.includes('medium') ? 'warning' : 'default';
 }
 
 export function BuyersTab({ report }: { report: AnalysisReport }) {
-  const { buyers, positioning, pricing, cogs } = report;
+  const { buyers, positioning, pricing, economics } = report;
   const primary = buyers.personas.find((persona) => persona.name === buyers.primaryPersona) ?? buyers.personas[0] ?? null;
 
   return (
@@ -48,26 +44,26 @@ export function BuyersTab({ report }: { report: AnalysisReport }) {
         eyebrow="Target buyers"
         title="Who will"
         accent="buy?"
-        subtitle="Personas are built from category behavior, official population data, and segment patterns in priority districts."
+        subtitle="Personas are built from business-model behavior, your brief, and the candidate-area observations."
       />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
         <StatCard
-          icon={<GroupsOutlinedIcon />}
-          label="Bandung City population (2024)"
-          value={formatNumber(buyers.marketContext.cityPopulation)}
-          sub="Residents · growing 0.91% per year (BPS)"
-        />
-        <StatCard
           icon={<PlaceOutlinedIcon />}
-          label="Priority district"
-          value={buyers.marketContext.topDistrict}
-          sub={`${formatNumber(buyers.marketContext.topDistrictPopulation)} residents · ${report.location.top[0]?.character ?? ''}`}
+          label="Location"
+          value={buyers.marketContext.location}
+          sub={`Region ${report.brief.regionCode}`}
         />
         <StatCard
-          label="Starting sales volume to test"
-          value={`${cogs.input.unitsPerDay.conservative}–${cogs.input.unitsPerDay.optimistic} / day`}
-          sub={`Realistic case ${cogs.input.unitsPerDay.base} portions/day at ${formatCurrency(pricing.recommendedPrice)}`}
+          icon={<GroupsOutlinedIcon />}
+          label="Top area"
+          value={buyers.marketContext.topArea}
+          sub={`Score ${buyers.marketContext.topAreaScore}/100`}
+        />
+        <StatCard
+          label="Starting volume to test"
+          value={`${economics.input.unitsPerDay.conservative}–${economics.input.unitsPerDay.optimistic} / day`}
+          sub={`Realistic case ${economics.input.unitsPerDay.base} units/day at ${formatAmount(pricing.recommendedPrice)}`}
           accent
         />
       </Box>
@@ -89,8 +85,8 @@ export function BuyersTab({ report }: { report: AnalysisReport }) {
         </Box>
         <Box sx={{ p: 1.75, borderRadius: 3, bgcolor: 'warning.light', border: '1px solid rgba(36,158,220,0.25)' }}>
           <Typography variant="body2" sx={{ color: '#11567f' }}>
-            <strong>Remember:</strong> this is a planning estimate based on population and segment patterns, not primary market
-            research. Actual sales are only proven after a pre-order or pop-up test.
+            <strong>Remember:</strong> this is a planning estimate based on template patterns and location data, not primary
+            market research. Actual sales are only proven after a pre-order or pilot test.
           </Typography>
         </Box>
       </Card>
@@ -277,7 +273,7 @@ export function BuyersTab({ report }: { report: AnalysisReport }) {
       <Card sx={{ p: 2.5 }}>
         <Typography variant="h6">Value proposition & positioning</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          The core message for your bio, packaging, and promo content.
+          The core message for your profile, packaging, and promo content.
         </Typography>
         <Box
           component="blockquote"
@@ -341,9 +337,9 @@ export function BuyersTab({ report }: { report: AnalysisReport }) {
       </Card>
 
       <Card sx={{ p: 2.5 }}>
-        <Typography variant="h6">Menu & offer ideas</Typography>
+        <Typography variant="h6">Offer ideas</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          A menu structure that balances signature items, bundles, and margin.
+          An offer structure that balances a signature option, bundles, and margin.
         </Typography>
         <Box
           sx={{
@@ -352,7 +348,7 @@ export function BuyersTab({ report }: { report: AnalysisReport }) {
             gap: 1.5,
           }}
         >
-          {positioning.menuIdeas.map((menu, index) => (
+          {positioning.offerIdeas.map((offer, index) => (
             <Box
               key={index}
               sx={{
@@ -367,18 +363,18 @@ export function BuyersTab({ report }: { report: AnalysisReport }) {
               }}
             >
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                {menu.role ? <Chip size="small" variant="outlined" label={menu.role} /> : <span />}
-                {typeof menu.price === 'number' && menu.price > 0 ? (
+                {offer.role ? <Chip size="small" variant="outlined" label={offer.role} /> : <span />}
+                {typeof offer.price === 'number' && offer.price > 0 ? (
                   <Typography variant="subtitle1" color="primary.main" sx={{ fontWeight: 700 }}>
-                    {formatCurrency(menu.price)}
+                    {formatAmount(offer.price)}
                   </Typography>
                 ) : null}
               </Stack>
               <Typography variant="body2" sx={{ fontWeight: 750, lineHeight: 1.35 }}>
-                {menu.name}
+                {offer.name}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                {menu.description}
+                {offer.description}
               </Typography>
             </Box>
           ))}

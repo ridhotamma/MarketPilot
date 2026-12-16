@@ -1,22 +1,22 @@
-import type { CogsResult } from '~/shared/types';
-import type { CategoryTemplate } from '~/shared/data/categories';
-import { buildCogsInput, computeCogs } from '~/shared/cogs';
-import { clamp, formatCurrency, formatPercent, roundToNicePrice } from '~/shared/format';
+import type { EconomicsResult } from '~/shared/types';
+import type { BusinessTemplate } from '~/shared/data/templates';
+import { buildCostModelInput, computeEconomics } from '~/shared/economics';
+import { clamp, formatAmount, formatPercent, roundToNicePrice } from '~/shared/format';
 import type { BaselinePricing, LocalContext } from '~/server/modules/analysis/domain/local/types';
 
 export function computeBaselinePricing(ctx: LocalContext): BaselinePricing {
-  const { category, brief } = ctx;
-  const draft = structuredClone(category.cogsDraft);
-  const targetMarginPct = draft.targetMarginPct ?? category.targetMarginPct;
-  const initialPrice = brief.targetPrice && brief.targetPrice > 0 ? brief.targetPrice : category.suggestedPrice;
-  const baseInput = buildCogsInput(draft, {
+  const { template, brief } = ctx;
+  const draft = structuredClone(template.costModelDraft);
+  const targetMarginPct = draft.targetMarginPct ?? template.targetMarginPct;
+  const initialPrice = brief.targetPrice && brief.targetPrice > 0 ? brief.targetPrice : template.suggestedPrice;
+  const baseInput = buildCostModelInput(draft, {
     sellingPrice: initialPrice,
     operatingDaysPerMonth: 26,
-    fallbackUnits: category.demand,
-    fallbackTargetMarginPct: category.targetMarginPct,
+    fallbackUnits: template.demand,
+    fallbackTargetMarginPct: template.targetMarginPct,
   });
-  const baseResult = computeCogs(baseInput);
-  const band = category.priceBand.standard;
+  const baseResult = computeEconomics(baseInput);
+  const band = template.priceBand.standard;
   const marketPrice = roundToNicePrice(clamp(baseResult.recommendedPriceRounded, band[0], band[1]));
   const recommendedPrice = brief.targetPrice && brief.targetPrice > 0 ? Math.round(brief.targetPrice) : marketPrice;
   return {
@@ -31,15 +31,15 @@ export function computeBaselinePricing(ctx: LocalContext): BaselinePricing {
 }
 
 export function buildPricingRationale(args: {
-  category: CategoryTemplate;
+  template: BusinessTemplate;
   price: number;
-  result: CogsResult;
+  result: EconomicsResult;
   targetMarginPct: number;
   min: number;
   max: number;
 }): string {
-  const { category, price, result, targetMarginPct, min, max } = args;
-  const bandNote = `${formatCurrency(min, { compact: true })}–${formatCurrency(max, { compact: true })}`;
-  const feePct = price > 0 ? (result.feesPerPortion / price) * 100 : 0;
-  return `The ${formatCurrency(price)} price per portion sits inside the standard market range for ${category.shortLabel.toLowerCase()} (${bandNote}). Direct COGS of ${formatCurrency(result.directCostPerPortion)} per portion gives a gross profit of ${formatCurrency(result.grossProfitPerPortion)} (${formatPercent(result.grossMarginPct)}) and a net profit of ${formatCurrency(result.netProfitPerPortion)} (${formatPercent(result.netMarginPct)}) after estimated platform and variable fees of ${formatPercent(feePct, 0)}. To reach a ${targetMarginPct}% target margin after fees, the price would need to be about ${formatCurrency(result.recommendedPriceRounded)}. Break-even is ${result.breakEvenUnitsPerDay !== null ? `${Math.ceil(result.breakEvenUnitsPerDay)} portions/day` : 'not reachable with this cost structure'} with fixed costs of ${formatCurrency(result.fixedCostsMonthlyTotal, { compact: true })}/month.`;
+  const { template, price, result, targetMarginPct, min, max } = args;
+  const bandNote = `${formatAmount(min, { compact: true })}–${formatAmount(max, { compact: true })}`;
+  const feePct = price > 0 ? (result.feesPerUnit / price) * 100 : 0;
+  return `The ${formatAmount(price)} price per unit sits inside the standard market range for ${template.shortLabel.toLowerCase()} (${bandNote}). Direct cost of ${formatAmount(result.directCostPerUnit)} per unit gives a gross profit of ${formatAmount(result.grossProfitPerUnit)} (${formatPercent(result.grossMarginPct)}) and a net profit of ${formatAmount(result.netProfitPerUnit)} (${formatPercent(result.netMarginPct)}) after estimated fees and variable costs of ${formatPercent(feePct, 0)}. To reach a ${targetMarginPct}% target margin after fees, the price would need to be about ${formatAmount(result.recommendedPriceRounded)}. Break-even is ${result.breakEvenUnitsPerDay !== null ? `${Math.ceil(result.breakEvenUnitsPerDay)} units/day` : 'not reachable with this cost structure'} with fixed costs of ${formatAmount(result.fixedCostsMonthlyTotal, { compact: true })}/month.`;
 }

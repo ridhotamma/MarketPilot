@@ -1,19 +1,17 @@
-import type { IdeaBrief, ResearchBundle, ResearchSignal, SourceStat, TrendKeyword } from '~/shared/types';
-import type { CategoryTemplate } from '~/shared/data/categories';
-import { clamp, formatNumber, parseDate, truncate } from '~/shared/format';
-import { SOURCE_REGISTRY } from '~/server/modules/research/domain/source-registry';
-import { mapSourceNameToId } from '~/server/modules/research/domain/source-outlets';
-import { assignPoisToDistricts } from '~/shared/location';
-import type { MetaRepository, TextFetcher } from '~/server/modules/research/application/ports';
-import { fetchDirectFeed, fetchGoogleNews, type FeedItem } from '~/server/modules/research/infrastructure/rss';
-import { fetchGoogleTrends } from '~/server/modules/research/infrastructure/trends';
-import { fetchOsmFoodPois } from '~/server/modules/research/infrastructure/overpass';
+import type { IdeaBrief, LocationObservation, ResearchBundle, ResearchSignal, SourceStat, TrendKeyword } from '~/shared/types';
+import type { BusinessTemplate } from '~/shared/data/templates';
+import { clamp, parseDate, truncate } from '~/shared/format';
+import { getCandidateAreas } from '~/shared/location';
 import { scrapeArticle } from '~/server/modules/research/application/scrape-article';
+import type { MetaRepository, TextFetcher } from '~/server/modules/research/application/ports';
 import type { QueryProfile } from '~/server/modules/research/domain/query-profile';
-import { relevanceScore, evaluateNewsRelevance } from '~/server/modules/research/domain/relevance';
 import { buildQueryProfile, tokenize } from '~/server/modules/research/domain/query-profile';
-
-const GOOGLE_NEWS_FALLBACK_ID = 'google-news';
+import { evaluateNewsRelevance, relevanceScore } from '~/server/modules/research/domain/relevance';
+import { SOURCE_REGISTRY } from '~/server/modules/research/domain/source-registry';
+import type { FeedItem } from '~/server/modules/research/infrastructure/rss';
+import { fetchGoogleNews } from '~/server/modules/research/infrastructure/rss';
+import { fetchGoogleTrends } from '~/server/modules/research/infrastructure/trends';
+import { observeArea } from '~/server/modules/research/infrastructure/overpass';
 
 function recencyBoost(iso?: string): number {
   const date = parseDate(iso);
@@ -63,7 +61,7 @@ function googleNewsItemToDraft(item: FeedItem, profile: QueryProfile): DraftSign
   if (!accepted) return null;
   const sourceName = item.sourceName?.trim() || 'Google News';
   return toDraft({
-    sourceId: mapSourceNameToId(item.sourceName),
+    sourceId: 'google-news',
     sourceName,
     type: 'news',
     title: item.title,
@@ -79,8 +77,8 @@ async function fetchRedditSignals(
   fetcher: TextFetcher,
   options: { refresh?: boolean },
 ): Promise<{ signals: DraftSignal[]; ok: boolean; error?: string }> {
-  const query = profile.ideaCore || profile.categoryLabel;
-  const subreddits = ['indonesia', 'bandung'];
+  const query = profile.ideaCore || profile.templateLabel;
+  const subreddits = ['smallbusiness', 'entrepreneur'];
   const perSubreddit = await Promise.all(
     subreddits.map(async (subreddit) => {
       const url = `https://www.reddit.com/r/${subreddit}/search.json?q=${encodeURIComponent(query)}&restrict_sr=1&sort=top&t=year&limit=8`;
@@ -97,7 +95,9 @@ async function fetchRedditSignals(
           }
         },
       });
-      if (!result.ok || !result.text) return { signals: [] as DraftSignal[], ok: false, error: result.error ?? 'request failed' };
+      if (!result.ok || !result.text) {
+        return { signals: [] as DraftSignal[], ok: false, error: result.error ?? 'request failed' };
+      }
       try {
         const json = JSON.parse(result.text) as { data?: { children?: { data?: Record<string, any> }[] } };
         const drafts: DraftSignal[] = [];
@@ -150,19 +150,19 @@ export interface ResearchOptions {
 
 export async function runResearch(
   brief: IdeaBrief,
-  category: CategoryTemplate,
+  template: BusinessTemplate,
   runtime: ResearchRuntime,
   options: ResearchOptions = {},
 ): Promise<ResearchBundle> {
   const offline = options.offline ?? false;
   const refresh = Boolean(options.refresh);
-  const profile = buildQueryProfile(brief, category);
+  const profile = buildQueryProfile(brief, template);
   const drafts: DraftSignal[] = [];
   const notes: string[] = [];
   const statusMap = new Map<string, SourceStatusEntry>();
   const trendKeywords: TrendKeyword[] = [];
   const seenTitles = new Set<string>();
-  let osmCountsFinal: Record<string, number> | undefined;
+  let locationObservations: Record<string, LocationObservation> | undefined;
 
   const addDraft = (draft: DraftSignal): boolean => {
     const key = normalizeTitle(draft.title);
@@ -228,41 +228,13 @@ export async function runResearch(
 
   if (offline) {
     notes.push(
-      'Offline mode is active: network research (RSS, Google News, Trends, OSM, Reddit) was skipped. Turn off offline mode for live data.',
+      'Offline mode is active: network research (Google News, Google Trends, OpenStreetMap, Reddit) was skipped. Turn off offline mode for live data.',
     );
   } else {
-    const directSources = SOURCE_REGISTRY.filter((source) => source.engine === 'direct-rss' && source.feedUrl);
-    const googleNewsSources = SOURCE_REGISTRY.filter((source) => source.engine === 'google-news');
-
-    const directPromise = Promise.all(
-      directSources.map(async (source) => {
-        const result = await fetchDirectFeed(source.feedUrl!, runtime.fetcher, { refresh });
-        if (!result.ok) return { source, ok: false as const, drafts: [] as DraftSignal[], error: result.error };
-        const relevant = result.items
-          .map((item) => {
-            const { relevance, accepted } = evaluateNewsRelevance(item.title, item.summary, profile);
-            if (!accepted) return null;
-            return toDraft({
-              sourceId: source.id,
-              sourceName: source.name,
-              type: 'news',
-              title: item.title,
-              ...(item.summary ? { snippet: truncate(item.summary, 220) } : {}),
-              ...(item.link ? { url: item.link } : {}),
-              ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
-              relevance,
-            });
-          })
-          .filter((draft): draft is DraftSignal => draft !== null)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 5);
-        return { source, ok: true as const, drafts: relevant };
-      }),
-    );
-
+    const candidates = getCandidateAreas(brief);
     const googlePromise = Promise.all(
       profile.queries.map(async (query) => {
-        const result = await fetchGoogleNews(query, runtime.fetcher, { refresh });
+        const result = await fetchGoogleNews(query, runtime.fetcher, { refresh, regionCode: brief.regionCode });
         if (!result.ok) return { query, ok: false as const, drafts: [] as DraftSignal[], error: result.error };
         const relevant = result.items
           .map((item) => googleNewsItemToDraft(item, profile))
@@ -273,30 +245,21 @@ export async function runResearch(
       }),
     );
 
-    const [directResults, googleResults, trendsResult, osmResult, redditResult] = await Promise.all([
-      directPromise,
+    const locationPromise = Promise.all(
+      candidates.map(async (area) => ({
+        area,
+        observation: await observeArea(area, brief.location, runtime.fetcher, runtime.overpassState, { refresh }),
+      })),
+    );
+
+    const [googleResults, trendsResult, redditResult, observationEntries] = await Promise.all([
       googlePromise,
-      fetchGoogleTrends('ID', runtime.fetcher, { refresh }),
-      fetchOsmFoodPois(runtime.fetcher, runtime.overpassState, { refresh, offline: false }),
+      fetchGoogleTrends(brief.regionCode, runtime.fetcher, { refresh }),
       fetchRedditSignals(profile, runtime.fetcher, { refresh }),
+      locationPromise,
     ]);
 
-    // Direct RSS feeds
-    for (const result of directResults) {
-      if (!result.ok) {
-        statusMap.set(result.source.id, { count: 0, status: 'error', note: result.error });
-        continue;
-      }
-      let added = 0;
-      for (const draft of result.drafts) if (addDraft(draft)) added++;
-      statusMap.set(result.source.id, {
-        count: added,
-        status: added > 0 ? 'ok' : 'empty',
-        ...(added === 0 ? { note: 'No articles matched this idea right now.' } : {}),
-      });
-    }
-
-    // Google News queries (aggregated)
+    // Google News queries (aggregated into one source entry)
     let googleOkCount = 0;
     let googleAdded = 0;
     let googleError: string | undefined;
@@ -308,8 +271,8 @@ export async function runResearch(
       googleOkCount++;
       for (const draft of result.drafts) if (addDraft(draft)) googleAdded++;
     }
-    statusMap.set(GOOGLE_NEWS_FALLBACK_ID, {
-      count: 0,
+    statusMap.set('google-news', {
+      count: googleAdded,
       status: googleOkCount === 0 ? 'error' : googleAdded > 0 ? 'ok' : 'empty',
       ...(googleOkCount === 0 && googleError ? { note: googleError } : {}),
     });
@@ -330,14 +293,14 @@ export async function runResearch(
         addDraft(
           toDraft({
             sourceId: 'google-trends',
-            sourceName: 'Google Trends Indonesia',
+            sourceName: `Google Trends (${brief.regionCode})`,
             type: 'trend',
             title: `Google Trend: ${trend.keyword}`,
             snippet:
               [trend.approxTraffic ? `≈ ${trend.approxTraffic} searches` : '', trend.newsTitle ?? '']
                 .filter(Boolean)
                 .join(' · ') || undefined,
-            url: trend.newsUrl || trend.link || 'https://trends.google.com/trending?geo=ID',
+            url: trend.newsUrl || trend.link || `https://trends.google.com/trending?geo=${brief.regionCode}`,
             ...(trend.publishedAt ? { publishedAt: trend.publishedAt } : {}),
             relevance: Math.max(0.6, relevance),
           }),
@@ -371,26 +334,22 @@ export async function runResearch(
       });
     }
 
-    // OpenStreetMap via Overpass
-    if (osmResult.ok) {
-      const counts = assignPoisToDistricts(osmResult.points);
-      const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
-      if (total >= 30) {
-        osmCountsFinal = counts;
-        statusMap.set('osm-overpass', {
-          count: 0,
-          status: 'ok',
-          note: `${formatNumber(total)} food & drink POIs mapped to 30 districts (OpenStreetMap, ODbL).`,
-        });
-      } else {
-        statusMap.set('osm-overpass', { count: 0, status: 'error', note: 'Too few POIs received; using baseline.' });
-      }
+    // OpenStreetMap geocoding + Overpass observations per candidate area
+    locationObservations = Object.fromEntries(observationEntries.map((entry) => [entry.area, entry.observation]));
+    const liveEntries = observationEntries.filter((entry) => entry.observation.source === 'osm');
+    if (liveEntries.length > 0) {
+      statusMap.set('osm-overpass', {
+        count: liveEntries.length,
+        status: 'ok',
+        note: `${liveEntries.length} of ${observationEntries.length} candidate area${observationEntries.length === 1 ? '' : 's'} observed via OpenStreetMap (Nominatim geocoding + Overpass POIs; ODbL).`,
+      });
     } else {
-      statusMap.set('osm-overpass', { count: 0, status: 'error', note: osmResult.error ?? 'Overpass unavailable' });
-    }
-
-    for (const source of googleNewsSources) {
-      if (!statusMap.has(source.id)) statusMap.set(source.id, { count: 0, status: 'empty' });
+      const firstNote = observationEntries.find((entry) => entry.observation.note)?.observation.note;
+      statusMap.set('osm-overpass', {
+        count: 0,
+        status: 'error',
+        note: firstNote ?? 'OpenStreetMap observations unavailable; using neutral baseline.',
+      });
     }
   }
 
@@ -414,39 +373,22 @@ export async function runResearch(
   const countBySource = new Map<string, number>();
   for (const signal of signals) countBySource.set(signal.sourceId, (countBySource.get(signal.sourceId) ?? 0) + 1);
 
-  // Finalize Google News-only outlets from mapped signals.
-  for (const source of SOURCE_REGISTRY) {
-    if (source.engine !== 'google-news') continue;
-    const count = countBySource.get(source.id) ?? 0;
-    if (offline) {
-      statusMap.set(source.id, { count: 0, status: 'skipped', note: 'Offline mode.' });
-    } else if (count > 0) {
-      statusMap.set(source.id, { count, status: 'ok' });
-    } else {
-      const previous = statusMap.get(source.id);
-      statusMap.set(source.id, {
-        count: 0,
-        status: previous?.status === 'error' ? 'error' : 'empty',
-        note: previous?.note ?? 'No relevant articles in the current Google News results.',
-      });
-    }
-  }
-
   // Registered sources without a fetch attempt get explicit statuses.
   for (const source of SOURCE_REGISTRY) {
     if (statusMap.has(source.id)) continue;
-    if (source.engine === 'embedded') {
-      statusMap.set(source.id, { count: 0, status: 'ok', note: source.note ?? 'Embedded dataset.' });
+    if (source.engine === 'reference') {
+      statusMap.set(source.id, { count: 0, status: 'ok', note: source.note ?? 'Reference only — not fetched automatically.' });
     } else if (offline) {
       statusMap.set(source.id, { count: 0, status: 'skipped', note: 'Offline mode: network source not fetched.' });
     } else {
-      statusMap.set(source.id, { count: 0, status: 'skipped', note: source.note ?? 'Manual reference.' });
+      statusMap.set(source.id, { count: 0, status: 'skipped', note: source.note ?? 'Not fetched.' });
     }
   }
 
   const sourceStats: SourceStat[] = SOURCE_REGISTRY.map((source) => {
     const stat = statusMap.get(source.id) ?? { count: 0, status: 'skipped' as const };
-    const count = source.engine === 'embedded' ? 0 : (countBySource.get(source.id) ?? stat.count);
+    const count =
+      source.id === 'manual' || source.engine === 'reference' ? stat.count : (countBySource.get(source.id) ?? stat.count);
     if (count > 0 && stat.status !== 'ok') return { id: source.id, name: source.name, count, status: 'ok' as const };
     return { id: source.id, name: source.name, count, status: stat.status, ...(stat.note ? { note: stat.note } : {}) };
   });
@@ -489,25 +431,29 @@ export async function runResearch(
     notes.push(
       signals.length > 0
         ? `${signals.length} relevant signals were collected from ${sourceCount} sources (${recent30dCount} published in the last 30 days).`
-        : 'No matching news signals were found; the analysis relies on district data, category benchmarks, and model knowledge.',
+        : 'No matching news signals were found; the analysis relies on location observations, business-model benchmarks, and model knowledge.',
     );
+    const liveAreas = locationObservations
+      ? Object.values(locationObservations).filter((observation) => observation.source === 'osm').length
+      : 0;
+    const totalAreas = locationObservations ? Object.keys(locationObservations).length : 0;
     notes.push(
-      osmCountsFinal
-        ? (statusMap.get('osm-overpass')?.note ?? 'OpenStreetMap POI data is available.')
-        : 'OpenStreetMap POI data is unavailable; location scores use the editorial baseline.',
+      liveAreas > 0
+        ? `OpenStreetMap observations are available for ${liveAreas} of ${totalAreas} candidate area${totalAreas === 1 ? '' : 's'}.`
+        : 'OpenStreetMap observations were unavailable; location scores use a neutral baseline.',
     );
   }
 
   return {
     generatedAt: new Date().toISOString(),
     queryTerms: profile.queries,
+    regionCode: brief.regionCode,
     signals,
     trendKeywords: trendKeywordsFinal,
     sourceStats,
     trendsStatus:
       statusMap.get('google-trends')?.status === 'ok' || statusMap.get('google-trends')?.status === 'empty' ? 'ok' : 'error',
-    poiStatus: osmCountsFinal ? 'live' : 'fallback',
-    ...(osmCountsFinal ? { osmCounts: osmCountsFinal } : {}),
+    ...(locationObservations ? { locationObservations } : {}),
     momentum: {
       signalCount: signals.length,
       recent30dCount,

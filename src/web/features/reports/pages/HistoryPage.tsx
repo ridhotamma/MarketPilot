@@ -3,7 +3,7 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import { Alert, Box, Button, Card, Chip, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
-import { formatCurrency, formatDate, formatPercent } from '~/shared/format';
+import { formatAmount, formatDate, formatPercent } from '~/shared/format';
 import { navigate } from '~/web/app/router';
 import { PageContainer } from '~/web/components/ui/PageContainer';
 import { PageHeader } from '~/web/components/ui/PageHeader';
@@ -143,7 +143,7 @@ export function HistoryPage() {
               </Typography>
 
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                {report.categoryLabel} · {formatCurrency(report.budget, { compact: true })} budget ·{' '}
+                {report.categoryLabel} · {report.location} · {formatAmount(report.budget, { compact: true })} budget ·{' '}
                 {report.aiStatus === 'ai'
                   ? `AI · ${report.providerName ?? 'Provider'}`
                   : report.aiStatus === 'local-fallback'
@@ -163,9 +163,9 @@ export function HistoryPage() {
                 }}
               >
                 {[
-                  { label: 'Price', value: formatCurrency(report.recommendedPrice) },
+                  { label: 'Price', value: formatAmount(report.recommendedPrice) },
                   { label: 'Margin', value: formatPercent(report.grossMarginPct) },
-                  { label: 'Top district', value: report.topDistrict },
+                  { label: 'Top area', value: report.topArea },
                 ].map((item) => (
                   <Box key={item.label} sx={{ minWidth: 0 }}>
                     <Typography

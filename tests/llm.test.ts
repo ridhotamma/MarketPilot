@@ -443,24 +443,28 @@ describe('AI JSON extraction and sanitization', () => {
     "stage": "Growing",
     "drivers": [{ "title": "Demand rising", "detail": "Many positive articles", "sourceIds": ["s1", "s99"] }],
     "risks": [
-      { "title": "Competition", "severity": "HIGH", "detail": "Crowded", "mitigation": "Differentiate taste" },
+      { "title": "Competition", "severity": "HIGH", "detail": "Crowded", "mitigation": "Differentiate quality" },
       { "title": "Costs", "severity": "weird", "detail": "Rising", "mitigation": "Backup supplier" }
     ],
     "opportunities": ["Bundle deal", 123, ""]
   },
-  "pricing": { "recommendedPrice": "IDR 21,000", "priceMin": "18,000", "priceMax": 26000, "rationale": "Market price", "bundleIdeas": ["Drink combo"] },
-  "cogsDraft": {
-    "ingredients": [
-      { "name": "Chicken", "qtyPerPortion": 120, "unit": "gram", "packPrice": 40000, "packSize": 1, "packUnit": "kg" },
-      { "name": "Broken", "qtyPerPortion": 0, "unit": "gram", "packPrice": -5, "packSize": 0, "packUnit": "kg" }
+  "positioning": {
+    "offerIdeas": [{ "name": "Starter package", "description": "Core offer bundle", "price": "45", "role": "Bundle" }]
+  },
+  "pricing": { "recommendedPrice": "29", "priceMin": "18", "priceMax": 42, "rationale": "Market price", "bundleIdeas": ["Add-on"] },
+  "costModelDraft": {
+    "costItems": [
+      { "name": "Materials", "qtyPerUnit": "2", "unit": "unit", "packPrice": "14", "packSize": 1, "packUnit": "unit" },
+      { "name": "Broken", "qtyPerUnit": 0, "unit": "unit", "packPrice": -5, "packSize": 0, "packUnit": "unit" }
     ],
+    "packagingCostPerUnit": 1.5,
     "wastagePct": 200,
     "platformFeePct": 15,
-    "ingredients_extra": true,
+    "costItems_extra": true
   },
-  "location": { "topDistricts": [{ "name": "Coblong", "reason": "Near campuses", "suggestedMicroLocations": ["Jl. Dago"] }] },
+  "location": { "topAreas": [{ "name": "Downtown", "reason": "Near commuters", "suggestedMicroLocations": ["Main St"] }] },
   "confidence": "HIGH",
-  "dataGaps": ["Ingredient prices not surveyed"],
+  "dataGaps": ["Local prices not surveyed"],
   "unknownField": true
 }
 \`\`\``;
@@ -470,20 +474,29 @@ describe('AI JSON extraction and sanitization', () => {
     expect(analysis.trend?.risks?.[0]?.severity).toBe('high');
     expect(analysis.trend?.risks?.[1]?.severity).toBe('medium');
     expect(analysis.trend?.opportunities).toEqual(['Bundle deal', '123']);
-    expect(analysis.pricing?.recommendedPrice).toBe(21000);
-    expect(analysis.pricing?.priceMin).toBe(18000);
-    expect(analysis.pricing?.priceMax).toBe(26000);
-    expect(analysis.cogsDraft?.ingredients).toHaveLength(1);
-    expect(analysis.cogsDraft?.ingredients?.[0]).toMatchObject({
-      id: 'ai-ingredient-1',
-      name: 'Chicken',
-      qtyPerPortion: 120,
-      packUnit: 'kg',
+    expect(analysis.positioning?.offerIdeas).toHaveLength(1);
+    expect(analysis.positioning?.offerIdeas?.[0]).toMatchObject({
+      name: 'Starter package',
+      description: 'Core offer bundle',
+      price: 45,
+      role: 'Bundle',
     });
-    expect(analysis.cogsDraft?.wastagePct).toBe(30);
-    expect(analysis.location?.topDistricts?.[0]?.suggestedMicroLocations).toEqual(['Jl. Dago']);
+    expect(analysis.pricing?.recommendedPrice).toBe(29);
+    expect(analysis.pricing?.priceMin).toBe(18);
+    expect(analysis.pricing?.priceMax).toBe(42);
+    expect(analysis.costModelDraft?.costItems).toHaveLength(1);
+    expect(analysis.costModelDraft?.costItems?.[0]).toMatchObject({
+      id: 'ai-cost-item-1',
+      name: 'Materials',
+      qtyPerUnit: 2,
+      unit: 'unit',
+      packUnit: 'unit',
+    });
+    expect(analysis.costModelDraft?.packagingCostPerUnit).toBe(1.5);
+    expect(analysis.costModelDraft?.wastagePct).toBe(30);
+    expect(analysis.location?.topAreas?.[0]?.suggestedMicroLocations).toEqual(['Main St']);
     expect(analysis.confidence).toBe('high');
-    expect(analysis.dataGaps).toEqual(['Ingredient prices not surveyed']);
+    expect(analysis.dataGaps).toEqual(['Local prices not surveyed']);
   });
 
   test('non-object JSON throws a validation error and empty objects sanitize safely', () => {

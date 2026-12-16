@@ -5,7 +5,7 @@ export const REPORT_TAB_LABELS: Record<ReportTab, string> = {
   overview: 'Overview',
   trends: 'Trends & Signals',
   buyers: 'Buyers',
-  pricing: 'Pricing & COGS',
+  pricing: 'Pricing & Costs',
   locations: 'Locations',
   action: 'Action Plan',
   sources: 'Sources',

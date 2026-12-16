@@ -1,10 +1,10 @@
 import type {
   AiAnalysis,
-  CogsDraft,
   Confidence,
-  Ingredient,
+  CostItem,
+  CostModelDraft,
   Kpi,
-  MenuIdea,
+  OfferIdea,
   Persona,
   PlanWeek,
   PriceSensitivity,
@@ -53,10 +53,6 @@ function asStringList(value: unknown, maxItems = 12): string[] {
     )
     .filter(Boolean)
     .slice(0, maxItems);
-}
-
-function asStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.map((item) => asString(item)).filter((item): item is string => Boolean(item)) : [];
 }
 
 function asRecordArray(value: unknown, maxItems = 10): Record<string, unknown>[] {
@@ -129,7 +125,7 @@ function parsePersonas(value: unknown): Persona[] {
     .filter((item): item is Persona => item !== null);
 }
 
-function parseMenuIdeas(value: unknown): MenuIdea[] {
+function parseOfferIdeas(value: unknown): OfferIdea[] {
   return asRecordArray(value, 8)
     .map((item) => {
       const name = asString(item.name, 160);
@@ -142,7 +138,7 @@ function parseMenuIdeas(value: unknown): MenuIdea[] {
         ...(asString(item.role, 80) ? { role: asString(item.role, 80)! } : {}),
       };
     })
-    .filter((item): item is MenuIdea => item !== null);
+    .filter((item): item is OfferIdea => item !== null);
 }
 
 function parseChannels(value: unknown): SalesChannelFit[] {
@@ -200,33 +196,33 @@ function parsePlan(value: unknown): PlanWeek[] {
     .sort((a, b) => a.week - b.week);
 }
 
-function parseCogsDraft(value: unknown): Partial<CogsDraft> | undefined {
+function parseCostModelDraft(value: unknown): Partial<CostModelDraft> | undefined {
   const draft = asRecord(value);
   if (!draft) return undefined;
-  const result: Partial<CogsDraft> = {};
+  const result: Partial<CostModelDraft> = {};
 
-  const ingredientRows = Array.isArray(draft.ingredients) ? draft.ingredients : [];
-  const ingredients: Ingredient[] = [];
-  for (const row of ingredientRows) {
+  const itemRows = Array.isArray(draft.costItems) ? draft.costItems : [];
+  const costItems: CostItem[] = [];
+  for (const row of itemRows) {
     if (!isRecord(row)) continue;
     const name = asString(row.name, 120);
-    const qty = asNumber(row.qtyPerPortion);
+    const qty = asNumber(row.qtyPerUnit);
     const packPrice = asNumber(row.packPrice);
     const packSize = asNumber(row.packSize);
     if (!name || qty === undefined || packPrice === undefined || packSize === undefined) continue;
     if (qty <= 0 || packPrice < 0 || packSize <= 0) continue;
-    ingredients.push({
-      id: `ai-ingredient-${ingredients.length + 1}`,
+    costItems.push({
+      id: `ai-cost-item-${costItems.length + 1}`,
       name,
-      qtyPerPortion: Math.max(0, qty),
-      unit: asString(row.unit, 24) ?? 'gram',
+      qtyPerUnit: Math.max(0, qty),
+      unit: asString(row.unit, 24) ?? 'unit',
       packPrice: Math.max(0, packPrice),
       packSize: Math.max(0.0001, packSize),
-      packUnit: asString(row.packUnit, 24) ?? 'gram',
+      packUnit: asString(row.packUnit, 24) ?? 'unit',
     });
-    if (ingredients.length >= 15) break;
+    if (costItems.length >= 15) break;
   }
-  result.ingredients = ingredients;
+  result.costItems = costItems;
   result.assumptions = asStringList(draft.assumptions, 8);
 
   const categoryLabel = asString(draft.categoryLabel, 120);
@@ -234,11 +230,11 @@ function parseCogsDraft(value: unknown): Partial<CogsDraft> | undefined {
 
   const numberFields: [
     keyof Pick<
-      CogsDraft,
-      | 'packagingCostPerPortion'
-      | 'laborCostPerPortion'
-      | 'utilityCostPerPortion'
-      | 'overheadCostPerPortion'
+      CostModelDraft,
+      | 'packagingCostPerUnit'
+      | 'laborCostPerUnit'
+      | 'utilityCostPerUnit'
+      | 'overheadCostPerUnit'
       | 'wastagePct'
       | 'platformFeePct'
       | 'otherVariablePct'
@@ -247,10 +243,10 @@ function parseCogsDraft(value: unknown): Partial<CogsDraft> | undefined {
     number,
     number,
   ][] = [
-    ['packagingCostPerPortion', 0, Number.MAX_SAFE_INTEGER],
-    ['laborCostPerPortion', 0, Number.MAX_SAFE_INTEGER],
-    ['utilityCostPerPortion', 0, Number.MAX_SAFE_INTEGER],
-    ['overheadCostPerPortion', 0, Number.MAX_SAFE_INTEGER],
+    ['packagingCostPerUnit', 0, Number.MAX_SAFE_INTEGER],
+    ['laborCostPerUnit', 0, Number.MAX_SAFE_INTEGER],
+    ['utilityCostPerUnit', 0, Number.MAX_SAFE_INTEGER],
+    ['overheadCostPerUnit', 0, Number.MAX_SAFE_INTEGER],
     ['wastagePct', 0, 30],
     ['platformFeePct', 0, 45],
     ['otherVariablePct', 0, 20],
@@ -263,7 +259,7 @@ function parseCogsDraft(value: unknown): Partial<CogsDraft> | undefined {
 
   const fixed = asRecord(draft.fixedCostsMonthly);
   if (fixed) {
-    const fixedResult: NonNullable<CogsDraft['fixedCostsMonthly']> = {};
+    const fixedResult: NonNullable<CostModelDraft['fixedCostsMonthly']> = {};
     for (const key of ['rent', 'salaries', 'utilities', 'equipmentDepreciation', 'marketing', 'other'] as const) {
       const parsed = asNumber(fixed[key]);
       if (parsed !== undefined) fixedResult[key] = Math.max(0, parsed);
@@ -273,7 +269,7 @@ function parseCogsDraft(value: unknown): Partial<CogsDraft> | undefined {
 
   const units = asRecord(draft.unitsPerDay);
   if (units) {
-    const unitsResult: NonNullable<CogsDraft['unitsPerDay']> = {};
+    const unitsResult: NonNullable<CostModelDraft['unitsPerDay']> = {};
     for (const key of ['conservative', 'base', 'optimistic'] as const) {
       const parsed = asNumber(units[key]);
       if (parsed !== undefined) unitsResult[key] = clamp(parsed, 0, 10_000);
@@ -328,7 +324,7 @@ export function parseAiAnalysis(text: string): AiAnalysis {
         ? { valueProposition: asString(positioning.valueProposition, 1200)! }
         : {}),
       differentiators: asStringList(positioning.differentiators, 8),
-      menuIdeas: parseMenuIdeas(positioning.menuIdeas),
+      offerIdeas: parseOfferIdeas(positioning.offerIdeas),
       brandingIdeas: asStringList(positioning.brandingIdeas, 8),
       salesChannels: parseChannels(positioning.salesChannels),
     };
@@ -352,12 +348,12 @@ export function parseAiAnalysis(text: string): AiAnalysis {
     };
   }
 
-  const cogsDraft = parseCogsDraft(extracted.cogsDraft);
-  if (cogsDraft) output.cogsDraft = cogsDraft;
+  const costModelDraft = parseCostModelDraft(extracted.costModelDraft);
+  if (costModelDraft) output.costModelDraft = costModelDraft;
 
   const location = asRecord(extracted.location);
   if (location) {
-    const topDistricts = asRecordArray(location.topDistricts, 6)
+    const topAreas = asRecordArray(location.topAreas, 6)
       .map((item) => {
         const name = asString(item.name, 140);
         if (!name) return null;
@@ -370,7 +366,7 @@ export function parseAiAnalysis(text: string): AiAnalysis {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
     output.location = {
-      topDistricts,
+      topAreas,
       ...(asString(location.strategyNote, 1200) ? { strategyNote: asString(location.strategyNote, 1200)! } : {}),
       ...(asString(location.channelFit, 800) ? { channelFit: asString(location.channelFit, 800)! } : {}),
     };
@@ -403,5 +399,3 @@ export function parseAiAnalysis(text: string): AiAnalysis {
   output.dataGaps = asStringList(extracted.dataGaps, 8);
   return output;
 }
-
-export { asStringArray };

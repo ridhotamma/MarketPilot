@@ -15,11 +15,12 @@ describe('SQLite persistence', () => {
     service = new ReportService(new DrizzleReportRepository(db));
     report = await createContainer({ db, env: {}, offline: true }).analysis.execute({
       brief: {
-        idea: 'Palm sugar iced milk coffee for students',
-        categoryId: 'coffee-drinks',
-        city: 'Bandung City',
-        budget: 25_000_000,
-        channels: ['takeaway', 'delivery'],
+        idea: 'Open a neighborhood bike repair shop with same-day service',
+        categoryId: 'local-services',
+        location: 'Portland, Oregon',
+        regionCode: 'US',
+        budget: 10_000,
+        channels: ['in-person', 'online'],
       },
     });
   });
@@ -30,12 +31,14 @@ describe('SQLite persistence', () => {
     const summary = service.save(report);
     expect(summary.id).toBe(report.id);
     expect(summary.idea).toBe(report.brief.idea);
-    expect(summary.categoryId).toBe('coffee-drinks');
+    expect(summary.categoryId).toBe('local-services');
+    expect(summary.location).toBe('Portland, Oregon');
     expect(summary.overallScore).toBe(report.scores.overall);
     expect(summary.recommendedPrice).toBe(report.pricing.recommendedPrice);
-    expect(summary.topDistrict).toBe(report.location.top[0]!.name);
+    expect(summary.topArea).toBe(report.location.top[0]!.name);
+    expect(summary.directCostPerUnit).toBe(Math.round(report.economics.result.directCostPerUnit));
     expect(summary.baseMonthlyProfit).toBe(
-      Math.round(report.cogs.result.scenarios.find((scenario) => scenario.key === 'base')!.profitMonthly),
+      Math.round(report.economics.result.scenarios.find((scenario) => scenario.key === 'base')!.profitMonthly),
     );
     expect(summarizeReport(report)).toEqual(summary);
 
@@ -47,7 +50,7 @@ describe('SQLite persistence', () => {
     const fetched = service.get(report.id)!;
     expect(fetched.id).toBe(report.id);
     expect(fetched.pricing.recommendedPrice).toBe(report.pricing.recommendedPrice);
-    expect(fetched.brief.categoryId).toBe('coffee-drinks');
+    expect(fetched.brief.categoryId).toBe('local-services');
     expect(service.get('missing')).toBeNull();
 
     // Upsert keeps a single row

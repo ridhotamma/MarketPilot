@@ -20,7 +20,7 @@ export function relevanceScore(text: string, profile: QueryProfile): number {
 /**
  * News-specific relevance: requires at least one strong keyword in the TITLE
  * (not just the snippet), demotes snippet-only matches, and drops crime/accident
- * stories that merely mention a food word.
+ * stories that merely mention a matching topic.
  */
 export function evaluateNewsRelevance(
   title: string,

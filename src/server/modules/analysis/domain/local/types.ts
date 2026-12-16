@@ -1,16 +1,16 @@
-import type { CogsDraft, CogsResult, IdeaBrief, LocationResult, ResearchBundle } from '~/shared/types';
-import type { CategoryTemplate } from '~/shared/data/categories';
+import type { CostModelDraft, EconomicsResult, IdeaBrief, LocationResult, ResearchBundle } from '~/shared/types';
+import type { BusinessTemplate } from '~/shared/data/templates';
 
 export interface LocalContext {
   brief: IdeaBrief;
-  category: CategoryTemplate;
+  template: BusinessTemplate;
   research: ResearchBundle;
   location: LocationResult;
 }
 
 export interface BaselinePricing {
-  draft: CogsDraft;
-  baseResult: CogsResult;
+  draft: CostModelDraft;
+  baseResult: EconomicsResult;
   recommendedPrice: number;
   marketPrice: number;
   priceMin: number;

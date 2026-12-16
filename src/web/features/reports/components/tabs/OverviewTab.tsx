@@ -4,15 +4,15 @@ import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import { Alert, Box, Button, Card, Chip, LinearProgress, Stack, Typography } from '@mui/material';
-import type { AnalysisReport, CogsInput, CogsResult } from '~/shared/types';
+import type { AnalysisReport, EconomicsResult } from '~/shared/types';
 import { CHANNEL_LABELS } from '~/shared/types';
-import { formatCurrency, formatNumber, formatPercent } from '~/shared/format';
+import { formatAmount, formatNumber, formatPercent } from '~/shared/format';
 import { SectionHeading } from '~/web/components/ui/SectionHeading';
 import type { ReportTab } from '~/web/features/reports/components/tabs-config';
 
 interface OverviewTabProps {
   report: AnalysisReport;
-  live: { input: CogsInput; result: CogsResult; isEdited: boolean; onReset: () => void };
+  live: { result: EconomicsResult; isEdited: boolean; onReset: () => void };
   onNavigate: (tab: ReportTab) => void;
 }
 
@@ -30,7 +30,7 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
       tab: 'trends',
     },
     {
-      label: 'Best location',
+      label: 'Location fit',
       value: report.scores.location,
       weight: '35%',
       note: report.location.top[0]?.name ?? '—',
@@ -47,31 +47,30 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
     },
   ];
   const keyNumbers = [
-    { label: 'Suggested selling price', value: formatCurrency(result.sellingPrice) },
-    { label: 'Direct COGS / portion', value: formatCurrency(result.directCostPerPortion) },
+    { label: 'Suggested selling price', value: formatAmount(result.sellingPrice) },
+    { label: 'Direct cost / unit', value: formatAmount(result.directCostPerUnit) },
     {
-      label: 'Gross profit / portion',
-      value: formatCurrency(result.grossProfitPerPortion),
+      label: 'Gross profit / unit',
+      value: formatAmount(result.grossProfitPerUnit),
       sub: formatPercent(result.grossMarginPct),
     },
     {
-      label: 'Net profit / portion (after fees)',
-      value: formatCurrency(result.netProfitPerPortion),
+      label: 'Net profit / unit (after fees)',
+      value: formatAmount(result.netProfitPerUnit),
       sub: formatPercent(result.netMarginPct),
     },
     {
       label: 'Break-even point',
-      value:
-        result.breakEvenUnitsPerDay !== null ? `${Math.ceil(result.breakEvenUnitsPerDay)} portions/day` : 'Not reachable yet',
+      value: result.breakEvenUnitsPerDay !== null ? `${Math.ceil(result.breakEvenUnitsPerDay)} units/day` : 'Not reachable yet',
       sub:
         result.breakEvenUnitsPerMonth !== null
-          ? `${formatNumber(Math.ceil(result.breakEvenUnitsPerMonth))} portions/month`
+          ? `${formatNumber(Math.ceil(result.breakEvenUnitsPerMonth))} units/month`
           : undefined,
     },
     {
       label: 'Monthly net profit (realistic)',
-      value: baseScenario ? formatCurrency(baseScenario.profitMonthly) : '—',
-      sub: baseScenario ? `${baseScenario.unitsPerDay} portions/day` : undefined,
+      value: baseScenario ? formatAmount(baseScenario.profitMonthly) : '—',
+      sub: baseScenario ? `${baseScenario.unitsPerDay} units/day` : undefined,
       negative: (baseScenario?.profitMonthly ?? 0) < 0,
     },
   ];
@@ -200,7 +199,7 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
             <Box>
               <Typography variant="h6">Key numbers</Typography>
               <Typography variant="body2" color="text.secondary">
-                Update live when you edit the COGS calculator.
+                Update live when you edit the cost calculator.
               </Typography>
             </Box>
             <Chip
@@ -248,7 +247,7 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
             ))}
           </Stack>
           <Button variant="outlined" startIcon={<LightbulbOutlinedIcon />} onClick={() => onNavigate('pricing')}>
-            Open COGS & pricing calculator
+            Open cost & pricing calculator
           </Button>
         </Card>
       </Box>
@@ -265,13 +264,13 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
           {
             tab: 'pricing' as ReportTab,
             kicker: 'Price & margin',
-            title: formatCurrency(result.sellingPrice),
-            text: `Gross margin ${formatPercent(result.grossMarginPct)} · net profit ${formatCurrency(result.netProfitPerPortion)}/portion before fixed costs.`,
-            action: 'Open pricing & COGS',
+            title: formatAmount(result.sellingPrice),
+            text: `Gross margin ${formatPercent(result.grossMarginPct)} · net profit ${formatAmount(result.netProfitPerUnit)}/unit before fixed costs.`,
+            action: 'Open pricing & costs',
           },
           {
             tab: 'locations' as ReportTab,
-            kicker: 'Priority location',
+            kicker: 'Priority area',
             title: report.location.top[0]?.name ?? '—',
             text: `Score ${report.location.top[0]?.score ?? 0}/100 · then ${report.location.top
               .slice(1)
@@ -325,7 +324,7 @@ export function OverviewTab({ report, live, onNavigate }: OverviewTabProps) {
             <Box>
               <Typography variant="h6">Start here — week one</Typography>
               <Typography variant="body2" color="text.secondary">
-                {weekOne?.focus ?? 'Validate taste, price, and demand.'}
+                {weekOne?.focus ?? 'Validate the offer, price, and demand.'}
               </Typography>
             </Box>
             <Button size="small" endIcon={<ArrowForwardRoundedIcon />} onClick={() => onNavigate('action')}>

@@ -14,16 +14,15 @@ import {
   Typography,
 } from '@mui/material';
 import type { LocationResult } from '~/shared/types';
-import { formatNumber, formatPercent } from '~/shared/format';
 import { tierColor } from '~/web/features/reports/components/tabs/locations/tierColor';
 
-interface DistrictRankingTableProps {
+interface AreaRankingTableProps {
   location: LocationResult;
   selectedId: string;
   onSelect: (id: string) => void;
 }
 
-export function DistrictRankingTable({ location, selectedId, onSelect }: DistrictRankingTableProps) {
+export function AreaRankingTable({ location, selectedId, onSelect }: AreaRankingTableProps) {
   return (
     <Card sx={{ p: 2.5 }}>
       <Stack
@@ -32,31 +31,29 @@ export function DistrictRankingTable({ location, selectedId, onSelect }: Distric
         sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}
       >
         <Box>
-          <Typography variant="h6">Full ranking of 30 districts</Typography>
+          <Typography variant="h6">Full ranking of {location.rows.length} candidate areas</Typography>
           <Typography variant="body2" color="text.secondary">
-            Click a row to inspect its components, hotspots, and watch-outs. Higher score = better fit to test first.
+            Click a row to inspect its components, observation data, and watch-outs. Higher score = better fit to test first.
           </Typography>
         </Box>
         <Stack direction="row" spacing={0.6} useFlexGap sx={{ flexWrap: 'wrap' }}>
-          <Chip size="small" color="success" label="Top priority" />
-          <Chip size="small" color="warning" label="Strong candidate" />
-          <Chip size="small" color="info" label="Worth considering" />
-          <Chip size="small" label="Secondary" />
+          <Chip size="small" color="success" label="Top pick" />
+          <Chip size="small" color="warning" label="Strong option" />
+          <Chip size="small" color="info" label="Worth exploring" />
+          <Chip size="small" label="Backup" />
         </Stack>
       </Stack>
       <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
-        <Table size="small" sx={{ minWidth: 980 }}>
+        <Table size="small" sx={{ minWidth: 760 }}>
           <TableHead>
             <TableRow>
               <TableCell>#</TableCell>
-              <TableCell>District</TableCell>
+              <TableCell>Area</TableCell>
               <TableCell>Score</TableCell>
               <TableCell>Tier</TableCell>
-              <TableCell align="right">Population 2024</TableCell>
-              <TableCell align="right">Growth</TableCell>
-              <TableCell align="right">Traffic</TableCell>
-              <TableCell align="right">Food density</TableCell>
-              <TableCell align="right">Rent</TableCell>
+              <TableCell align="right">Activity POIs</TableCell>
+              <TableCell align="right">Transit POIs</TableCell>
+              <TableCell>Data</TableCell>
               <TableCell />
             </TableRow>
           </TableHead>
@@ -84,9 +81,11 @@ export function DistrictRankingTable({ location, selectedId, onSelect }: Distric
                     <Typography variant="body2" sx={{ fontWeight: 750 }}>
                       {row.name}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {row.character}
-                    </Typography>
+                    {row.raw.displayName && row.raw.displayName !== row.name ? (
+                      <Typography variant="caption" color="text.secondary">
+                        {row.raw.displayName}
+                      </Typography>
+                    ) : null}
                   </TableCell>
                   <TableCell>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -100,7 +99,7 @@ export function DistrictRankingTable({ location, selectedId, onSelect }: Distric
                           bgcolor: 'rgba(36,158,220,0.12)',
                           '& .MuiLinearProgress-bar': {
                             borderRadius: 99,
-                            bgcolor: row.rank <= 3 ? 'primary.main' : 'warning.main',
+                            bgcolor: row.tier === 'Top pick' ? 'primary.main' : 'warning.main',
                           },
                         }}
                       />
@@ -112,11 +111,17 @@ export function DistrictRankingTable({ location, selectedId, onSelect }: Distric
                   <TableCell>
                     <Chip size="small" color={tierColor(row.tier)} label={row.tier} sx={{ fontSize: '0.68rem', height: 22 }} />
                   </TableCell>
-                  <TableCell align="right">{formatNumber(row.population2024)}</TableCell>
-                  <TableCell align="right">{formatPercent(row.growthPct, 2)}</TableCell>
-                  <TableCell align="right">{row.raw.commercialIndex}</TableCell>
-                  <TableCell align="right">{row.raw.foodDensity}</TableCell>
-                  <TableCell align="right">{row.raw.rentIndex}</TableCell>
+                  <TableCell align="right">{row.raw.source === 'osm' ? (row.raw.activityCount ?? 0) : '—'}</TableCell>
+                  <TableCell align="right">{row.raw.source === 'osm' ? (row.raw.transitCount ?? 0) : '—'}</TableCell>
+                  <TableCell>
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      color={row.raw.source === 'osm' ? 'primary' : 'default'}
+                      label={row.raw.source === 'osm' ? 'OSM' : 'Baseline'}
+                      sx={{ height: 21, fontSize: '0.64rem' }}
+                    />
+                  </TableCell>
                   <TableCell>
                     <ExpandMoreRoundedIcon
                       sx={{
@@ -134,8 +139,8 @@ export function DistrictRankingTable({ location, selectedId, onSelect }: Distric
         </Table>
       </TableContainer>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
-        Traffic, culinary density, and rent are editorial indices from 0–100 (not rupiah or official statistics). Population and
-        growth come from BPS Bandung City (2024).
+        Activity POIs cover shops, amenities, offices, leisure, and tourism; transit POIs cover public transport, bus stops, and
+        rail stations inside the sampled radius. Areas without live data show a neutral baseline.
       </Typography>
     </Card>
   );

@@ -1,5 +1,5 @@
 import type { IdeaBrief, ResearchBundle } from '~/shared/types';
-import type { CategoryTemplate } from '~/shared/data/categories';
+import type { BusinessTemplate } from '~/shared/data/templates';
 import type { Db } from '~/server/kernel/database';
 import { createCachedTextFetcher } from '~/server/modules/research/infrastructure/cached-text-fetcher';
 import { DrizzleCacheRepository } from '~/server/modules/research/infrastructure/drizzle-cache.repository';
@@ -22,10 +22,10 @@ export class ResearchService {
     this.overpassState = new DrizzleMetaRepository(db);
   }
 
-  run(brief: IdeaBrief, category: CategoryTemplate, options: ResearchOptions = {}): Promise<ResearchBundle> {
+  run(brief: IdeaBrief, template: BusinessTemplate, options: ResearchOptions = {}): Promise<ResearchBundle> {
     return runResearch(
       brief,
-      category,
+      template,
       { fetcher: this.fetcher, overpassState: this.overpassState },
       { ...options, offline: options.offline ?? this.defaults.offline },
     );

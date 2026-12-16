@@ -1,90 +1,57 @@
 import type { Channel, LocationComponents, LocationWeights } from '~/shared/types';
 
 const CHANNEL_WEIGHTS: Record<Channel, LocationWeights> = {
-  'dine-in': {
-    audience: 0.25,
-    population: 0.1,
-    growth: 0.05,
-    traffic: 0.25,
-    competition: 0.1,
-    rentAffordability: 0.1,
-    access: 0.1,
-    delivery: 0.05,
+  online: {
+    marketActivity: 0.25,
+    competition: 0.25,
+    access: 0.15,
+    audienceFit: 0.35,
   },
-  takeaway: {
-    audience: 0.2,
-    population: 0.2,
-    growth: 0.05,
-    traffic: 0.15,
-    competition: 0.15,
-    rentAffordability: 0.1,
-    access: 0.05,
-    delivery: 0.1,
+  'in-person': {
+    marketActivity: 0.35,
+    competition: 0.2,
+    access: 0.3,
+    audienceFit: 0.15,
   },
   delivery: {
-    audience: 0.15,
-    population: 0.25,
-    growth: 0.05,
-    traffic: 0.05,
-    competition: 0.15,
-    rentAffordability: 0.15,
-    access: 0.05,
-    delivery: 0.15,
+    marketActivity: 0.3,
+    competition: 0.25,
+    access: 0.3,
+    audienceFit: 0.15,
   },
-  catering: {
-    audience: 0.25,
-    population: 0.25,
-    growth: 0.05,
-    traffic: 0.1,
-    competition: 0.1,
-    rentAffordability: 0.05,
+  partnerships: {
+    marketActivity: 0.25,
+    competition: 0.25,
     access: 0.15,
-    delivery: 0.05,
+    audienceFit: 0.35,
   },
 };
 
-export const DEFAULT_CHANNELS: Channel[] = ['takeaway', 'delivery', 'dine-in'];
+export const DEFAULT_CHANNELS: Channel[] = ['online', 'in-person', 'delivery'];
 
 export const COMPONENT_LABELS: Record<keyof LocationComponents, string> = {
-  population: 'population base',
-  growth: 'population growth',
-  audience: 'buyer segment fit',
-  traffic: 'commercial traffic',
+  marketActivity: 'market activity',
   competition: 'competitive room',
-  rentAffordability: 'rent affordability',
-  access: 'location access',
-  delivery: 'delivery readiness',
+  access: 'access',
+  audienceFit: 'audience fit',
 };
 
-export const COMPONENT_ORDER: (keyof LocationComponents)[] = [
-  'audience',
-  'traffic',
-  'population',
-  'competition',
-  'rentAffordability',
-  'growth',
-  'access',
-  'delivery',
-];
+export const COMPONENT_ORDER: (keyof LocationComponents)[] = ['marketActivity', 'competition', 'access', 'audienceFit'];
 
 export const CHANNEL_FOCUS_LABEL: Record<Channel, string> = {
-  'dine-in': 'Dine-in',
-  takeaway: 'Takeaway',
+  online: 'Online',
+  'in-person': 'In person',
   delivery: 'Delivery',
-  catering: 'Catering',
+  partnerships: 'Partnerships',
 };
 
 export function getChannelWeights(channels: Channel[], budget: number): { weights: LocationWeights; focusLabel: string } {
   const selected = channels.length > 0 ? channels : DEFAULT_CHANNELS;
   const base: LocationWeights = {
-    population: 0,
-    growth: 0,
-    audience: 0,
-    traffic: 0,
+    marketActivity: 0,
     competition: 0,
-    rentAffordability: 0,
     access: 0,
-    delivery: 0,
+    audienceFit: 0,
   };
   for (const channel of selected) {
     const weights = CHANNEL_WEIGHTS[channel];
@@ -92,14 +59,21 @@ export function getChannelWeights(channels: Channel[], budget: number): { weight
       base[key] += weights[key] / selected.length;
     }
   }
-  // Smaller budgets need affordable rent; bigger budgets can afford prime locations.
-  const rentModifier = budget < 15_000_000 ? 1.6 : budget < 40_000_000 ? 1.15 : budget >= 75_000_000 ? 0.7 : 1;
-  base.rentAffordability *= rentModifier;
+  // Smaller budgets put a little more emphasis on easy access; larger budgets can prioritize activity.
+  if (budget > 0 && budget < 2_000) base.access *= 1.5;
+  else if (budget > 0 && budget < 10_000) base.access *= 1.2;
+  else if (budget >= 50_000) base.marketActivity *= 1.1;
+
   const total = Object.values(base).reduce((sum, value) => sum + value, 0);
+  const keys = Object.keys(base) as (keyof LocationWeights)[];
   const weights = {} as LocationWeights;
-  for (const key of Object.keys(base) as (keyof LocationWeights)[]) {
+  for (const key of keys) {
     weights[key] = Math.round((base[key] / total) * 1000) / 1000;
   }
+  // Absorb rounding drift into the largest weight so weights always sum to exactly 1.
+  const largest = keys.reduce((best, key) => (weights[key] > weights[best] ? key : best), keys[0]!);
+  const roundedTotal = keys.reduce((sum, key) => sum + weights[key], 0);
+  weights[largest] = Math.round((weights[largest] + (1 - roundedTotal)) * 1000) / 1000;
   const focusLabel = selected.map((channel) => CHANNEL_FOCUS_LABEL[channel]).join(' + ');
   return { weights, focusLabel };
 }
