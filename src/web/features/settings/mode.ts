@@ -23,7 +23,7 @@ export function computeAiModeInfo(config: AppConfig, settings: StoredSettings): 
     if (preset) {
       return {
         pill: {
-          label: `AI: ${preset.name}`,
+          label: `AI · ${preset.name.split(' (')[0]}`,
           mode: 'ai',
           title: `Auto mode uses the server .env key for ${preset.name}. Click to change provider.`,
         },
@@ -41,7 +41,7 @@ export function computeAiModeInfo(config: AppConfig, settings: StoredSettings): 
   if (preset.local) {
     return {
       pill: {
-        label: `${preset.name.replace(' (local)', '')} (local)`,
+        label: `${preset.name.replace(' (local)', '').split(' (')[0]} (local)`,
         mode: 'local',
         title: `Local ${preset.name}${model ? ` · ${model}` : ''}. Free, and data stays on your computer.`,
       },
@@ -53,7 +53,7 @@ export function computeAiModeInfo(config: AppConfig, settings: StoredSettings): 
     if (baseUrl && model) {
       return {
         pill: {
-          label: `AI: ${model.length > 18 ? `${model.slice(0, 18)}…` : model}`,
+          label: 'Custom AI',
           mode: 'ai',
           title: `Custom endpoint: ${baseUrl}`,
         },
@@ -62,7 +62,7 @@ export function computeAiModeInfo(config: AppConfig, settings: StoredSettings): 
     }
     return {
       pill: {
-        label: 'Custom endpoint incomplete',
+        label: 'Setup needed',
         mode: 'fallback',
         title: 'Add a base URL and model name in AI Settings.',
       },
@@ -79,7 +79,7 @@ export function computeAiModeInfo(config: AppConfig, settings: StoredSettings): 
   }
   return {
     pill: {
-      label: `${preset.name} · key missing`,
+      label: 'Setup needed',
       mode: 'fallback',
       title: `No API key for ${preset.name} yet. Analysis will fall back to the local engine until a key is added.`,
     },

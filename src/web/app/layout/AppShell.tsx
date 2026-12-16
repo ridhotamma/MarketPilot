@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setDrawerOpen = useSettingsStore((state) => state.setDrawerOpen);
   const reports = useReportsQuery().data ?? [];
   const pill = computeAiModeInfo(config, settings).pill;
-  const dotColor = pill.mode === 'ai' ? tokens.primary : pill.mode === 'local' ? tokens.muted : tokens.error;
+  const dotColor = pill.mode === 'ai' ? tokens.primary : pill.mode === 'local' ? tokens.muted : tokens.warning;
 
   const go = (path: string, key: string) => {
     if (key === 'home' && (route.name === 'report' || route.name === 'history')) {
